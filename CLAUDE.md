@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+Guía para agentes que trabajan en este repositorio. Lee también `README.md`, que fija el alcance vigente.
+
+## Proyecto
+
+Aplicación de escritorio en Rust (GPUI + Ely GPUI Components) para diseñar, simular y operar una planta cervecera casera. **No hay hardware**: todo se ejecuta en modo prueba. El modo real existe solo como interfaz.
+
+- Idioma de la interfaz, los mensajes de bitácora y la documentación: **español**. Identificadores de código en inglés.
+- Fase actual: ver la hoja de ruta en `README.md` §7. No implementes nada fuera de la fase en curso sin que se pida.
+- **El envasado está fuera de la fase 1.** No lo simules. Respeta el punto de extensión `ProcessModule` y la etapa `E8 Listo para envasado`.
+
+## Estructura
+
+| Crate | Responsabilidad | Puede depender de |
+|---|---|---|
+| `brew-core` | Dominio: equipos, sensores, reglas, interbloqueos, etapas, alertas, materiales, roles, comandos y eventos | `serde`, `thiserror`, `jiff` |
+| `brew-sim` | Motor de simulación determinista | `brew-core`, `rand_chacha` |
+| `brew-io` | `trait SignalSource` / `ActuatorSink`; drivers `Sim` y `Real` (vacío) | `brew-core`, `brew-sim` |
+| `brew-store` | Persistencia de proyectos, bitácoras y movimientos; migraciones de esquema | `brew-core`, `serde_json` |
+| `brew-app` | Interfaz GPUI con Ely | todos los anteriores, `gpui`, `ely-gpui-component` |
+
+**Regla dura:** `brew-core`, `brew-sim`, `brew-io` y `brew-store` **no** dependen de `gpui` ni de Ely.
+
+## Reglas de dominio
+
+- **Comandos y eventos.** Toda acción del usuario es un `Command`. `brew-core` lo valida contra permisos, interbloqueos y estado, y lo acepta o rechaza con motivo. Todo cambio de estado emite un `Event` con `source_id`, `user_id`, marca de tiempo de simulación y de reloj, y severidad.
+- **Las bitácoras se derivan de los eventos.** La bitácora de un elemento es la general filtrada por `source_id`. Nunca escribas en una bitácora por fuera del flujo de eventos.
+- **Permisos en el dominio, no en la interfaz.** La interfaz solo oculta o deshabilita botones. La autoridad es `brew-core`.
+- **Unidades del SI** en el dominio (°C, L, kg, Pa, mm, s). El canvas guarda posiciones y medidas en **mm**.
+- **Simulación determinista**: paso fijo (`dt` configurable, 1 s por defecto), semilla explícita y sin `Instant::now()` dentro del motor.
+- **Movimientos de material inmutables.** Una corrección es un ajuste nuevo con motivo, nunca una edición del movimiento original. Consumo FEFO por lote interno.
+- **Alertas**: severidad `Info | Warning | Critical`, estado `Active | Acknowledged | Resolved`. Una `Critical` dispara los interbloqueos que dependen de ella.
+- **Etapas**: E0 a E9 según `README.md` §3. Cada etapa declara sus condiciones de entrada y salida. Forzar una etapa requiere permiso y deja un evento.
+- **Secuencias en cadena**: pasos con condición de avance, tiempo máximo y acción si fallan. Se guardan dentro del proyecto.
+
+## Dependencias
+
+- Las revisiones de `ely-gpui-component` (`a8565ad5…`) y de `gpui-pre` (`574a5d65…`) están **fijadas a propósito**. La rama principal de Ely ya usa `gpui 0.3.0` y no es compatible con `gpui-pre 0.3.16`. No las actualices sin una ADR en `docs/adr/` y una compilación verde.
+- Rust ≥ 1.100.
+- Antes de agregar una dependencia nueva, revisa si Ely o `ely-core` ya la trae.
+
+## Interfaz (Ely)
+
+- Componentes preferidos: `canvas::InfiniteCanvas` y `NodeGraph` para el plano, `canvas::FlowChart` para las secuencias, `dashboard::AlertList` y `EventStream` para alertas y bitácoras, `charts::RealtimeChart` para los sensores. Consulta <https://elygpui.com> y el código fuente de esa revisión antes de inventar un componente propio.
+- Arranque: `ely_gpui_component::init(cx)` con `Assets` como fuente de recursos. Respeta el tema claro y oscuro de Ely.
+- El color de estado tiene significado fijo: encendido, apagado, esperando autorización, falla y bloqueado. No lo uses para decorar.
+
+## Archivos de proyecto
+
+- Extensión `.brew.json`, con el campo `"schema"` numérico. Cada cambio de esquema agrega una migración en `brew-store` y una prueba que carga un archivo de la versión anterior.
+- Plantilla de referencia: `projects/plantilla-herms.brew.json`.
+
+## Comandos
+
+```sh
+cargo build --workspace
+cargo test --workspace                                 # el dominio se prueba sin ventana
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all
+cargo run -p brew-app -- projects/plantilla-herms.brew.json
+```
+
+## Pruebas
+
+- Cada regla, interbloqueo, transición de etapa y movimiento de material tiene una prueba en `brew-core`.
+- Las simulaciones se prueban con escenarios de semilla fija (por ejemplo, "lote completo sin fallas" o "falla de bomba en E3") y verifican los eventos emitidos.
+- La trazabilidad se prueba en los dos sentidos: de lote de cerveza a lotes de proveedor, y al revés.
+
+## Lo que no se debe hacer
+
+- No simular el envasado en la fase 1.
+- No escribir drivers de hardware reales sin hardware y sin que se pida.
+- No mezclar lógica de dominio en las vistas de GPUI.
+- No usar `unwrap()` ni `expect()` en el dominio: devuelve errores tipados.
+- No presentar el modo real como seguro para operar: el paro físico y las protecciones eléctricas son obligatorios.

@@ -1,1 +1,164 @@
-# simulador
+# Cervecería · Simulador y tablero de proceso
+
+Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta cervecera casera: equipos, sensores y materiales sobre un canvas 2D a escala, con un tablero que enciende, apaga y arranca equipos en cadena, alertas, bitácoras por elemento y trazabilidad de materiales.
+
+> **Estado: fase 0, definición.** Aún no hay código. Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
+
+---
+
+## 1. Alcance de la fase 1
+
+### Incluido
+
+| Área | Qué entrega |
+|---|---|
+| **Proyecto de proceso** | Se crea, guarda y carga un archivo de proceso (`.brew.json`, versionado) con equipos, sensores, tuberías, materiales, reglas, secuencias y roles. Se incluye una plantilla base: planta eléctrica de 3 ollas (HERMS) con fermentador y tanque de madurado. |
+| **Canvas 2D a escala** | Plano infinito con reglas, cuadrícula y guías en **milímetros reales**. Se arrastran equipos desde un catálogo, se conectan por puertos (tuberías y señales), se miden distancias y se ajustan a la cuadrícula. Al seleccionar cualquier elemento se abre su panel: parámetros, estado en vivo y su bitácora. |
+| **Sensores y equipos** | Cada sensor tiene parámetros editables: tipo, unidad, rango, resolución, calibración (offset y ganancia), periodo de muestreo, ruido simulado y umbrales de alerta. Cada equipo tiene su estado, potencia y condiciones de arranque. |
+| **Modo prueba y modo real** | Un selector por proyecto. **Prueba**: los valores salen del motor de simulación. **Real**: los valores salen de un driver de hardware. En la fase 1 el driver real es solo una interfaz (`trait`) con una implementación vacía que avisa "sin hardware". Ambos modos usan el mismo tablero y las mismas reglas. |
+| **Tablero de control** | Encender, apagar y **activación en cadena**: secuencias configurables (paso, condición para avanzar, tiempo máximo, acción si falla) que se guardan en el proyecto. Interbloqueos que impiden arranques inseguros y disparan paros. Paro de emergencia global. |
+| **Etapas del proceso** | Máquina de estados del lote con etapas definidas (ver §3). Cada etapa tiene condiciones de entrada y salida y su propio registro. |
+| **Alertas** | Tres severidades (información, advertencia, crítica), con origen, valor medido, umbral, hora y estado (activa, reconocida, resuelta). Una crítica detiene los equipos que dependen de ella. |
+| **Bitácoras** | Una **bitácora por elemento** (cada sensor, equipo, etapa y material) y una **bitácora general** que las une. Filtros por elemento, severidad y rango de tiempo. Exportación a CSV. |
+| **Roles y permisos** | Roles configurables (base: Operador, Supervisor, Administrador) con permisos finos: encender equipo, autorizar equipo crítico, editar canvas, editar reglas, recibir material, ajustar inventario, reconocer alertas. Cada acción queda en bitácora con su usuario. |
+| **KPIs** | Tiempo por etapa, rendimiento del lote (L obtenidos contra L esperados), eficiencia de macerado, consumo de energía estimado, consumo de materia prima por lote, alertas por lote y disponibilidad de equipos. |
+| **Materiales** | Recepción, inspección, almacén, consumo y ajustes con trazabilidad completa (ver §4). |
+
+### Fuera de alcance en la fase 1
+
+- **Simulación del envasado** (enjuagadora, llenadora, tapadora, etiquetadora). Queda un punto de extensión definido para integrarla en la fase 2 (ver §6).
+- Drivers de hardware reales (Modbus, MQTT, GPIO). Solo existe la interfaz.
+- Multiusuario en red, ventas, compras y contabilidad.
+
+---
+
+## 2. Arquitectura propuesta
+
+Workspace de Cargo con el dominio separado de la interfaz, para que la lógica se pruebe sin abrir ventanas:
+
+```
+cerveceria/
+├─ Cargo.toml                 # workspace y versiones fijadas
+├─ crates/
+│  ├─ brew-core/              # dominio puro, sin gpui: equipos, sensores, reglas,
+│  │                          # etapas, alertas, materiales, roles, eventos
+│  ├─ brew-sim/               # motor de simulación determinista (paso fijo, semilla)
+│  ├─ brew-io/                # trait SignalSource / ActuatorSink; driver Sim y driver Real (vacío)
+│  ├─ brew-store/             # guardar y cargar proyectos, bitácoras y movimientos (JSON + migraciones)
+│  └─ brew-app/               # aplicación GPUI con Ely: canvas, tablero, paneles
+├─ projects/
+│  └─ plantilla-herms.brew.json
+└─ docs/adr/                  # decisiones de arquitectura
+```
+
+**Flujo de datos:** `brew-io` (Sim o Real) entrega lecturas → `brew-core` evalúa reglas, interbloqueos, etapas y alertas → emite **eventos** → los eventos alimentan las bitácoras, los KPIs y la interfaz. Toda acción del usuario entra como **comando** que `brew-core` valida contra los permisos antes de aplicarlo.
+
+### Componentes de Ely que conviene usar
+
+| Necesidad | Componente (`ely_gpui_component::…`) |
+|---|---|
+| Plano 2D con reglas, cuadrícula, guías y zoom | `canvas::InfiniteCanvas`, `Viewport`, `Frame`, `Guide`, `ZoomControls`, `MiniMap` |
+| Equipos conectados por puertos | `canvas::NodeGraph`, `Node`, `Port`, `Edge` |
+| Editor de secuencias en cadena | `canvas::FlowChart`, `Step`, `StepKind` |
+| Panel de parámetros del elemento | `canvas::InspectorPanel`, `LayerPanel`, `HistoryPanel` (deshacer) |
+| Alertas e incidentes | `dashboard::AlertList`, `MonitorAlert`, `AlertState`, `Incident` |
+| Bitácora en vivo | `dashboard::EventStream`, `StreamEvent` |
+| Tarjetas de KPI y estado de equipos | `dashboard::DashboardGrid`, `DashboardCard`, `HealthCheck`, `ServiceStatus` |
+| Gráficas de sensores | `charts::RealtimeChart`, `LineChart`, `BulletChart`, `GanttChart` (etapas) |
+
+La galería en vivo de todos los componentes está en <https://elygpui.com>.
+
+---
+
+## 3. Etapas del proceso
+
+Cada lote recorre estas etapas en orden. Una etapa solo avanza cuando se cumple su condición de salida, o cuando un supervisor la fuerza (queda en bitácora).
+
+| # | Etapa | Entra cuando | Sale cuando | Equipos principales |
+|---|---|---|---|---|
+| E0 | Preparación | Se crea el lote y se reservan materiales | Materiales reservados y equipos sin falla | Tablero |
+| E1 | Calentamiento de agua | Inicia la secuencia | TK-101 llega a la temperatura de macerado + margen | XV-100, EH-101 |
+| E2 | Macerado | Agua transferida y malta añadida | Se cumple el tiempo y la temperatura de la receta | P-101, TK-102 |
+| E3 | Recirculado y lavado | Termina el macerado | Volumen objetivo en el hervidor | P-102 |
+| E4 | Hervor | TK-103 ≥ 98 °C | Se cumple el tiempo de hervor y las adiciones de lúpulo | EH-103, EF-103, DS-103 |
+| E5 | Enfriado e inoculación | Termina el hervor | Mosto en FV-201 a temperatura de inoculación y levadura añadida | XV-104, HX-104, P-104 |
+| E6 | Fermentación | Levadura inoculada | Densidad final estable | CH-200, XV-201 |
+| E7 | Madurado y carbonatación | Fermentación terminada | Temperatura y presión de CO₂ objetivo | P-202, BT-301, XV-302 |
+| E8 | Listo para envasado | Termina el madurado | *(fase 2)* | — |
+| E9 | Cierre del lote | Producto entregado | KPIs calculados y lote archivado | — |
+
+---
+
+## 4. Flujo de materiales y trazabilidad
+
+```
+Orden de compra → Recepción → Inspección → Almacén → Reserva para lote → Consumo en etapa → Producto (lote de cerveza)
+                                  │                                            │
+                                  └─→ Rechazo / devolución                      └─→ Merma / ajuste (con motivo)
+```
+
+1. **Recepción**: proveedor, documento (factura o remisión), material, lote del proveedor, cantidad, unidad, fecha de caducidad y usuario que recibe. Se genera un **lote interno** único.
+2. **Inspección**: aprobado, en cuarentena o rechazado, con observaciones. Solo el material aprobado pasa a almacén.
+3. **Almacén**: existencias por lote interno, ubicación, caducidad y punto de reorden. Se consume primero lo que caduca antes (FEFO).
+4. **Reserva**: al crear un lote de producción se reservan las cantidades de la receta.
+5. **Consumo**: cada etapa descuenta lo que usa (malta en E2, lúpulo en E4, levadura en E5, CO₂ en E7) y registra de qué lote interno salió.
+6. **Ajustes y mermas**: solo con permiso y siempre con motivo.
+
+Cada movimiento es un registro **inmutable** (entrada, salida, reserva, ajuste) con usuario, hora, lote interno y lote de producción. Eso permite responder en los dos sentidos:
+- *Hacia atrás*: ¿qué lotes de malta, lúpulo y levadura lleva este lote de cerveza?
+- *Hacia adelante*: ¿en qué lotes de cerveza se usó este lote de lúpulo del proveedor?
+
+---
+
+## 5. Dependencias y requisitos
+
+```toml
+[dependencies]
+# Fijado a la última revisión de Ely que usa gpui-pre 0.3.16 (ver la nota de abajo).
+ely-gpui-component = { git = "https://github.com/ELY-Open-Source/Ely-GPUI-Components", rev = "a8565ad5e05934de4cb675e3fc21baf3b441de6d" }
+gpui = { package = "gpui-pre", version = "=0.3.16" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", features = ["font-kit", "wayland", "x11"] }
+
+[patch.crates-io]
+gpui-pre = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
+gpui-pre-windows = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
+gpui-pre-macos = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
+gpui-pre-linux = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
+gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
+```
+
+> **Importante: fijar `rev` en Ely.** El 16 de diciembre de 2026 (commit `bf1d9a19`, ADR 0068) Ely dejó `gpui-pre 0.3.16` y pasó a `gpui 0.3.0`. Sin `rev`, Cargo toma la rama principal, y Ely acabaría compilando con un `gpui` distinto al de la app: sus tipos no coincidirían y la compilación fallaría. `a8565ad5` es el último commit con `gpui-pre 0.3.16` y la misma revisión `574a5d65` del parche.
+
+- **Rust 1.100 o más nuevo.** Ely declara `rust-version = "1.100"`, así que actualiza con `rustup update stable`.
+- **Linux**: paquetes de desarrollo de Wayland, X11, xkbcommon, fontconfig y Vulkan.
+- **Windows**: MSVC y el SDK de Windows.
+- Ely parcha `pulldown-cmark` con una copia propia, y ese parche no llega a quien lo usa como dependencia. Si la primera compilación falla en `ely-documents`, agrega el mismo parche apuntando a esa revisión de Ely.
+
+*Todavía no se ha hecho una compilación completa con estas versiones. Es la primera tarea de la fase 1.*
+
+---
+
+## 6. Recomendaciones
+
+1. **Separar dominio e interfaz desde el primer día.** `brew-core` y `brew-sim` no deben depender de `gpui`. Así las reglas, etapas y trazabilidad se prueban con `cargo test` en segundos, sin depender de una librería de interfaz que todavía es inestable (Ely declara que ningún crate es estable).
+2. **Simulación determinista**: paso de tiempo fijo, semilla de ruido y velocidad ajustable (x1, x10, x60). Así una prueba repetida da el mismo resultado y una falla se puede reproducir.
+3. **Una sola interfaz para Prueba y Real** (`trait SignalSource` y `trait ActuatorSink`). Cuando llegue el hardware solo se escribe un driver nuevo, sin tocar el tablero ni las reglas. Para el primer hardware se recomiendan **MQTT** (ESP32 con ESPHome) o **Modbus TCP** (PLC).
+4. **Unidades del SI en el dominio** (°C, L, kg, Pa, mm, s). Las conversiones solo se hacen en la interfaz. El canvas guarda posiciones en milímetros, no en píxeles.
+5. **Todo cambio es un evento.** Las bitácoras, los KPIs y la trazabilidad salen del mismo flujo de eventos, así nunca se contradicen.
+6. **Archivos de proyecto con versión** (`"schema": 1`) y migraciones desde el inicio.
+7. **Envasado como módulo enchufable**: definir ya el `trait ProcessModule` (etapas, equipos y consumos de material que aporta) e implementar la cocción con él. En la fase 2, el envasado se agrega como otro módulo que consume el lote de BT-301 y los materiales botella, tapa y etiqueta, sin cambiar el núcleo.
+8. **Seguridad en el modo real**: el software no sustituye el paro de emergencia físico ni las protecciones eléctricas. Los interbloqueos críticos deben repetirse en el hardware.
+
+---
+
+## 7. Hoja de ruta
+
+| Fase | Contenido |
+|---|---|
+| **0** | Definición: este README y `CLAUDE.md` *(actual)* |
+| **1a** | Workspace, compilación base con Ely, `brew-core` con equipos, sensores, eventos y bitácoras, archivo de proyecto |
+| **1b** | Canvas 2D a escala: catálogo, arrastrar, conectar, medir, panel del elemento con su bitácora |
+| **1c** | Motor de simulación, tablero (encender, apagar, secuencias en cadena), interbloqueos, alertas y etapas |
+| **1d** | Materiales: recepción, inspección, almacén, consumo y trazabilidad; roles y permisos; KPIs |
+| **2** | Módulo de envasado |
+| **3** | Driver real (MQTT o Modbus) con hardware de prueba |
