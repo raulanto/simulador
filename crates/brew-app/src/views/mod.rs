@@ -1,16 +1,31 @@
 //! Una vista por componente de la interfaz.
 
+mod alerts;
+mod board;
 mod canvas;
 mod catalog;
 mod event_log;
 mod inspector;
+pub(crate) mod readout;
+mod sequences;
+mod side_panel;
+mod sim_bar;
+mod stage_bar;
 mod toolbar;
+mod trend;
 
+pub use alerts::alerts;
 pub use canvas::plant_canvas;
-pub use catalog::catalog;
 pub use event_log::event_log;
 pub use inspector::inspector;
+pub use side_panel::side_panel;
+pub use sim_bar::sim_bar;
+pub use stage_bar::stage_bar;
 pub use toolbar::toolbar;
+
+use board::board;
+use catalog::catalog;
+use sequences::sequences;
 
 use gpui::{App, ClickEvent, Entity, Window};
 

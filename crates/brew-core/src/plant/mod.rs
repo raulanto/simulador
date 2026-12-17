@@ -1,16 +1,28 @@
-//! Planta en ejecución: aplica comandos sobre el proyecto y emite eventos.
+//! Planta en ejecución: aplica comandos, evalúa alertas, interbloqueos, secuencias y etapas
+//! en cada paso, y deja un evento por cada cambio.
 
+mod alerts;
 mod editing;
 mod operate;
+mod safety;
+mod sequence;
+mod stage;
+mod tick;
 
 #[cfg(test)]
 mod edit_tests;
+#[cfg(test)]
+mod run_tests;
+#[cfg(test)]
+mod sequence_tests;
 #[cfg(test)]
 mod tests;
 
 use jiff::Timestamp;
 
+use crate::alert::AlertBook;
 use crate::command::{Command, CommandError};
+use crate::condition::Context;
 use crate::edit::History;
 use crate::equipment::EquipmentState;
 use crate::error::ProjectError;
@@ -19,26 +31,33 @@ use crate::id::ElementId;
 use crate::layout::Grid;
 use crate::log::{Log, NewEvent};
 use crate::project::Project;
+use crate::readings::Readings;
+use crate::sequence::SequenceRun;
 use crate::stage::Stage;
 
 /// Origen de los eventos que no pertenecen a un elemento concreto.
 pub const PLANT_SOURCE: &str = "planta";
 
+/// Lo que un comando cambió: origen y tipo del evento que lo cuenta.
+type Change = (ElementId, EventKind);
+
 #[derive(Debug, Clone)]
 pub struct Plant {
     pub project: Project,
     pub stage: Stage,
-    /// Tiempo de simulación en s; lo avanza el motor.
+    /// Tiempo de simulación en s; lo avanza `tick`.
     pub sim_time_s: f64,
     /// Ajuste de posiciones y tamaños del plano.
     pub grid: Grid,
     log: Log,
     history: History,
-}
-
-/// Quién y cuándo, para cada evento que deja un comando.
-struct Origin {
-    user: UserId,
+    readings: Readings,
+    alerts: AlertBook,
+    run: Option<SequenceRun>,
+    stage_started_s: f64,
+    emergency: bool,
+    /// Quién y cuándo, para los eventos que se emiten ahora.
+    actor: Option<UserId>,
     wall_time: Timestamp,
 }
 
@@ -53,12 +72,17 @@ impl Plant {
             grid: Grid::default(),
             log: Log::default(),
             history: History::default(),
+            readings: Readings::new(),
+            alerts: AlertBook::default(),
+            run: None,
+            stage_started_s: 0.0,
+            emergency: false,
+            actor: None,
+            wall_time,
             project,
         };
         plant.emit(
             ElementId::new(PLANT_SOURCE),
-            None,
-            wall_time,
             Severity::Info,
             EventKind::ProjectLoaded { name },
         );
@@ -73,6 +97,27 @@ impl Plant {
         &self.history
     }
 
+    pub fn readings(&self) -> &Readings {
+        &self.readings
+    }
+
+    pub fn alerts(&self) -> &AlertBook {
+        &self.alerts
+    }
+
+    pub fn run(&self) -> Option<&SequenceRun> {
+        self.run.as_ref()
+    }
+
+    pub fn emergency(&self) -> bool {
+        self.emergency
+    }
+
+    /// Segundos en la etapa actual.
+    pub fn stage_elapsed_s(&self) -> f64 {
+        self.sim_time_s - self.stage_started_s
+    }
+
     /// Valida y aplica un comando. Un rechazo también queda en la bitácora.
     pub fn execute(
         &mut self,
@@ -80,33 +125,56 @@ impl Plant {
         user: UserId,
         wall_time: Timestamp,
     ) -> Result<&Event, CommandError> {
-        let origin = Origin { user, wall_time };
+        self.actor = Some(user);
+        self.wall_time = wall_time;
         let result = match &command {
             Command::TurnOn { equipment_id } => self.operate(equipment_id, EquipmentState::On),
             Command::TurnOff { equipment_id } => self.operate(equipment_id, EquipmentState::Off),
             Command::Edit(edit) => self.edit(edit),
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),
+            Command::AcknowledgeAlert { alert_id } => self.acknowledge(alert_id),
+            Command::ForceStage { stage } => Ok(self.change_stage(*stage, true)),
+            Command::StartSequence { sequence_id } => self.start_sequence(sequence_id),
+            Command::PauseSequence => self.pause_sequence(),
+            Command::ResumeSequence => self.resume_sequence(),
+            Command::ContinueSequence => self.continue_sequence(),
+            Command::AbortSequence => self.abort_sequence("a pedido del operador"),
+            Command::EmergencyStop => Ok(self.emergency_stop()),
+            Command::ResetEmergency => self.reset_emergency(),
+            Command::InjectFault { equipment_id } => self.inject_fault(equipment_id),
+            Command::ResetFault { equipment_id } => self.reset_fault(equipment_id),
+            Command::SetMode { mode } => self.set_mode(*mode),
+            Command::ResetSimulation => Ok(self.reset_simulation()),
         };
         match result {
-            Ok((source, kind)) => Ok(self.emit(
-                source,
-                Some(origin.user),
-                origin.wall_time,
-                Severity::Info,
-                kind,
-            )),
+            Ok((source, kind)) => {
+                let severity = severity_of(&kind);
+                Ok(self.emit(source, severity, kind))
+            }
             Err(err) => {
-                self.reject(&command, &err, origin);
+                self.reject(&command, &err);
                 Err(err)
             }
         }
     }
 
+    /// Con qué se evalúan condiciones ahora.
+    fn context(&self, elapsed_s: f64) -> Context<'_> {
+        Context {
+            project: &self.project,
+            readings: &self.readings,
+            elapsed_s,
+            sequence_running: self.run.as_ref().is_some_and(|r| !r.status.is_over()),
+        }
+    }
+
     /// El rechazo va a la bitácora del elemento si existe, o a la de la planta.
-    fn reject(&mut self, command: &Command, err: &CommandError, origin: Origin) {
+    fn reject(&mut self, command: &Command, err: &CommandError) {
         let known = |id: &&ElementId| {
             self.project.equipment(id).is_some()
+                || self.project.sensor(id).is_some()
+                || self.project.sequence(id).is_some()
                 || self.project.connections.iter().any(|c| &c.id == *id)
         };
         let source = command
@@ -117,28 +185,30 @@ impl Plant {
         let reason = err.to_string();
         self.emit(
             source,
-            Some(origin.user),
-            origin.wall_time,
             Severity::Warning,
             EventKind::CommandRejected { reason },
         );
     }
 
-    fn emit(
-        &mut self,
-        source_id: ElementId,
-        user_id: Option<UserId>,
-        wall_time: Timestamp,
-        severity: Severity,
-        kind: EventKind,
-    ) -> &Event {
+    fn emit(&mut self, source_id: ElementId, severity: Severity, kind: EventKind) -> &Event {
         self.log.push(NewEvent {
             source_id,
-            user_id,
+            user_id: self.actor.clone(),
             sim_time_s: self.sim_time_s,
-            wall_time,
+            wall_time: self.wall_time,
             severity,
             kind,
         })
+    }
+}
+
+fn severity_of(kind: &EventKind) -> Severity {
+    match kind {
+        EventKind::EmergencyStop => Severity::Critical,
+        EventKind::FaultInjected
+        | EventKind::SequenceFailed { .. }
+        | EventKind::SequenceAborted { .. }
+        | EventKind::SequenceWaiting { .. } => Severity::Warning,
+        _ => Severity::Info,
     }
 }

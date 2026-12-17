@@ -56,6 +56,15 @@ impl Stage {
     }
 }
 
+/// Condiciones de una etapa. Se pasa a la siguiente cuando se cumple la salida de esta
+/// y la entrada de la siguiente. Una etapa sin regla solo avanza forzada.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct StageRule {
+    pub stage: Stage,
+    pub entry: Vec<crate::condition::Condition>,
+    pub exit: Vec<crate::condition::Condition>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

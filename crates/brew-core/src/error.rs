@@ -35,4 +35,6 @@ pub enum ProjectError {
     },
     #[error("la conexión {0} une puertos de tipo o sentido incompatible")]
     IncompatiblePorts(ElementId),
+    #[error("{owner} se refiere a un elemento inexistente: {id}")]
+    UnknownReference { owner: String, id: ElementId },
 }

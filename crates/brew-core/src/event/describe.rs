@@ -1,0 +1,71 @@
+//! Texto de cada evento para la bitácora, en español.
+
+use super::EventKind;
+use crate::connection::PortRef;
+use crate::id::ElementId;
+
+impl EventKind {
+    pub fn describe(&self, source: &ElementId) -> String {
+        let end = |p: &PortRef| format!("{}.{}", p.element_id, p.port_id);
+        match self {
+            Self::ProjectLoaded { name } => format!("Proyecto «{name}» cargado"),
+            Self::EquipmentStateChanged { from, to } => {
+                format!("{source}: {} → {}", from.label(), to.label())
+            }
+            Self::CommandRejected { reason } => format!("Comando rechazado: {reason}"),
+            Self::EquipmentAdded { tag } => format!("{tag} agregado al plano"),
+            Self::EquipmentRemoved { tag } => format!("{tag} quitado del plano"),
+            Self::EquipmentMoved { to, .. } => {
+                format!("{source} movido a ({:.0}, {:.0}) mm", to.x, to.y)
+            }
+            Self::EquipmentResized { to, .. } => {
+                format!("{source} ahora mide {:.0} × {:.0} mm", to.width, to.height)
+            }
+            Self::Connected { from, to } => format!("Conexión {} → {}", end(from), end(to)),
+            Self::Disconnected { from, to } => {
+                format!("Desconexión {} → {}", end(from), end(to))
+            }
+            Self::SequenceSaved { name } => format!("Secuencia «{name}» guardada"),
+            Self::Undone(inner) => format!("Deshecho: {}", inner.describe(source)),
+            Self::Redone(inner) => format!("Rehecho: {}", inner.describe(source)),
+            Self::AlertRaised {
+                alert_id,
+                severity,
+                value,
+                threshold,
+            } => format!(
+                "Alerta {alert_id} ({}) en {source}: {value:.1} cruzó {threshold}",
+                severity.label()
+            ),
+            Self::AlertAcknowledged { alert_id } => format!("Alerta {alert_id} reconocida"),
+            Self::AlertResolved { alert_id } => format!("Alerta {alert_id} resuelta"),
+            Self::InterlockTripped { reason } => format!("{source} bloqueado: {reason}"),
+            Self::InterlockCleared => format!("{source}: interbloqueo despejado"),
+            Self::EmergencyStop => "PARO DE EMERGENCIA: todos los equipos apagados".into(),
+            Self::EmergencyReset => "Paro de emergencia restablecido".into(),
+            Self::FaultInjected => format!("{source}: falla simulada"),
+            Self::FaultReset => format!("{source}: falla restablecida"),
+            Self::ModeChanged { mode } => format!("Modo {}", mode.label()),
+            Self::SimulationReset => "Simulación reiniciada: todo apagado, etapa E0".into(),
+            Self::StageChanged { from, to, forced } => format!(
+                "Etapa {} {} → {} {}{}",
+                from.code(),
+                from.label(),
+                to.code(),
+                to.label(),
+                if *forced { " (forzada)" } else { "" }
+            ),
+            Self::SequenceStarted { name } => format!("Secuencia «{name}» iniciada"),
+            Self::StepStarted { index, label } => format!("Paso {}: {label}", index + 1),
+            Self::StepSkipped { index, reason } => {
+                format!("Paso {} saltado: {reason}", index + 1)
+            }
+            Self::SequenceWaiting { reason } => format!("Secuencia espera al operador: {reason}"),
+            Self::SequencePaused => "Secuencia en pausa".into(),
+            Self::SequenceResumed => "Secuencia reanudada".into(),
+            Self::SequenceFinished => "Secuencia terminada".into(),
+            Self::SequenceFailed { reason } => format!("Secuencia detenida: {reason}"),
+            Self::SequenceAborted { reason } => format!("Secuencia abortada: {reason}"),
+        }
+    }
+}

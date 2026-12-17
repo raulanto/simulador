@@ -702,6 +702,8 @@ name = "brew-app"
 version = "0.1.0"
 dependencies = [
  "brew-core",
+ "brew-io",
+ "brew-sim",
  "brew-store",
  "ely-gpui-component",
  "gpui-pre",
@@ -724,6 +726,9 @@ name = "brew-io"
 version = "0.1.0"
 dependencies = [
  "brew-core",
+ "brew-sim",
+ "brew-store",
+ "jiff",
  "thiserror 2.0.21",
 ]
 
@@ -731,6 +736,7 @@ dependencies = [
 name = "brew-sim"
 version = "0.1.0"
 dependencies = [
+ "brew-core",
  "rand_chacha 0.9.0",
 ]
 

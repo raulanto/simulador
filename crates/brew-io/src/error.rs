@@ -7,4 +7,6 @@ pub enum IoError {
     NoHardware,
     #[error("sin lectura para el sensor {0}")]
     NoReading(ElementId),
+    #[error("equipo inexistente: {0}")]
+    UnknownEquipment(ElementId),
 }

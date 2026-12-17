@@ -34,6 +34,7 @@ pub fn equipment(
         state,
         power_w: None,
         ports,
+        mounted_on: None,
     }
 }
 

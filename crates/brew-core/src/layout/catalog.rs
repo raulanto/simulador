@@ -126,6 +126,7 @@ pub fn new_equipment(project: &Project, kind: EquipmentKind, position: PositionM
         state: EquipmentState::Off,
         power_w: entry.power_w,
         ports: entry.ports(),
+        mounted_on: None,
     }
 }
 

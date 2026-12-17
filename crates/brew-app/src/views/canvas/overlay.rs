@@ -63,12 +63,13 @@ pub fn overlay(
                 .project
                 .equipment
                 .iter()
-                .map(|e| equipment(w, e, this.clone(), cx)),
+                .map(|e| equipment(w, plant, e, this.clone(), cx)),
         )
 }
 
 fn equipment(
     w: &PlantWindow,
+    plant: &Plant,
     e: &Equipment,
     this: Entity<PlantWindow>,
     cx: &App,
@@ -111,6 +112,19 @@ fn equipment(
                 .left_0()
                 .top(px(-24.0))
                 .child(Badge::new(e.tag.clone()).tone(state_tone(e.state)).dot()),
+        )
+        .children(
+            crate::views::readout::equipment_readings(plant, &e.id).map(|r| {
+                // Lecturas en vivo bajo el equipo, de tamaño fijo como la etiqueta.
+                div()
+                    .absolute()
+                    .left_0()
+                    .top(px(bh + 4.0))
+                    .text_xs()
+                    .whitespace_nowrap()
+                    .text_color(colors.fg)
+                    .child(r)
+            }),
         )
         .children(ports(w, e, bh, this, cx))
 }

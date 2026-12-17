@@ -1,11 +1,15 @@
 //! Eventos: todo cambio de estado deja uno.
 
+mod describe;
+
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::connection::PortRef;
 use crate::equipment::EquipmentState;
 use crate::id::ElementId;
+use crate::project::Mode;
+use crate::stage::Stage;
 use crate::units::{PositionMm, SizeMm};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -41,6 +45,7 @@ pub enum EventKind {
     CommandRejected {
         reason: String,
     },
+    // Plano.
     EquipmentAdded {
         tag: String,
     },
@@ -63,37 +68,68 @@ pub enum EventKind {
         from: PortRef,
         to: PortRef,
     },
+    SequenceSaved {
+        name: String,
+    },
     /// Un cambio del plano revertido con Deshacer; lleva el evento del cambio aplicado.
     Undone(Box<EventKind>),
     Redone(Box<EventKind>),
-}
-
-impl EventKind {
-    /// Texto para la bitácora, en español.
-    pub fn describe(&self, source: &ElementId) -> String {
-        let end = |p: &PortRef| format!("{}.{}", p.element_id, p.port_id);
-        match self {
-            Self::ProjectLoaded { name } => format!("Proyecto «{name}» cargado"),
-            Self::EquipmentStateChanged { from, to } => {
-                format!("{source}: {} → {}", from.label(), to.label())
-            }
-            Self::CommandRejected { reason } => format!("Comando rechazado: {reason}"),
-            Self::EquipmentAdded { tag } => format!("{tag} agregado al plano"),
-            Self::EquipmentRemoved { tag } => format!("{tag} quitado del plano"),
-            Self::EquipmentMoved { to, .. } => {
-                format!("{source} movido a ({:.0}, {:.0}) mm", to.x, to.y)
-            }
-            Self::EquipmentResized { to, .. } => {
-                format!("{source} ahora mide {:.0} × {:.0} mm", to.width, to.height)
-            }
-            Self::Connected { from, to } => format!("Conexión {} → {}", end(from), end(to)),
-            Self::Disconnected { from, to } => {
-                format!("Desconexión {} → {}", end(from), end(to))
-            }
-            Self::Undone(inner) => format!("Deshecho: {}", inner.describe(source)),
-            Self::Redone(inner) => format!("Rehecho: {}", inner.describe(source)),
-        }
-    }
+    // Alertas.
+    AlertRaised {
+        alert_id: ElementId,
+        severity: Severity,
+        value: f64,
+        threshold: f64,
+    },
+    AlertAcknowledged {
+        alert_id: ElementId,
+    },
+    AlertResolved {
+        alert_id: ElementId,
+    },
+    // Interbloqueos y seguridad.
+    InterlockTripped {
+        reason: String,
+    },
+    InterlockCleared,
+    EmergencyStop,
+    EmergencyReset,
+    FaultInjected,
+    FaultReset,
+    ModeChanged {
+        mode: Mode,
+    },
+    SimulationReset,
+    // Etapas.
+    StageChanged {
+        from: Stage,
+        to: Stage,
+        forced: bool,
+    },
+    // Secuencias.
+    SequenceStarted {
+        name: String,
+    },
+    StepStarted {
+        index: usize,
+        label: String,
+    },
+    StepSkipped {
+        index: usize,
+        reason: String,
+    },
+    SequenceWaiting {
+        reason: String,
+    },
+    SequencePaused,
+    SequenceResumed,
+    SequenceFinished,
+    SequenceFailed {
+        reason: String,
+    },
+    SequenceAborted {
+        reason: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -101,6 +137,7 @@ pub struct Event {
     /// Orden de emisión, único dentro de la bitácora.
     pub seq: u64,
     pub source_id: ElementId,
+    /// `None` en lo que hace la planta sola (alertas, disparos, secuencias).
     pub user_id: Option<UserId>,
     /// Tiempo de simulación en s.
     pub sim_time_s: f64,

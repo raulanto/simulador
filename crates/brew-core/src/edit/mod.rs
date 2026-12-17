@@ -13,6 +13,7 @@ use crate::event::EventKind;
 use crate::id::ElementId;
 use crate::project::Project;
 use crate::sensor::Sensor;
+use crate::sequence::Sequence;
 use crate::units::{PositionMm, SizeMm};
 
 /// Un equipo con lo que cuelga de él, y dónde estaba cada cosa, para poder restituirlo igual.
@@ -46,6 +47,12 @@ pub enum Edit {
         index: usize,
         connection: Connection,
     },
+    /// Crear (`before` vacío), reemplazar o borrar (`after` vacío) una secuencia.
+    Sequence {
+        index: usize,
+        before: Option<Sequence>,
+        after: Option<Sequence>,
+    },
 }
 
 fn insert_at<T>(v: &mut Vec<T>, index: usize, item: T) {
@@ -69,6 +76,15 @@ impl Edit {
             },
             Self::Connect { index, connection } => Self::Disconnect { index, connection },
             Self::Disconnect { index, connection } => Self::Connect { index, connection },
+            Self::Sequence {
+                index,
+                before,
+                after,
+            } => Self::Sequence {
+                index,
+                before: after,
+                after: before,
+            },
         }
     }
 
@@ -105,6 +121,18 @@ impl Edit {
             }
             Self::Disconnect { connection, .. } => {
                 project.connections.retain(|c| c.id != connection.id);
+            }
+            Self::Sequence {
+                index,
+                before,
+                after,
+            } => {
+                if let Some(id) = before.as_ref().or(after.as_ref()).map(|s| &s.id) {
+                    project.sequences.retain(|s| &s.id != id);
+                }
+                if let Some(s) = after {
+                    insert_at(&mut project.sequences, *index, s.clone());
+                }
             }
         }
     }
@@ -152,6 +180,15 @@ impl Edit {
                     to: c.to.clone(),
                 },
             ),
+            Self::Sequence { before, after, .. } => {
+                let s = after.as_ref().or(before.as_ref());
+                (
+                    s.map_or_else(|| ElementId::new("secuencia"), |s| s.id.clone()),
+                    EventKind::SequenceSaved {
+                        name: s.map_or_else(String::new, |s| s.name.clone()),
+                    },
+                )
+            }
         }
     }
 }

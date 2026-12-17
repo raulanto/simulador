@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -71,7 +71,8 @@
       },
       "state": "Off",
       "power_w": 5500,
-      "ports": []
+      "ports": [],
+      "mounted_on": "tk-101"
     },
     {
       "id": "p-101",
@@ -195,7 +196,8 @@
       },
       "state": "Off",
       "power_w": 5500,
-      "ports": []
+      "ports": [],
+      "mounted_on": "tk-103"
     },
     {
       "id": "ef-103",
@@ -211,7 +213,8 @@
       },
       "state": "Off",
       "power_w": 120,
-      "ports": []
+      "ports": [],
+      "mounted_on": "tk-103"
     },
     {
       "id": "ds-103",
@@ -227,7 +230,8 @@
       },
       "state": "Off",
       "power_w": null,
-      "ports": []
+      "ports": [],
+      "mounted_on": "tk-103"
     },
     {
       "id": "xv-104",
@@ -563,11 +567,6 @@
         {
           "severity": "Warning",
           "comparison": "Below",
-          "value": 10
-        },
-        {
-          "severity": "Critical",
-          "comparison": "Below",
           "value": 5
         }
       ]
@@ -592,11 +591,6 @@
           "severity": "Warning",
           "comparison": "Above",
           "value": 78
-        },
-        {
-          "severity": "Warning",
-          "comparison": "Below",
-          "value": 60
         }
       ]
     },
@@ -658,11 +652,6 @@
       "thresholds": [
         {
           "severity": "Warning",
-          "comparison": "Below",
-          "value": 10
-        },
-        {
-          "severity": "Critical",
           "comparison": "Below",
           "value": 5
         }
@@ -772,7 +761,7 @@
         {
           "severity": "Warning",
           "comparison": "Above",
-          "value": 8
+          "value": 20
         }
       ]
     },
@@ -981,6 +970,401 @@
         "element_id": "xv-302",
         "port_id": "in"
       }
+    }
+  ],
+  "interlocks": [
+    {
+      "equipment_id": "eh-101",
+      "description": "Nivel mínimo del 20 % antes de calentar",
+      "conditions": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-101",
+            "value": 12
+          }
+        }
+      ]
+    },
+    {
+      "equipment_id": "eh-101",
+      "description": "Sin sobretemperatura en el HLT",
+      "conditions": [
+        {
+          "SensorAtMost": {
+            "sensor_id": "tt-101",
+            "value": 95
+          }
+        }
+      ]
+    },
+    {
+      "equipment_id": "eh-103",
+      "description": "Nivel mínimo del 20 % antes de calentar",
+      "conditions": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-103",
+            "value": 12
+          }
+        }
+      ]
+    },
+    {
+      "equipment_id": "p-101",
+      "description": "La bomba no trabaja en seco",
+      "conditions": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-101",
+            "value": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "equipment_id": "p-102",
+      "description": "La bomba no trabaja en seco",
+      "conditions": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-102",
+            "value": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "equipment_id": "p-104",
+      "description": "Bomba con olla y válvula de salida abiertas",
+      "conditions": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-103",
+            "value": 0.5
+          }
+        },
+        {
+          "EquipmentIs": {
+            "equipment_id": "xv-104",
+            "state": "On"
+          }
+        }
+      ]
+    },
+    {
+      "equipment_id": "xv-301",
+      "description": "Presión del tanque de gasificado bajo 200 kPa",
+      "conditions": [
+        {
+          "SensorAtMost": {
+            "sensor_id": "pt-301",
+            "value": 200000
+          }
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": "E0Preparation",
+      "entry": [],
+      "exit": [
+        "NoEquipmentFault",
+        "SequenceRunning"
+      ]
+    },
+    {
+      "stage": "E1WaterHeating",
+      "entry": [],
+      "exit": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "tt-101",
+            "value": 70
+          }
+        }
+      ]
+    },
+    {
+      "stage": "E2Mashing",
+      "entry": [],
+      "exit": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-103",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "stage": "E3Lautering",
+      "entry": [],
+      "exit": [
+        {
+          "SensorAtMost": {
+            "sensor_id": "lt-102",
+            "value": 1
+          }
+        },
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-103",
+            "value": 30
+          }
+        }
+      ]
+    },
+    {
+      "stage": "E4Boil",
+      "entry": [],
+      "exit": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "ft-104",
+            "value": 0.05
+          }
+        }
+      ]
+    },
+    {
+      "stage": "E5CoolingPitching",
+      "entry": [],
+      "exit": [
+        {
+          "SensorAtMost": {
+            "sensor_id": "lt-103",
+            "value": 1
+          }
+        },
+        {
+          "EquipmentIs": {
+            "equipment_id": "p-104",
+            "state": "Off"
+          }
+        }
+      ]
+    },
+    {
+      "stage": "E6Fermentation",
+      "entry": [],
+      "exit": [
+        {
+          "SensorAtMost": {
+            "sensor_id": "dt-201",
+            "value": 1012
+          }
+        }
+      ]
+    },
+    {
+      "stage": "E7Conditioning",
+      "entry": [],
+      "exit": [
+        {
+          "SensorAtMost": {
+            "sensor_id": "tt-201",
+            "value": 4
+          }
+        }
+      ]
+    }
+  ],
+  "sequences": [
+    {
+      "id": "sq-coccion",
+      "name": "Cocción completa",
+      "steps": [
+        {
+          "label": "Llenar el HLT con 40 L",
+          "actions": [
+            {
+              "equipment_id": "xv-100",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtLeast": {
+                "sensor_id": "lt-101",
+                "value": 40
+              }
+            }
+          ],
+          "timeout_s": 400,
+          "on_fail": "Stop"
+        },
+        {
+          "label": "Calentar el agua de macerado a 70 °C",
+          "actions": [
+            {
+              "equipment_id": "xv-100",
+              "turn_on": false
+            },
+            {
+              "equipment_id": "eh-101",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtLeast": {
+                "sensor_id": "tt-101",
+                "value": 70
+              }
+            }
+          ],
+          "timeout_s": 3000,
+          "on_fail": "AskOperator"
+        },
+        {
+          "label": "Trasvasar al macerador",
+          "actions": [
+            {
+              "equipment_id": "eh-101",
+              "turn_on": false
+            },
+            {
+              "equipment_id": "p-101",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtMost": {
+                "sensor_id": "lt-101",
+                "value": 1
+              }
+            }
+          ],
+          "timeout_s": 400,
+          "on_fail": "Stop"
+        },
+        {
+          "label": "Macerar 30 min",
+          "actions": [
+            {
+              "equipment_id": "p-101",
+              "turn_on": false
+            }
+          ],
+          "advance": [
+            {
+              "ElapsedAtLeast": {
+                "seconds": 1800
+              }
+            }
+          ],
+          "timeout_s": 0,
+          "on_fail": "Stop"
+        },
+        {
+          "label": "Trasvasar a la olla de hervor",
+          "actions": [
+            {
+              "equipment_id": "p-102",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtMost": {
+                "sensor_id": "lt-102",
+                "value": 1
+              }
+            }
+          ],
+          "timeout_s": 400,
+          "on_fail": "Stop"
+        },
+        {
+          "label": "Llevar a hervor",
+          "actions": [
+            {
+              "equipment_id": "p-102",
+              "turn_on": false
+            },
+            {
+              "equipment_id": "eh-103",
+              "turn_on": true
+            },
+            {
+              "equipment_id": "ef-103",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtLeast": {
+                "sensor_id": "tt-103",
+                "value": 99
+              }
+            }
+          ],
+          "timeout_s": 3000,
+          "on_fail": "AskOperator"
+        },
+        {
+          "label": "Hervir 60 min",
+          "actions": [],
+          "advance": [
+            {
+              "ElapsedAtLeast": {
+                "seconds": 3600
+              }
+            }
+          ],
+          "timeout_s": 0,
+          "on_fail": "Stop"
+        },
+        {
+          "label": "Enfriar y llenar el fermentador",
+          "actions": [
+            {
+              "equipment_id": "eh-103",
+              "turn_on": false
+            },
+            {
+              "equipment_id": "ef-103",
+              "turn_on": false
+            },
+            {
+              "equipment_id": "xv-104",
+              "turn_on": true
+            },
+            {
+              "equipment_id": "p-104",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtMost": {
+                "sensor_id": "lt-103",
+                "value": 1
+              }
+            }
+          ],
+          "timeout_s": 600,
+          "on_fail": "Stop"
+        },
+        {
+          "label": "Cerrar la línea",
+          "actions": [
+            {
+              "equipment_id": "p-104",
+              "turn_on": false
+            },
+            {
+              "equipment_id": "xv-104",
+              "turn_on": false
+            }
+          ],
+          "advance": [],
+          "timeout_s": 0,
+          "on_fail": "Skip"
+        }
+      ]
     }
   ]
 }

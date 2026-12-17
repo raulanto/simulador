@@ -1,0 +1,64 @@
+//! La etapa actual entre E0 y E9, con el avance de sus condiciones de salida.
+
+use brew_core::{Command, Plant, Stage};
+use ely_gpui_component::{
+    buttons::{Button, ButtonVariant},
+    forms::Choice,
+    motion::ProgressBar,
+    navigation::Steps,
+    theme::ActiveTheme,
+};
+use gpui::{App, Entity, IntoElement, ParentElement, Styled, div, px};
+
+use super::act;
+use crate::app::PlantWindow;
+
+pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
+    let colors = &cx.theme().colors;
+    let steps = Stage::ALL.map(|s| Choice::new(s.code(), s.code()));
+    let (met, total) = plant.stage_progress();
+    let progress = if total == 0 {
+        0.0
+    } else {
+        met as f32 / total as f32
+    };
+    let detail = match plant.stage_blocker() {
+        Some(reason) => format!("{met} de {total} condiciones · falta: {reason}"),
+        None if total == 0 => "Sin condiciones de salida: avanza solo si se fuerza".into(),
+        None => format!("{met} de {total} condiciones"),
+    };
+    let next = plant.stage.next();
+    div()
+        .flex()
+        .items_center()
+        .gap_4()
+        .px_3()
+        .py_2()
+        .border_t_1()
+        .border_color(colors.border)
+        .child(div().flex_none().w(px(720.0)).child(Steps::new(
+            "etapas",
+            steps,
+            plant.stage as usize,
+        )))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap_1()
+                .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(format!(
+                    "{} · {}",
+                    plant.stage.code(),
+                    plant.stage.label()
+                )))
+                .child(ProgressBar::new("avance-etapa", progress))
+                .child(div().text_sm().text_color(colors.fg_muted).child(detail)),
+        )
+        .children(next.map(|stage| {
+            Button::new("forzar", format!("Forzar {}", stage.code()))
+                .variant(ButtonVariant::Outline)
+                .on_click(act(&this, move |w| w.run(Command::ForceStage { stage })))
+        }))
+}

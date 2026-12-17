@@ -7,6 +7,7 @@ use crate::equipment::{Equipment, EquipmentState};
 use crate::id::ElementId;
 use crate::layout::{Grid, new_equipment};
 use crate::project::Project;
+use crate::sequence::Sequence;
 
 fn equipment<'a>(p: &'a Project, id: &ElementId) -> Result<&'a Equipment, CommandError> {
     p.equipment(id)
@@ -55,6 +56,7 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             to: grid.snap_size(*size),
         }),
         EditCommand::Connect { from, to } => connect(p, from, to),
+        EditCommand::SetSequence { sequence } => set_sequence(p, sequence),
         EditCommand::Disconnect { connection_id } => p
             .connections
             .iter()
@@ -108,4 +110,20 @@ fn connect(p: &Project, from: &PortRef, to: &PortRef) -> Result<Edit, CommandErr
             to: to.clone(),
         },
     })
+}
+
+fn set_sequence(p: &Project, sequence: &Sequence) -> Result<Edit, CommandError> {
+    let index = p.sequences.iter().position(|s| s.id == sequence.id);
+    let edit = Edit::Sequence {
+        index: index.unwrap_or(p.sequences.len()),
+        before: index.map(|i| p.sequences[i].clone()),
+        after: Some(sequence.clone()),
+    };
+    // Las referencias de los pasos se validan con el proyecto ya cambiado.
+    let mut check = p.clone();
+    edit.apply(&mut check);
+    check
+        .validate()
+        .map_err(|e| CommandError::InvalidSequence(e.to_string()))?;
+    Ok(edit)
 }

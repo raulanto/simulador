@@ -234,3 +234,39 @@ fn empty_history_is_rejected_and_new_edit_clears_redo() {
         Some(CommandError::NothingToRedo)
     );
 }
+
+#[test]
+fn saving_a_sequence_validates_and_undoes() {
+    use crate::sequence::{OnFail, Sequence, Step, StepAction};
+    let sequence = |equipment: &str| Sequence {
+        id: ElementId::new("sq-1"),
+        name: "Trasvase".into(),
+        steps: vec![Step {
+            label: "Encender".into(),
+            actions: vec![StepAction {
+                equipment_id: ElementId::new(equipment),
+                turn_on: true,
+            }],
+            advance: vec![],
+            timeout_s: 0.0,
+            on_fail: OnFail::Stop,
+        }],
+    };
+    let mut p = plant();
+    let bad = EditCommand::SetSequence {
+        sequence: sequence("p-999"),
+    };
+    assert!(matches!(
+        edit(&mut p, bad),
+        Err(CommandError::InvalidSequence(_))
+    ));
+    let good = EditCommand::SetSequence {
+        sequence: sequence("tk-101"),
+    };
+    assert!(edit(&mut p, good).is_ok());
+    assert_eq!(p.project.sequences.len(), 1);
+    assert!(run(&mut p, Command::Undo).is_ok());
+    assert!(p.project.sequences.is_empty());
+    assert!(run(&mut p, Command::Redo).is_ok());
+    assert_eq!(p.project.sequences.len(), 1);
+}

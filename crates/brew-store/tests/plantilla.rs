@@ -47,3 +47,19 @@ fn invalid_project_is_rejected_on_load() {
     let json = serde_json::to_string(&p).unwrap_or_default();
     assert!(matches!(from_str(&json), Err(StoreError::Invalid(_))));
 }
+
+#[test]
+fn version_1_file_loads_as_current_schema() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/plantilla-v1.brew.json");
+    let json = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(json.contains("\"schema\": 1"));
+    let project = brew_store::from_str(&json);
+    assert!(project.is_ok(), "{project:?}");
+    let project = project.ok();
+    assert_eq!(
+        project.as_ref().map(|p| p.schema),
+        Some(brew_core::SCHEMA_VERSION)
+    );
+    assert_eq!(project.map(|p| p.equipment.len()), Some(20));
+}

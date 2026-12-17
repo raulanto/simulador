@@ -27,4 +27,7 @@ pub struct Equipment {
     pub power_w: Option<f64>,
     #[serde(default)]
     pub ports: Vec<Port>,
+    /// Recipiente donde va montado (resistencias, extractores, difusores).
+    #[serde(default)]
+    pub mounted_on: Option<ElementId>,
 }

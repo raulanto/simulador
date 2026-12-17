@@ -6,6 +6,9 @@ use thiserror::Error;
 use crate::connection::PortRef;
 use crate::equipment::EquipmentKind;
 use crate::id::ElementId;
+use crate::project::Mode;
+use crate::sequence::Sequence;
+use crate::stage::Stage;
 use crate::units::{PositionMm, SizeMm};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -20,6 +23,35 @@ pub enum Command {
     Edit(EditCommand),
     Undo,
     Redo,
+    AcknowledgeAlert {
+        alert_id: ElementId,
+    },
+    /// Pasa a una etapa sin esperar sus condiciones. Requerirá permiso de supervisor (fase 1d).
+    ForceStage {
+        stage: Stage,
+    },
+    StartSequence {
+        sequence_id: ElementId,
+    },
+    PauseSequence,
+    ResumeSequence,
+    /// El operador da por resuelto el paso que pidió intervención y sigue con el siguiente.
+    ContinueSequence,
+    AbortSequence,
+    EmergencyStop,
+    ResetEmergency,
+    /// Solo en modo prueba: simula una falla del equipo.
+    InjectFault {
+        equipment_id: ElementId,
+    },
+    ResetFault {
+        equipment_id: ElementId,
+    },
+    SetMode {
+        mode: Mode,
+    },
+    /// Vuelve a E0 con todo apagado y sin alertas; la bitácora se conserva.
+    ResetSimulation,
 }
 
 /// Edición del plano. Posiciones y tamaños en mm; se ajustan a la cuadrícula.
@@ -47,15 +79,23 @@ pub enum EditCommand {
     Disconnect {
         connection_id: ElementId,
     },
+    /// Crea o reemplaza una secuencia (por id).
+    SetSequence {
+        sequence: Sequence,
+    },
 }
 
 impl Command {
     /// Elemento al que va dirigido, para la bitácora de un rechazo.
     pub fn subject(&self) -> Option<&ElementId> {
         match self {
-            Self::TurnOn { equipment_id } | Self::TurnOff { equipment_id } => Some(equipment_id),
+            Self::TurnOn { equipment_id }
+            | Self::TurnOff { equipment_id }
+            | Self::InjectFault { equipment_id }
+            | Self::ResetFault { equipment_id } => Some(equipment_id),
+            Self::StartSequence { sequence_id } => Some(sequence_id),
             Self::Edit(edit) => edit.subject(),
-            Self::Undo | Self::Redo => None,
+            _ => None,
         }
     }
 }
@@ -68,6 +108,7 @@ impl EditCommand {
             | Self::ResizeEquipment { equipment_id, .. } => Some(equipment_id),
             Self::Connect { from, .. } => Some(&from.element_id),
             Self::Disconnect { connection_id } => Some(connection_id),
+            Self::SetSequence { sequence } => Some(&sequence.id),
             Self::AddEquipment { .. } => None,
         }
     }
@@ -97,4 +138,24 @@ pub enum CommandError {
     NothingToUndo,
     #[error("no hay nada que rehacer")]
     NothingToRedo,
+    #[error("{0} bloqueado: {1}")]
+    Interlock(ElementId, String),
+    #[error("paro de emergencia activo: restablécelo antes de operar")]
+    EmergencyActive,
+    #[error("modo real sin hardware: no se opera en la fase 1")]
+    RealMode,
+    #[error("alerta inexistente: {0}")]
+    UnknownAlert(ElementId),
+    #[error("la alerta {0} no está activa")]
+    AlertNotActive(ElementId),
+    #[error("secuencia inexistente: {0}")]
+    UnknownSequence(ElementId),
+    #[error("ya hay una secuencia en marcha")]
+    SequenceBusy,
+    #[error("la secuencia no está «{0}»")]
+    SequenceNotIn(&'static str),
+    #[error("{0} no está en falla")]
+    NotFaulted(ElementId),
+    #[error("secuencia inválida: {0}")]
+    InvalidSequence(String),
 }

@@ -1,0 +1,139 @@
+//! Coherencia interna del proyecto: ids únicos, referencias que existen y parámetros con sentido.
+
+use std::collections::HashSet;
+
+use super::{Project, SCHEMA_VERSION};
+use crate::condition::Condition;
+use crate::connection::{Connection, Port, PortRef};
+use crate::error::ProjectError;
+use crate::sensor::Sensor;
+
+impl Project {
+    pub fn validate(&self) -> Result<(), ProjectError> {
+        if self.schema != SCHEMA_VERSION {
+            return Err(ProjectError::Schema {
+                found: self.schema,
+                expected: SCHEMA_VERSION,
+            });
+        }
+        self.validate_unique()?;
+        for e in &self.equipment {
+            if !(e.size.width > 0.0 && e.size.height > 0.0) {
+                return Err(ProjectError::InvalidSize(e.id.clone()));
+            }
+            if let Some(on) = &e.mounted_on {
+                self.require_equipment(&e.tag, on)?;
+            }
+        }
+        for s in &self.sensors {
+            self.validate_sensor(s)?;
+        }
+        for c in &self.connections {
+            if !self.port(c, &c.from)?.can_feed(self.port(c, &c.to)?) {
+                return Err(ProjectError::IncompatiblePorts(c.id.clone()));
+            }
+        }
+        for i in &self.interlocks {
+            self.require_equipment(&i.description, &i.equipment_id)?;
+            self.validate_conditions(&i.description, &i.conditions)?;
+        }
+        for r in &self.stages {
+            let owner = r.stage.code();
+            self.validate_conditions(owner, &r.entry)?;
+            self.validate_conditions(owner, &r.exit)?;
+        }
+        for seq in &self.sequences {
+            for step in &seq.steps {
+                for a in &step.actions {
+                    self.require_equipment(&step.label, &a.equipment_id)?;
+                }
+                self.validate_conditions(&step.label, &step.advance)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_unique(&self) -> Result<(), ProjectError> {
+        let mut ids = HashSet::new();
+        let mut tags = HashSet::new();
+        let elements = self
+            .equipment
+            .iter()
+            .map(|e| (&e.id, Some(&e.tag)))
+            .chain(self.sensors.iter().map(|s| (&s.id, Some(&s.tag))))
+            .chain(self.connections.iter().map(|c| (&c.id, None)))
+            .chain(self.sequences.iter().map(|s| (&s.id, None)));
+        for (id, tag) in elements {
+            if !ids.insert(id) {
+                return Err(ProjectError::DuplicateId(id.clone()));
+            }
+            if let Some(tag) = tag
+                && !tags.insert(tag)
+            {
+                return Err(ProjectError::DuplicateTag(tag.clone()));
+            }
+        }
+        Ok(())
+    }
+
+    fn require_equipment(&self, owner: &str, id: &crate::ElementId) -> Result<(), ProjectError> {
+        match self.equipment(id) {
+            Some(_) => Ok(()),
+            None => Err(ProjectError::UnknownReference {
+                owner: owner.into(),
+                id: id.clone(),
+            }),
+        }
+    }
+
+    fn validate_conditions(
+        &self,
+        owner: &str,
+        conditions: &[Condition],
+    ) -> Result<(), ProjectError> {
+        for c in conditions {
+            if let Some(id) = c.sensor()
+                && self.sensor(id).is_none()
+            {
+                return Err(ProjectError::UnknownReference {
+                    owner: owner.into(),
+                    id: id.clone(),
+                });
+            }
+            if let Some(id) = c.equipment() {
+                self.require_equipment(owner, id)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_sensor(&self, s: &Sensor) -> Result<(), ProjectError> {
+        if self.equipment(&s.equipment_id).is_none() {
+            return Err(ProjectError::UnknownEquipment {
+                sensor: s.id.clone(),
+                equipment: s.equipment_id.clone(),
+            });
+        }
+        if s.unit != s.kind.unit() {
+            return Err(ProjectError::WrongUnit {
+                sensor: s.id.clone(),
+                found: s.unit.symbol(),
+                expected: s.kind.unit().symbol(),
+            });
+        }
+        if !s.has_valid_params() {
+            return Err(ProjectError::InvalidSensor(s.id.clone()));
+        }
+        Ok(())
+    }
+
+    fn port(&self, c: &Connection, r: &PortRef) -> Result<&Port, ProjectError> {
+        self.equipment(&r.element_id)
+            .and_then(|e| e.ports.iter().find(|p| p.id == r.port_id))
+            .ok_or_else(|| ProjectError::UnknownPort {
+                connection: c.id.clone(),
+                element: r.element_id.clone(),
+                port: r.port_id.clone(),
+            })
+    }
+}

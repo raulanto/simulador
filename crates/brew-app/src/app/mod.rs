@@ -1,16 +1,23 @@
-//! Ventana principal: estado de la sesión de edición y composición de las vistas.
+//! Ventana principal: estado de la sesión y composición de las vistas.
 
 mod actions;
+mod layout;
+mod operate;
+pub mod session;
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use brew_core::{ElementId, Measurement, Plant, PortRef};
 use ely_gpui_component::canvas::Viewport;
-use ely_gpui_component::{primitives::FocusScope, theme::ActiveTheme, typography::Heading};
-use gpui::{Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window, div, px};
+use gpui::{Context, FocusHandle, Task, Window};
 
-use crate::views;
+pub use operate::next_on_fail;
+use session::SimSession;
+
+/// Cada cuánto corre el temporizador de la simulación.
+const TICK: Duration = Duration::from_millis(200);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
@@ -34,21 +41,36 @@ pub enum Gesture {
     },
 }
 
+/// Panel de la izquierda.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Board,
+    Sequences,
+    Catalog,
+}
+
 pub struct PlantWindow {
     pub focus: FocusHandle,
     pub path: String,
     pub plant: Result<Plant, String>,
+    pub sim: SimSession,
     pub viewport: Viewport,
     /// Tamaño del plano en píxeles, medido al pintar.
     pub canvas_size: Rc<Cell<(f32, f32)>>,
     fitted: bool,
     pub selected: Option<ElementId>,
+    pub side: Side,
+    /// Sensor de la gráfica en vivo.
+    pub chart: Option<ElementId>,
+    /// Secuencia elegida en el panel de secuencias.
+    pub sequence: Option<ElementId>,
     pub tool: Tool,
     pub gesture: Gesture,
     pub measure_from: Option<ElementId>,
     /// Última medición: etiquetas de los dos equipos y el resultado.
     pub measurement: Option<(String, String, Measurement)>,
     pub status: Option<String>,
+    _ticker: Task<()>,
 }
 
 impl PlantWindow {
@@ -60,95 +82,42 @@ impl PlantWindow {
     ) -> Self {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
+        let sim = SimSession::new(
+            plant
+                .as_ref()
+                .map_or(&brew_core::Project::new(""), |p| &p.project),
+        );
+        let ticker = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(TICK).await;
+                let alive = this.update(cx, |w, cx| {
+                    if w.advance(TICK.as_secs_f64()) {
+                        cx.notify();
+                    }
+                });
+                if alive.is_err() {
+                    return;
+                }
+            }
+        });
         Self {
             focus,
             path,
             plant,
+            sim,
             viewport: Viewport::new(0.0, 0.0, 0.2),
             canvas_size: Rc::default(),
             fitted: false,
             selected: None,
+            side: Side::Board,
+            chart: None,
+            sequence: None,
             tool: Tool::Select,
             gesture: Gesture::Idle,
             measure_from: None,
             measurement: None,
             status: None,
+            _ticker: ticker,
         }
-    }
-}
-
-impl Render for PlantWindow {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if !self.fitted && self.canvas_size.get().0 > 0.0 {
-            self.fit();
-            self.fitted = true;
-        }
-        let this = cx.entity();
-        let colors = cx.theme().colors.clone();
-        let root = FocusScope::new(&self.focus)
-            .root()
-            .size_full()
-            .flex()
-            .flex_col()
-            .bg(colors.bg)
-            .text_color(colors.fg);
-        let Ok(plant) = &self.plant else {
-            let msg = self.plant.as_ref().err().cloned().unwrap_or_default();
-            return root
-                .p_6()
-                .gap_4()
-                .child(Heading::h2("No se pudo abrir el proyecto"))
-                .child(msg);
-        };
-        let side = |w: f32| {
-            div()
-                .flex()
-                .flex_col()
-                .flex_none()
-                .w(px(w))
-                .min_h_0()
-                .p_3()
-                .gap_2()
-                .border_color(colors.border)
-        };
-        root.child(views::toolbar(self, plant, this.clone(), cx))
-            .child(
-                div()
-                    .flex()
-                    .flex_1()
-                    .min_h_0()
-                    .border_t_1()
-                    .border_color(colors.border)
-                    .child(side(210.0).border_r_1().child(views::catalog(this.clone())))
-                    .child(
-                        div()
-                            .relative()
-                            .flex_1()
-                            .min_w_0()
-                            .child(views::plant_canvas(self, plant, this.clone(), cx)),
-                    )
-                    .child(side(340.0).border_l_1().child(views::inspector(
-                        self,
-                        plant,
-                        this.clone(),
-                        cx,
-                    ))),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_none()
-                    .h(px(190.0))
-                    .p_3()
-                    .gap_2()
-                    .border_t_1()
-                    .border_color(colors.border)
-                    .child(Heading::h4("Bitácora general"))
-                    .child(views::event_log(
-                        "bitacora-general",
-                        plant.log().all().iter(),
-                    )),
-            )
     }
 }

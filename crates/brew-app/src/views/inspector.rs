@@ -1,6 +1,6 @@
 //! Panel del elemento seleccionado: parámetros, estado, conexiones, sensores y su bitácora.
 
-use brew_core::{EditCommand, Equipment, Plant, Sensor};
+use brew_core::{Command, EditCommand, Equipment, EquipmentState, Plant, Sensor};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     data_display::Badge,
@@ -9,7 +9,8 @@ use ely_gpui_component::{
 };
 use gpui::{App, Entity, IntoElement, ParentElement, Styled, div};
 
-use super::{act, event_log};
+use super::trend::trend;
+use super::{act, event_log, readout};
 use crate::app::PlantWindow;
 use crate::scale::format_length;
 use crate::theme::state_tone;
@@ -27,12 +28,8 @@ fn row(label: &'static str, value: String, cx: &App) -> impl IntoElement {
 fn sensor_line(s: &Sensor) -> String {
     let unit = s.unit.symbol();
     format!(
-        "{} · {} a {} {unit} · res. {} · {} umbral(es)",
-        s.tag,
-        s.range.min,
-        s.range.max,
-        s.resolution,
-        s.thresholds.len()
+        "{} · {} a {} {unit} · res. {}",
+        s.tag, s.range.min, s.range.max, s.resolution,
     )
 }
 
@@ -86,14 +83,8 @@ pub fn inspector(
         ))
         .child(resize_buttons(e, plant.grid.step_mm, &this))
         .children(connections(e, plant, &this))
-        .children(
-            plant
-                .project
-                .sensors
-                .iter()
-                .filter(|s| s.equipment_id == e.id)
-                .map(|s| div().text_sm().child(sensor_line(s))),
-        )
+        .children(sensors(w, e, plant, &this, cx))
+        .child(fault_button(e, &this))
         .child({
             let id = e.id.clone();
             Button::new("quitar", "Quitar del plano")
@@ -158,4 +149,79 @@ fn connections(e: &Equipment, plant: &Plant, this: &Entity<PlantWindow>) -> Vec<
                 .into_any_element()
         })
         .collect()
+}
+
+/// Cada sensor con su lectura en vivo y su botón para graficarlo; debajo, la tendencia.
+fn sensors(
+    w: &PlantWindow,
+    e: &Equipment,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<gpui::AnyElement> {
+    let own: Vec<&Sensor> = plant
+        .project
+        .sensors
+        .iter()
+        .filter(|s| s.equipment_id == e.id)
+        .collect();
+    let charted = own
+        .iter()
+        .find(|s| w.chart.as_ref() == Some(&s.id))
+        .or(own.first())
+        .copied();
+    let mut rows: Vec<gpui::AnyElement> = own
+        .iter()
+        .map(|s| {
+            let id = s.id.clone();
+            let on = charted.is_some_and(|c| c.id == s.id);
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .text_sm()
+                .child(div().min_w_0().child(sensor_line(s)))
+                .child(
+                    div()
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .child(readout::reading(plant, s)),
+                )
+                .child(
+                    Button::new(format!("graficar-{}", s.id), "Graficar")
+                        .variant(if on {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .on_click(act(this, move |w| w.show_trend(id.clone()))),
+                )
+                .into_any_element()
+        })
+        .collect();
+    rows.extend(charted.map(|s| trend(w, plant, s, cx).into_any_element()));
+    rows
+}
+
+/// Solo en modo prueba: provoca o restablece una falla del equipo.
+fn fault_button(e: &Equipment, this: &Entity<PlantWindow>) -> impl IntoElement {
+    let id = e.id.clone();
+    let faulted = e.state == EquipmentState::Fault;
+    Button::new(
+        "falla",
+        if faulted {
+            "Restablecer falla"
+        } else {
+            "Simular falla"
+        },
+    )
+    .variant(ButtonVariant::Ghost)
+    .on_click(act(this, move |w| {
+        let equipment_id = id.clone();
+        w.run(if faulted {
+            Command::ResetFault { equipment_id }
+        } else {
+            Command::InjectFault { equipment_id }
+        })
+    }))
 }
