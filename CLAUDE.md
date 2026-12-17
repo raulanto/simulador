@@ -1,6 +1,16 @@
 # CLAUDE.md
 
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 Guía para agentes que trabajan en este repositorio. Lee también `README.md`, que fija el alcance vigente.
+
+## Estado actual del código
+
+El repositorio está entre la fase 0 y la 1a. Lo que existe hoy **no** es todavía la estructura descrita abajo:
+
+- `Cargo.toml` es un solo paquete `simulador` (edición 2024) con `src/main.rs` como «Hello, world». Aún no hay workspace, ni `crates/`, ni `projects/`, ni `docs/adr/`.
+- La primera tarea de la fase 1a es convertirlo en el workspace de `README.md` §2 y lograr la primera compilación completa con Ely.
+- Hasta que exista el workspace, los comandos con `--workspace` y `-p brew-*` no aplican: usa `cargo build` / `cargo run` a secas.
 
 ## Proyecto
 
@@ -37,7 +47,9 @@ Aplicación de escritorio en Rust (GPUI + Ely GPUI Components) para diseñar, si
 ## Dependencias
 
 - Las revisiones de `ely-gpui-component` (`a8565ad5…`) y de `gpui-pre` (`574a5d65…`) están **fijadas a propósito**. La rama principal de Ely ya usa `gpui 0.3.0` y no es compatible con `gpui-pre 0.3.16`. No las actualices sin una ADR en `docs/adr/` y una compilación verde.
-- Rust ≥ 1.100.
+  - **Ojo:** hoy `Cargo.toml` declara Ely **sin `rev`** y `Cargo.lock` lo resolvió a `b46904a2…` (rama principal). Falta agregar `rev = "a8565ad5e05934de4cb675e3fc21baf3b441de6d"` como indica `README.md` §5.
+- Si la compilación falla en `ely-documents`, Ely parcha `pulldown-cmark` con una copia propia que no se hereda: replica ese `[patch]` apuntando a la misma revisión de Ely.
+- Rust ≥ 1.100 (`rustup update stable`). En Windows hace falta MSVC y el SDK de Windows; en Linux, los paquetes de desarrollo de Wayland, X11, xkbcommon, fontconfig y Vulkan.
 - Antes de agregar una dependencia nueva, revisa si Ely o `ely-core` ya la trae.
 
 ## Interfaz (Ely)
@@ -59,7 +71,14 @@ cargo test --workspace                                 # el dominio se prueba si
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
 cargo run -p brew-app -- projects/plantilla-herms.brew.json
+
+# Una sola prueba o un solo crate (rápido, sin compilar la interfaz)
+cargo test -p brew-core                                # solo el dominio
+cargo test -p brew-core nombre_de_la_prueba            # filtra por nombre
+cargo test -p brew-sim --test <archivo> -- --nocapture   # un archivo de tests/, con salida
 ```
+
+Prueba primero los crates de dominio con `-p`: `brew-app` arrastra GPUI y Ely, y su compilación es mucho más lenta.
 
 ## Pruebas
 
