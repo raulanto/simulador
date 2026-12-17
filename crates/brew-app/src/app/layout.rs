@@ -7,14 +7,15 @@ use ely_gpui_component::{
     theme::ActiveTheme,
     typography::Heading,
 };
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
+use gpui::{
+    Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div,
+    prelude::FluentBuilder, px,
+};
 
 use super::PlantWindow;
+use super::resize::{self, Panel};
 use crate::views::{self, Which, act};
 
-const SIDE_W: f32 = 320.0;
-const INSPECTOR_W: f32 = 340.0;
-const BOTTOM_H: f32 = 210.0;
 /// Ancho o alto de la franja de un panel cerrado.
 const STRIP: f32 = 36.0;
 
@@ -41,12 +42,12 @@ impl Render for PlantWindow {
                 .child(Heading::h2("No se pudo abrir el proyecto"))
                 .child(msg);
         };
-        let side = |w: f32| {
+        let side = |w: gpui::Pixels| {
             div()
                 .flex()
                 .flex_col()
                 .flex_none()
-                .w(px(w))
+                .w(w)
                 .min_h_0()
                 .p_3()
                 .gap_2()
@@ -70,9 +71,12 @@ impl Render for PlantWindow {
                     )
             };
         let left = if self.show_side {
-            side(SIDE_W)
-                .border_r_1()
-                .child(views::side_panel(self, plant, this.clone(), cx))
+            side(resize::size(self, Panel::Side)).child(views::side_panel(
+                self,
+                plant,
+                this.clone(),
+                cx,
+            ))
         } else {
             strip(
                 "abrir-izq",
@@ -83,9 +87,12 @@ impl Render for PlantWindow {
             .border_r_1()
         };
         let right = if self.show_inspector {
-            side(INSPECTOR_W)
-                .border_l_1()
-                .child(views::inspector(self, plant, this.clone(), cx))
+            side(resize::size(self, Panel::Inspector)).child(views::inspector(
+                self,
+                plant,
+                this.clone(),
+                cx,
+            ))
         } else {
             strip(
                 "abrir-der",
@@ -95,28 +102,54 @@ impl Render for PlantWindow {
             )
             .border_l_1()
         };
+        let (show_side, show_inspector, show_bottom) =
+            (self.show_side, self.show_inspector, self.show_bottom);
         root.child(views::toolbar(self, plant, this.clone(), cx))
             .child(views::stage_bar(plant, this.clone(), cx))
             .child(
+                // Recibe el arrastre de cualquier asa de panel.
                 div()
+                    .id("zona-de-trabajo")
                     .flex()
+                    .flex_col()
                     .flex_1()
                     .min_h_0()
-                    .border_t_1()
-                    .border_color(colors.border)
-                    .child(left)
+                    .on_drag_move(resize::on_drag_move(this.clone()))
                     .child(
                         div()
-                            .relative()
+                            .flex()
                             .flex_1()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .child(views::plant_canvas(self, plant, this.clone(), cx))
-                            .children(views::canvas_controls(self, plant, this.clone(), cx)),
+                            .min_h_0()
+                            .border_t_1()
+                            .border_color(colors.border)
+                            .child(left)
+                            .when(show_side, |row| {
+                                row.child(resize::handle(Panel::Side, self, cx))
+                            })
+                            .child(
+                                div()
+                                    .relative()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .child(views::plant_canvas(self, plant, this.clone(), cx))
+                                    .children(views::canvas_controls(
+                                        self,
+                                        plant,
+                                        this.clone(),
+                                        cx,
+                                    )),
+                            )
+                            .when(show_inspector, |row| {
+                                row.child(resize::handle(Panel::Inspector, self, cx))
+                            })
+                            .child(right),
                     )
-                    .child(right),
+                    .when(show_bottom, |col| {
+                        col.child(resize::handle(Panel::Bottom, self, cx))
+                    })
+                    .child(self.bottom(plant, this, cx)),
             )
-            .child(self.bottom(plant, this, cx))
     }
 }
 
@@ -129,14 +162,11 @@ impl PlantWindow {
         cx: &Context<Self>,
     ) -> gpui::AnyElement {
         let colors = cx.theme().colors.clone();
-        let bar = div()
-            .flex()
-            .flex_none()
-            .border_t_1()
-            .border_color(colors.border);
+        let bar = div().flex().flex_none().border_color(colors.border);
         if !self.show_bottom {
             let open = plant.alerts().open().count();
             return bar
+                .border_t_1()
                 .h(px(STRIP))
                 .items_center()
                 .gap_2()
@@ -163,7 +193,7 @@ impl PlantWindow {
                 .p_3()
                 .gap_2()
         };
-        bar.h(px(BOTTOM_H))
+        bar.h(resize::size(self, Panel::Bottom))
             .child(
                 column()
                     .border_r_1()

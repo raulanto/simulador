@@ -1,0 +1,139 @@
+//! Paneles con asa para cambiar su tamaño: el `resize_handle` de Ely y un arrastre propio que
+//! guarda el ancho o el alto en px, dentro de un mínimo y un máximo.
+
+use std::cell::Cell;
+
+use ely_gpui_component::layout::resize_handle;
+use gpui::{
+    App, AppContext, Axis, DragMoveEvent, EmptyView, Entity, IntoElement, Pixels,
+    StatefulInteractiveElement, px,
+};
+
+use super::PlantWindow;
+
+/// Qué panel se redimensiona.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Panel {
+    Side,
+    Inspector,
+    Bottom,
+}
+
+impl Panel {
+    /// Mínimo y máximo en px.
+    fn limits(self) -> (f32, f32) {
+        match self {
+            Panel::Side => (240.0, 640.0),
+            Panel::Inspector => (260.0, 720.0),
+            Panel::Bottom => (120.0, 560.0),
+        }
+    }
+}
+
+/// Medidas de los paneles mientras la app está abierta.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PanelSizes {
+    pub side: f32,
+    pub inspector: f32,
+    pub bottom: f32,
+}
+
+impl Default for PanelSizes {
+    fn default() -> Self {
+        Self {
+            side: 320.0,
+            inspector: 360.0,
+            bottom: 210.0,
+        }
+    }
+}
+
+impl PanelSizes {
+    fn slot(&mut self, panel: Panel) -> &mut f32 {
+        match panel {
+            Panel::Side => &mut self.side,
+            Panel::Inspector => &mut self.inspector,
+            Panel::Bottom => &mut self.bottom,
+        }
+    }
+
+    /// Nueva medida al mover el puntero `moved` px desde que empezó el arrastre.
+    fn resized(panel: Panel, start: f32, moved: f32) -> f32 {
+        // El inspector y la consola crecen al arrastrar hacia la izquierda o hacia arriba.
+        let delta = match panel {
+            Panel::Side => moved,
+            Panel::Inspector | Panel::Bottom => -moved,
+        };
+        let (min, max) = panel.limits();
+        (start + delta).clamp(min, max)
+    }
+}
+
+/// Lo que viaja con el arrastre del asa.
+pub struct PanelDrag {
+    panel: Panel,
+    start: f32,
+    anchor: Cell<Option<Pixels>>,
+}
+
+/// Asa entre un panel y el plano.
+pub fn handle(panel: Panel, w: &PlantWindow, cx: &App) -> impl IntoElement {
+    let (id, axis) = match panel {
+        Panel::Side => ("asa-izquierda", Axis::Horizontal),
+        Panel::Inspector => ("asa-inspector", Axis::Horizontal),
+        Panel::Bottom => ("asa-consola", Axis::Vertical),
+    };
+    let start = *w.panels.clone().slot(panel);
+    resize_handle(id, axis, cx).on_drag(
+        PanelDrag {
+            panel,
+            start,
+            anchor: Cell::new(None),
+        },
+        |_, _, _, cx| cx.new(|_| EmptyView),
+    )
+}
+
+/// Se engancha a la raíz de la ventana: mueve el panel que se esté arrastrando.
+pub fn on_drag_move(
+    this: Entity<PlantWindow>,
+) -> impl Fn(&DragMoveEvent<PanelDrag>, &mut gpui::Window, &mut App) {
+    move |event, _, cx| {
+        let drag = event.drag(cx);
+        let along = match drag.panel {
+            Panel::Bottom => event.event.position.y,
+            _ => event.event.position.x,
+        };
+        let anchor = drag.anchor.get().unwrap_or_else(|| {
+            drag.anchor.set(Some(along));
+            along
+        });
+        let (panel, size) = (
+            drag.panel,
+            PanelSizes::resized(drag.panel, drag.start, f32::from(along - anchor)),
+        );
+        this.update(cx, |w, cx| {
+            *w.panels.slot(panel) = size;
+            cx.notify();
+        });
+    }
+}
+
+/// Px como `gpui::Pixels`.
+pub fn size(w: &PlantWindow, panel: Panel) -> Pixels {
+    px(*w.panels.clone().slot(panel))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resizing_follows_the_pointer_and_respects_limits() {
+        assert_eq!(PanelSizes::resized(Panel::Side, 320.0, 50.0), 370.0);
+        assert_eq!(PanelSizes::resized(Panel::Inspector, 360.0, 40.0), 320.0);
+        assert_eq!(PanelSizes::resized(Panel::Bottom, 210.0, -100.0), 310.0);
+        assert_eq!(PanelSizes::resized(Panel::Side, 320.0, -900.0), 240.0);
+        assert_eq!(PanelSizes::resized(Panel::Inspector, 360.0, -900.0), 720.0);
+    }
+}

@@ -3,6 +3,7 @@
 mod actions;
 mod layout;
 mod operate;
+mod resize;
 pub mod session;
 
 use std::cell::Cell;
@@ -69,6 +70,8 @@ pub struct PlantWindow {
     pub show_inspector: bool,
     pub show_bottom: bool,
     pub show_map: bool,
+    /// Medidas de los paneles en px, ajustables con su asa.
+    pub panels: resize::PanelSizes,
     pub general_log: crate::views::LogView,
     pub element_log: crate::views::LogView,
     /// Sensor de la gráfica en vivo.
@@ -125,6 +128,7 @@ impl PlantWindow {
             show_inspector: true,
             show_bottom: true,
             show_map: true,
+            panels: Default::default(),
             general_log: Default::default(),
             element_log: Default::default(),
             chart: None,

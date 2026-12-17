@@ -80,7 +80,7 @@ pub fn toolbar(
         )
         .child(
             Badge::new(if real {
-                "Modo real · sin hardware"
+                "Modo real: sin hardware, no se opera"
             } else {
                 "Modo prueba"
             })

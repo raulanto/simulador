@@ -148,7 +148,7 @@ pub fn controls(
     });
     let (zoom_to, fit_to) = (this.clone(), this);
     let scale_text = format!(
-        "100 px = {} · cuadrícula {}",
+        "Escala: 100 px = {} · cuadrícula {}",
         format_length(scale::mm_per_px(w.viewport.zoom) * 100.0),
         format_length(plant.grid.step_mm)
     );

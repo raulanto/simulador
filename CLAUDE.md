@@ -37,6 +37,11 @@ Aplicación de escritorio en Rust (GPUI + Ely GPUI Components) para diseñar, si
 - **Pruebas junto a su módulo** (`#[cfg(test)] mod tests`). Las que cruzan módulos o leen archivos del repositorio van en `tests/` del crate. Los fixtures compartidos del dominio están en `brew-core/src/test_support.rs`.
 - **Errores**: un `error.rs` por crate cuando el crate tiene su propio tipo de error.
 
+## Refactorizaciones
+
+- **No se quita información ni funcionalidad existente** al reordenar la interfaz o el código, salvo que el usuario lo pida. Si algo cambia de lugar o de forma (un botón pasa a icono, un texto a tooltip), debe seguir estando.
+- Antes de empezar, haz una lista de comprobación de lo que muestra y permite cada vista que tocas (datos, botones, avisos, atajos). Al terminar, recórrela contra la app y contra `git diff` del último commit, y restaura lo que falte.
+
 ## Commits
 
 Los commits los hace el usuario. El agente deja los cambios sin confirmar, informa qué cambió y sugiere un mensaje de commit. No hagas `commit`, `push` ni reescribas la historia salvo que el usuario lo pida en ese momento.
