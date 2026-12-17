@@ -1,0 +1,60 @@
+//! Migraciones de esquema. Cada cambio agrega un archivo `vN_a_vN+1.rs`, su entrada en
+//! `MIGRATIONS` y una prueba que carga un archivo de la versión anterior.
+
+use brew_core::SCHEMA_VERSION;
+use serde_json::Value;
+
+use crate::error::StoreError;
+
+/// Migración de la versión `n` a la `n + 1`. La posición en la lista es `n - 1`.
+type Migration = fn(Value) -> Result<Value, StoreError>;
+
+const MIGRATIONS: &[Migration] = &[];
+
+const _: () = assert!(MIGRATIONS.len() + 1 == SCHEMA_VERSION as usize);
+
+/// Lleva un documento de cualquier versión anterior a la actual.
+pub fn migrate(mut doc: Value) -> Result<Value, StoreError> {
+    let mut version = doc
+        .get("schema")
+        .and_then(Value::as_u64)
+        .filter(|v| *v > 0)
+        .ok_or(StoreError::MissingSchema)?;
+    if version > u64::from(SCHEMA_VERSION) {
+        return Err(StoreError::FutureSchema(version));
+    }
+    while version < u64::from(SCHEMA_VERSION) {
+        doc = MIGRATIONS[(version - 1) as usize](doc)?;
+        version += 1;
+        doc["schema"] = Value::from(version);
+    }
+    Ok(doc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_zero_or_future_schema_is_rejected() {
+        let check = |json: &str| migrate(serde_json::from_str(json).unwrap_or_default());
+        assert!(matches!(
+            check(r#"{"name":"x"}"#),
+            Err(StoreError::MissingSchema)
+        ));
+        assert!(matches!(
+            check(r#"{"schema":0}"#),
+            Err(StoreError::MissingSchema)
+        ));
+        assert!(matches!(
+            check(r#"{"schema":99}"#),
+            Err(StoreError::FutureSchema(99))
+        ));
+    }
+
+    #[test]
+    fn current_schema_passes_unchanged() {
+        let doc = serde_json::json!({ "schema": SCHEMA_VERSION, "name": "x" });
+        assert_eq!(migrate(doc.clone()).ok(), Some(doc));
+    }
+}

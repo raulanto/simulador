@@ -1,0 +1,9 @@
+[package]
+name = "brew-io"
+description = "Fuentes de señal y actuadores: driver Sim y driver Real (vacío)"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+brew-core.workspace = true
+thiserror.workspace = true

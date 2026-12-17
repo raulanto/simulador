@@ -2,7 +2,7 @@
 
 Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta cervecera casera: equipos, sensores y materiales sobre un canvas 2D a escala, con un tablero que enciende, apaga y arranca equipos en cadena, alertas, bitácoras por elemento y trazabilidad de materiales.
 
-> **Estado: fase 0, definición.** Aún no hay código. Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
+> **Estado: fase 1a terminada** (workspace, dominio base y archivo de proyecto). Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
 
 ---
 
@@ -134,7 +134,7 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 - **Windows**: MSVC y el SDK de Windows.
 - Ely parcha `pulldown-cmark` con una copia propia, y ese parche no llega a quien lo usa como dependencia. Si la primera compilación falla en `ely-documents`, agrega el mismo parche apuntando a esa revisión de Ely.
 
-*Todavía no se ha hecho una compilación completa con estas versiones. Es la primera tarea de la fase 1.*
+*Compilación completa verificada el 2026-12-17 con Rust 1.100.1 en Windows (MSVC). No hizo falta el parche de `pulldown-cmark`.*
 
 ---
 

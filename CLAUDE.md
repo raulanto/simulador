@@ -6,11 +6,7 @@ Guía para agentes que trabajan en este repositorio. Lee también `README.md`, q
 
 ## Estado actual del código
 
-El repositorio está entre la fase 0 y la 1a. Lo que existe hoy **no** es todavía la estructura descrita abajo:
-
-- `Cargo.toml` es un solo paquete `simulador` (edición 2024) con `src/main.rs` como «Hello, world». Aún no hay workspace, ni `crates/`, ni `projects/`, ni `docs/adr/`.
-- La primera tarea de la fase 1a es convertirlo en el workspace de `README.md` §2 y lograr la primera compilación completa con Ely.
-- Hasta que exista el workspace, los comandos con `--workspace` y `-p brew-*` no aplican: usa `cargo build` / `cargo run` a secas.
+Fase 1a hecha: workspace con los cinco crates, compilación completa con Ely en `a8565ad5` (sin necesidad del parche de `pulldown-cmark`), `brew-core` con modelo, comandos, eventos y bitácoras en módulos, `brew-store` con migraciones y la plantilla HERMS. `brew-sim` y `brew-io` son esqueletos; `brew-app` muestra la lista de equipos y la bitácora general. Sigue la fase 1b.
 
 ## Proyecto
 
@@ -32,6 +28,19 @@ Aplicación de escritorio en Rust (GPUI + Ely GPUI Components) para diseñar, si
 
 **Regla dura:** `brew-core`, `brew-sim`, `brew-io` y `brew-store` **no** dependen de `gpui` ni de Ely.
 
+## Arquitectura de archivos
+
+- **Un módulo por responsabilidad.** Un tipo del dominio y sus reglas viven en su propio archivo (`project.rs`, `command.rs`, `log.rs`…). Cuando un concepto crece, pasa a carpeta con `mod.rs` y submódulos (`equipment/{mod.rs,kind.rs,state.rs}`, `sensor/{mod.rs,kind.rs,thresholds.rs}`).
+- **`lib.rs` y `main.rs` solo declaran y reexportan.** `lib.rs` lleva `mod` y `pub use`; `main.rs` solo arranca la aplicación. Nada de lógica ahí.
+- **Límite orientativo: unas 300 líneas por archivo**, pruebas incluidas. Si un archivo lo pasa, divídelo por responsabilidad, no por tamaño.
+- **Vistas de GPUI separadas por componente**: `brew-app/src/views/<componente>.rs`; `app.rs` solo compone; `theme.rs` fija el significado de los colores.
+- **Pruebas junto a su módulo** (`#[cfg(test)] mod tests`). Las que cruzan módulos o leen archivos del repositorio van en `tests/` del crate. Los fixtures compartidos del dominio están en `brew-core/src/test_support.rs`.
+- **Errores**: un `error.rs` por crate cuando el crate tiene su propio tipo de error.
+
+## Commits
+
+Los commits los hace el usuario. El agente deja los cambios sin confirmar, informa qué cambió y sugiere un mensaje de commit. No hagas `commit`, `push` ni reescribas la historia salvo que el usuario lo pida en ese momento.
+
 ## Reglas de dominio
 
 - **Comandos y eventos.** Toda acción del usuario es un `Command`. `brew-core` lo valida contra permisos, interbloqueos y estado, y lo acepta o rechaza con motivo. Todo cambio de estado emite un `Event` con `source_id`, `user_id`, marca de tiempo de simulación y de reloj, y severidad.
@@ -47,7 +56,6 @@ Aplicación de escritorio en Rust (GPUI + Ely GPUI Components) para diseñar, si
 ## Dependencias
 
 - Las revisiones de `ely-gpui-component` (`a8565ad5…`) y de `gpui-pre` (`574a5d65…`) están **fijadas a propósito**. La rama principal de Ely ya usa `gpui 0.3.0` y no es compatible con `gpui-pre 0.3.16`. No las actualices sin una ADR en `docs/adr/` y una compilación verde.
-  - **Ojo:** hoy `Cargo.toml` declara Ely **sin `rev`** y `Cargo.lock` lo resolvió a `b46904a2…` (rama principal). Falta agregar `rev = "a8565ad5e05934de4cb675e3fc21baf3b441de6d"` como indica `README.md` §5.
 - Si la compilación falla en `ely-documents`, Ely parcha `pulldown-cmark` con una copia propia que no se hereda: replica ese `[patch]` apuntando a la misma revisión de Ely.
 - Rust ≥ 1.100 (`rustup update stable`). En Windows hace falta MSVC y el SDK de Windows; en Linux, los paquetes de desarrollo de Wayland, X11, xkbcommon, fontconfig y Vulkan.
 - Antes de agregar una dependencia nueva, revisa si Ely o `ely-core` ya la trae.

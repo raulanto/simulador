@@ -1,0 +1,986 @@
+{
+  "schema": 1,
+  "name": "Plantilla HERMS de 3 ollas",
+  "mode": "Test",
+  "equipment": [
+    {
+      "id": "xv-100",
+      "tag": "XV-100",
+      "kind": "Valve",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "size": {
+        "width": 120,
+        "height": 120
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "tk-101",
+      "tag": "TK-101",
+      "kind": "Tank",
+      "position": {
+        "x": 200,
+        "y": 400
+      },
+      "size": {
+        "width": 450,
+        "height": 550
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "eh-101",
+      "tag": "EH-101",
+      "kind": "Heater",
+      "position": {
+        "x": 300,
+        "y": 1000
+      },
+      "size": {
+        "width": 250,
+        "height": 100
+      },
+      "state": "Off",
+      "power_w": 5500,
+      "ports": []
+    },
+    {
+      "id": "p-101",
+      "tag": "P-101",
+      "kind": "Pump",
+      "position": {
+        "x": 750,
+        "y": 1100
+      },
+      "size": {
+        "width": 200,
+        "height": 150
+      },
+      "state": "Off",
+      "power_w": 60,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "tk-102",
+      "tag": "TK-102",
+      "kind": "Tank",
+      "position": {
+        "x": 1050,
+        "y": 400
+      },
+      "size": {
+        "width": 450,
+        "height": 550
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "p-102",
+      "tag": "P-102",
+      "kind": "Pump",
+      "position": {
+        "x": 1600,
+        "y": 1100
+      },
+      "size": {
+        "width": 200,
+        "height": 150
+      },
+      "state": "Off",
+      "power_w": 60,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "tk-103",
+      "tag": "TK-103",
+      "kind": "Tank",
+      "position": {
+        "x": 1900,
+        "y": 400
+      },
+      "size": {
+        "width": 450,
+        "height": 550
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "eh-103",
+      "tag": "EH-103",
+      "kind": "Heater",
+      "position": {
+        "x": 2000,
+        "y": 1000
+      },
+      "size": {
+        "width": 250,
+        "height": 100
+      },
+      "state": "Off",
+      "power_w": 5500,
+      "ports": []
+    },
+    {
+      "id": "ef-103",
+      "tag": "EF-103",
+      "kind": "ExhaustFan",
+      "position": {
+        "x": 2000,
+        "y": 150
+      },
+      "size": {
+        "width": 250,
+        "height": 150
+      },
+      "state": "Off",
+      "power_w": 120,
+      "ports": []
+    },
+    {
+      "id": "ds-103",
+      "tag": "DS-103",
+      "kind": "Sparger",
+      "position": {
+        "x": 2400,
+        "y": 150
+      },
+      "size": {
+        "width": 150,
+        "height": 150
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": []
+    },
+    {
+      "id": "xv-104",
+      "tag": "XV-104",
+      "kind": "Valve",
+      "position": {
+        "x": 2450,
+        "y": 1100
+      },
+      "size": {
+        "width": 120,
+        "height": 120
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "p-104",
+      "tag": "P-104",
+      "kind": "Pump",
+      "position": {
+        "x": 2650,
+        "y": 1100
+      },
+      "size": {
+        "width": 200,
+        "height": 150
+      },
+      "state": "Off",
+      "power_w": 60,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "hx-104",
+      "tag": "HX-104",
+      "kind": "HeatExchanger",
+      "position": {
+        "x": 2950,
+        "y": 1050
+      },
+      "size": {
+        "width": 250,
+        "height": 300
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "ch-200",
+      "tag": "CH-200",
+      "kind": "Chiller",
+      "position": {
+        "x": 3300,
+        "y": 150
+      },
+      "size": {
+        "width": 400,
+        "height": 300
+      },
+      "state": "Off",
+      "power_w": 700,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "xv-201",
+      "tag": "XV-201",
+      "kind": "Valve",
+      "position": {
+        "x": 3450,
+        "y": 550
+      },
+      "size": {
+        "width": 120,
+        "height": 120
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "fv-201",
+      "tag": "FV-201",
+      "kind": "Fermenter",
+      "position": {
+        "x": 3350,
+        "y": 800
+      },
+      "size": {
+        "width": 500,
+        "height": 800
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        },
+        {
+          "id": "glycol_in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "glycol_out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "p-202",
+      "tag": "P-202",
+      "kind": "Pump",
+      "position": {
+        "x": 3950,
+        "y": 1450
+      },
+      "size": {
+        "width": 200,
+        "height": 150
+      },
+      "state": "Off",
+      "power_w": 60,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "xv-301",
+      "tag": "XV-301",
+      "kind": "Valve",
+      "position": {
+        "x": 4350,
+        "y": 550
+      },
+      "size": {
+        "width": 120,
+        "height": 120
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    },
+    {
+      "id": "bt-301",
+      "tag": "BT-301",
+      "kind": "BrightTank",
+      "position": {
+        "x": 4300,
+        "y": 800
+      },
+      "size": {
+        "width": 450,
+        "height": 700
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        },
+        {
+          "id": "co2_in",
+          "kind": "Fluid",
+          "direction": "In"
+        }
+      ]
+    },
+    {
+      "id": "xv-302",
+      "tag": "XV-302",
+      "kind": "Valve",
+      "position": {
+        "x": 4850,
+        "y": 1400
+      },
+      "size": {
+        "width": 120,
+        "height": 120
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ]
+    }
+  ],
+  "sensors": [
+    {
+      "id": "tt-101",
+      "tag": "TT-101",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "tk-101",
+      "range": {
+        "min": 0,
+        "max": 120
+      },
+      "resolution": 0.1,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.05,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Above",
+          "value": 85
+        },
+        {
+          "severity": "Critical",
+          "comparison": "Above",
+          "value": 95
+        }
+      ]
+    },
+    {
+      "id": "lt-101",
+      "tag": "LT-101",
+      "kind": "Level",
+      "unit": "Liter",
+      "equipment_id": "tk-101",
+      "range": {
+        "min": 0,
+        "max": 60
+      },
+      "resolution": 0.5,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.2,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Below",
+          "value": 10
+        },
+        {
+          "severity": "Critical",
+          "comparison": "Below",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "tt-102",
+      "tag": "TT-102",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "tk-102",
+      "range": {
+        "min": 0,
+        "max": 120
+      },
+      "resolution": 0.1,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.05,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Above",
+          "value": 78
+        },
+        {
+          "severity": "Warning",
+          "comparison": "Below",
+          "value": 60
+        }
+      ]
+    },
+    {
+      "id": "lt-102",
+      "tag": "LT-102",
+      "kind": "Level",
+      "unit": "Liter",
+      "equipment_id": "tk-102",
+      "range": {
+        "min": 0,
+        "max": 60
+      },
+      "resolution": 0.5,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.2,
+      "thresholds": []
+    },
+    {
+      "id": "tt-103",
+      "tag": "TT-103",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "tk-103",
+      "range": {
+        "min": 0,
+        "max": 120
+      },
+      "resolution": 0.1,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.05,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Above",
+          "value": 102
+        }
+      ]
+    },
+    {
+      "id": "lt-103",
+      "tag": "LT-103",
+      "kind": "Level",
+      "unit": "Liter",
+      "equipment_id": "tk-103",
+      "range": {
+        "min": 0,
+        "max": 60
+      },
+      "resolution": 0.5,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.2,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Below",
+          "value": 10
+        },
+        {
+          "severity": "Critical",
+          "comparison": "Below",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "ft-104",
+      "tag": "FT-104",
+      "kind": "Flow",
+      "unit": "LiterPerSecond",
+      "equipment_id": "p-104",
+      "range": {
+        "min": 0,
+        "max": 0.5
+      },
+      "resolution": 0.005,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.002,
+      "thresholds": []
+    },
+    {
+      "id": "tt-104",
+      "tag": "TT-104",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "hx-104",
+      "range": {
+        "min": 0,
+        "max": 120
+      },
+      "resolution": 0.1,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.05,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Above",
+          "value": 25
+        }
+      ]
+    },
+    {
+      "id": "tt-201",
+      "tag": "TT-201",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "fv-201",
+      "range": {
+        "min": -5,
+        "max": 40
+      },
+      "resolution": 0.1,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.05,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Above",
+          "value": 22
+        },
+        {
+          "severity": "Critical",
+          "comparison": "Above",
+          "value": 26
+        }
+      ]
+    },
+    {
+      "id": "dt-201",
+      "tag": "DT-201",
+      "kind": "Density",
+      "unit": "KilogramPerCubicMeter",
+      "equipment_id": "fv-201",
+      "range": {
+        "min": 990,
+        "max": 1100
+      },
+      "resolution": 0.5,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.2,
+      "thresholds": []
+    },
+    {
+      "id": "tt-301",
+      "tag": "TT-301",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "bt-301",
+      "range": {
+        "min": -5,
+        "max": 40
+      },
+      "resolution": 0.1,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.05,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Above",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "pt-301",
+      "tag": "PT-301",
+      "kind": "Pressure",
+      "unit": "Pascal",
+      "equipment_id": "bt-301",
+      "range": {
+        "min": 0,
+        "max": 300000
+      },
+      "resolution": 500,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 200,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Above",
+          "value": 200000
+        },
+        {
+          "severity": "Critical",
+          "comparison": "Above",
+          "value": 250000
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "l-001",
+      "from": {
+        "element_id": "xv-100",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "tk-101",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-002",
+      "from": {
+        "element_id": "tk-101",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "p-101",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-003",
+      "from": {
+        "element_id": "p-101",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "tk-102",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-004",
+      "from": {
+        "element_id": "tk-102",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "p-102",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-005",
+      "from": {
+        "element_id": "p-102",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "tk-103",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-006",
+      "from": {
+        "element_id": "tk-103",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "xv-104",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-007",
+      "from": {
+        "element_id": "xv-104",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "p-104",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-008",
+      "from": {
+        "element_id": "p-104",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "hx-104",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-009",
+      "from": {
+        "element_id": "hx-104",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "fv-201",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-010",
+      "from": {
+        "element_id": "ch-200",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "xv-201",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-011",
+      "from": {
+        "element_id": "xv-201",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "fv-201",
+        "port_id": "glycol_in"
+      }
+    },
+    {
+      "id": "l-012",
+      "from": {
+        "element_id": "fv-201",
+        "port_id": "glycol_out"
+      },
+      "to": {
+        "element_id": "ch-200",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-013",
+      "from": {
+        "element_id": "fv-201",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "p-202",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-014",
+      "from": {
+        "element_id": "p-202",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "bt-301",
+        "port_id": "in"
+      }
+    },
+    {
+      "id": "l-015",
+      "from": {
+        "element_id": "xv-301",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "bt-301",
+        "port_id": "co2_in"
+      }
+    },
+    {
+      "id": "l-016",
+      "from": {
+        "element_id": "bt-301",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "xv-302",
+        "port_id": "in"
+      }
+    }
+  ]
+}

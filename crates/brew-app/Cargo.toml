@@ -1,0 +1,13 @@
+[package]
+name = "brew-app"
+description = "Interfaz GPUI con Ely"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+brew-core.workspace = true
+brew-store.workspace = true
+jiff.workspace = true
+ely-gpui-component.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true

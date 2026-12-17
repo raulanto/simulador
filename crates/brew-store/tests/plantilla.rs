@@ -1,0 +1,49 @@
+//! La plantilla HERMS carga, se valida y sobrevive a guardar y cargar.
+
+use brew_core::{ElementId, Project};
+use brew_store::{StoreError, from_str, load, save};
+
+const TEMPLATE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../projects/plantilla-herms.brew.json"
+);
+
+fn template() -> Project {
+    match load(TEMPLATE) {
+        Ok(p) => p,
+        Err(e) => panic!("la plantilla no carga: {e}"),
+    }
+}
+
+#[test]
+fn template_has_the_herms_plant() {
+    let p = template();
+    for tag in [
+        "TK-101", "TK-102", "TK-103", "HX-104", "FV-201", "BT-301", "P-101", "P-102", "P-104",
+        "P-202", "EH-101", "EH-103", "EF-103", "DS-103", "CH-200", "XV-100", "XV-104", "XV-201",
+        "XV-301", "XV-302",
+    ] {
+        assert!(p.equipment.iter().any(|e| e.tag == tag), "falta {tag}");
+    }
+    assert!(!p.sensors.is_empty());
+    assert!(!p.connections.is_empty());
+}
+
+#[test]
+fn save_and_load_round_trip() {
+    let p = template();
+    let path = std::env::temp_dir().join(format!("brew-store-{}.brew.json", std::process::id()));
+    let saved = save(&path, &p);
+    let back = load(&path);
+    let _ = std::fs::remove_file(&path);
+    assert!(saved.is_ok());
+    assert_eq!(back.ok(), Some(p));
+}
+
+#[test]
+fn invalid_project_is_rejected_on_load() {
+    let mut p = template();
+    p.sensors[0].equipment_id = ElementId::new("fantasma");
+    let json = serde_json::to_string(&p).unwrap_or_default();
+    assert!(matches!(from_str(&json), Err(StoreError::Invalid(_))));
+}

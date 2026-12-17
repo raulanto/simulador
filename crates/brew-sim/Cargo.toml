@@ -1,0 +1,8 @@
+[package]
+name = "brew-sim"
+description = "Motor de simulación determinista (esqueleto, fase 1c)"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+rand_chacha.workspace = true
