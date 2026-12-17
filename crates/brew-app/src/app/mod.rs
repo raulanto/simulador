@@ -22,6 +22,10 @@ const TICK: Duration = Duration::from_millis(200);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
     Select,
+    /// Arrastrar mueve la vista también sobre los equipos.
+    Hand,
+    /// Muestra los puertos para unir una salida con una entrada.
+    Connect,
     Measure,
 }
 
@@ -60,6 +64,13 @@ pub struct PlantWindow {
     fitted: bool,
     pub selected: Option<ElementId>,
     pub side: Side,
+    /// Paneles visibles: izquierdo, inspector y alertas con bitácora.
+    pub show_side: bool,
+    pub show_inspector: bool,
+    pub show_bottom: bool,
+    pub show_map: bool,
+    pub general_log: crate::views::LogView,
+    pub element_log: crate::views::LogView,
     /// Sensor de la gráfica en vivo.
     pub chart: Option<ElementId>,
     /// Secuencia elegida en el panel de secuencias.
@@ -110,6 +121,12 @@ impl PlantWindow {
             fitted: false,
             selected: None,
             side: Side::Board,
+            show_side: true,
+            show_inspector: true,
+            show_bottom: true,
+            show_map: true,
+            general_log: Default::default(),
+            element_log: Default::default(),
             chart: None,
             sequence: None,
             tool: Tool::Select,

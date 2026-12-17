@@ -58,8 +58,10 @@ pub fn board(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl IntoEle
                             .on_click(act(&this, move |w| w.toggle_equipment(id.clone(), state))),
                     ),
             )
-            .children(readout::equipment_readings(plant, &e.id).map(|r| div().text_sm().child(r)))
-            .children(why.map(|r| div().text_xs().text_color(colors.fg_muted).child(r)))
+            .children(
+                readout::equipment_readings(plant, &e.id).map(|r| div().pl_3().text_sm().child(r)),
+            )
+            .children(why.map(|r| div().pl_3().text_xs().text_color(colors.fg_muted).child(r)))
     });
     div()
         .id("tablero")

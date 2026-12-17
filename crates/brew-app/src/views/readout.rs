@@ -7,7 +7,8 @@ pub fn reading(plant: &Plant, s: &Sensor) -> String {
     match plant.readings().get(&s.id) {
         Some(v) => {
             let decimals = (-s.resolution.max(1e-3).log10()).ceil().max(0.0) as usize;
-            format!("{v:.decimals$} {unit}")
+            // + 0.0 convierte el -0.0 del redondeo en 0.0.
+            format!("{:.decimals$} {unit}", v + 0.0)
         }
         None => format!("— {unit}"),
     }

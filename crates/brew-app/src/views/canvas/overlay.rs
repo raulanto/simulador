@@ -5,10 +5,10 @@ use brew_core::{Equipment, Plant, PortDirection, PortRef};
 use ely_gpui_component::{data_display::Badge, theme::ActiveTheme};
 use gpui::{
     App, Entity, InteractiveElement, IntoElement, MouseButton, MouseMoveEvent, ParentElement,
-    Styled, canvas, div, px,
+    Styled, canvas, div, prelude::FluentBuilder, px,
 };
 
-use crate::app::{Gesture, PlantWindow};
+use crate::app::{Gesture, PlantWindow, Tool};
 use crate::scale::{self, xy};
 use crate::theme::state_tone;
 
@@ -98,13 +98,16 @@ fn equipment(
         .border_1()
         .border_color(if chosen { colors.accent } else { colors.border })
         .rounded_sm()
-        .cursor_grab()
-        .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
-            cx.stop_propagation();
-            press.update(cx, |w, cx| {
-                w.press_equipment(id.clone(), xy(ev.position));
-                cx.notify();
-            })
+        // Con la mano el clic pasa al plano, que mueve la vista.
+        .when(w.tool != Tool::Hand, |body| {
+            body.cursor_grab()
+                .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+                    cx.stop_propagation();
+                    press.update(cx, |w, cx| {
+                        w.press_equipment(id.clone(), xy(ev.position));
+                        cx.notify();
+                    })
+                })
         })
         .child(
             div()
@@ -126,7 +129,9 @@ fn equipment(
                     .child(r)
             }),
         )
-        .children(ports(w, e, bh, this, cx))
+        .when(w.tool == Tool::Connect, |body| {
+            body.children(ports(w, e, bh, this, cx))
+        })
 }
 
 /// Entradas en el borde izquierdo y salidas en el derecho, repartidas en el alto.

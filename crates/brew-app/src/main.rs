@@ -6,7 +6,7 @@ mod theme;
 mod views;
 
 use brew_core::Plant;
-use ely_gpui_component::Assets;
+use ely_gpui_component::{Assets, i18n::I18n};
 use gpui::{
     App, AppContext, Bounds, TaskExt as _, TitlebarOptions, WindowBounds, WindowOptions, px, size,
 };
@@ -36,6 +36,8 @@ fn main() {
                 cx.quit();
                 return;
             }
+            // Textos de los componentes de Ely (tooltips, «hace 2 min») en español.
+            cx.set_global(I18n::new("es-ES"));
             let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
             let options = WindowOptions {
                 // Maximizada: el plano necesita espacio y la pantalla puede ser chica.

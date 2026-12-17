@@ -16,7 +16,8 @@ pub fn measure(sensor: &Sensor, truth: f64, rng: &mut ChaCha8Rng) -> f64 {
     } else {
         raw
     };
-    stepped.clamp(sensor.range.min, sensor.range.max)
+    // + 0.0: un redondeo de -0,2 da -0,0, que no debe mostrarse con signo.
+    stepped.clamp(sensor.range.min, sensor.range.max) + 0.0
 }
 
 #[cfg(test)]

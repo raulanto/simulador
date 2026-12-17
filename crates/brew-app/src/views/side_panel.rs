@@ -1,10 +1,15 @@
 //! Panel izquierdo en pestañas: tablero, secuencias y catálogo.
 
 use brew_core::Plant;
-use ely_gpui_component::{forms::Choice, navigation::Tabs};
+use ely_gpui_component::{
+    buttons::{ButtonVariant, IconButton},
+    forms::Choice,
+    navigation::Tabs,
+    primitives::IconName,
+};
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
-use super::{board, catalog, sequences};
+use super::{act, board, catalog, sequences};
 use crate::app::{PlantWindow, Side};
 
 pub fn side_panel(
@@ -26,6 +31,7 @@ pub fn side_panel(
         Choice::new("secuencias", "Secuencias"),
         Choice::new("catalogo", "Catálogo"),
     ];
+    let close = this.clone();
     // Solo la tira de pestañas: el panel va aparte para que su alto quede limitado y se desplace.
     div()
         .flex()
@@ -34,17 +40,29 @@ pub fn side_panel(
         .min_h_0()
         .gap_2()
         .child(
-            Tabs::new("panel-izquierdo", tabs, selected).on_change(move |value, _, cx| {
-                let side = match value.as_ref() {
-                    "secuencias" => Side::Sequences,
-                    "catalogo" => Side::Catalog,
-                    _ => Side::Board,
-                };
-                this.update(cx, |w, cx| {
-                    w.side = side;
-                    cx.notify();
-                })
-            }),
+            div()
+                .flex()
+                .items_start()
+                .gap_1()
+                .child(div().flex_1().min_w_0().child(
+                    Tabs::new("panel-izquierdo", tabs, selected).on_change(move |value, _, cx| {
+                        let side = match value.as_ref() {
+                            "secuencias" => Side::Sequences,
+                            "catalogo" => Side::Catalog,
+                            _ => Side::Board,
+                        };
+                        this.update(cx, |w, cx| {
+                            w.side = side;
+                            cx.notify();
+                        })
+                    }),
+                ))
+                .child(
+                    IconButton::new("cerrar-izq", IconName::X)
+                        .variant(ButtonVariant::Ghost)
+                        .tooltip("Ocultar este panel")
+                        .on_click(act(&close, |w| w.show_side = false)),
+                ),
         )
         .child(div().flex().flex_col().flex_1().min_h_0().child(panel))
 }

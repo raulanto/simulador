@@ -49,6 +49,8 @@ impl PlantWindow {
     pub fn press_equipment(&mut self, id: ElementId, at: (f32, f32)) {
         match self.tool {
             Tool::Measure => self.pick_for_measure(id),
+            Tool::Hand => {}
+            Tool::Connect => self.selected = Some(id),
             Tool::Select => {
                 self.selected = Some(id.clone());
                 self.gesture = Gesture::Dragging {

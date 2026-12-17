@@ -2,15 +2,20 @@
 
 use brew_core::{Command, EditCommand, Equipment, EquipmentState, Plant, Sensor};
 use ely_gpui_component::{
-    buttons::{Button, ButtonVariant},
+    buttons::{Button, ButtonVariant, IconButton},
     data_display::Badge,
+    primitives::IconName,
     theme::ActiveTheme,
     typography::Heading,
 };
-use gpui::{App, Entity, IntoElement, ParentElement, Styled, div};
+use gpui::{
+    App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, div, px,
+};
 
+use super::console::{Which, console};
 use super::trend::trend;
-use super::{act, event_log, readout};
+use super::{act, readout};
 use crate::app::PlantWindow;
 use crate::scale::format_length;
 use crate::theme::state_tone;
@@ -28,8 +33,8 @@ fn row(label: &'static str, value: String, cx: &App) -> impl IntoElement {
 fn sensor_line(s: &Sensor) -> String {
     let unit = s.unit.symbol();
     format!(
-        "{} · {} a {} {unit} · res. {}",
-        s.tag, s.range.min, s.range.max, s.resolution,
+        "Rango {} a {} {unit} · resolución {}",
+        s.range.min, s.range.max, s.resolution,
     )
 }
 
@@ -45,22 +50,25 @@ pub fn inspector(
         .as_ref()
         .and_then(|id| plant.project.equipment(id))
     else {
-        return panel.child(Heading::h4("Elemento")).child(
-            div()
-                .text_sm()
-                .text_color(cx.theme().colors.fg_muted)
-                .child("Selecciona un equipo en el plano para ver sus parámetros y su bitácora."),
-        );
+        return panel
+            .child(header(Heading::h4("Elemento"), None, &this))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().colors.fg_muted)
+                    .child(
+                        "Selecciona un equipo en el plano para ver sus parámetros y su bitácora.",
+                    ),
+            );
     };
-    panel
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap_2()
-                .child(Heading::h4(e.tag.clone()))
-                .child(Badge::new(e.state.label()).tone(state_tone(e.state)).dot()),
-        )
+    let body = div()
+        .id("inspector-cuerpo")
+        .flex()
+        .flex_col()
+        .gap_2()
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
         .child(row("Tipo", e.kind.label().into(), cx))
         .child(row(
             "Posición",
@@ -94,12 +102,47 @@ pub fn inspector(
                         equipment_id: id.clone(),
                     })
                 }))
-        })
-        .child(Heading::h4("Bitácora del elemento"))
-        .child(event_log(
-            "bitacora-elemento",
-            plant.log().for_source(&e.id),
-        ))
+        });
+    let badge = Badge::new(e.state.label()).tone(state_tone(e.state)).dot();
+    panel
+        .child(header(Heading::h4(e.tag.clone()), Some(badge), &this))
+        .child(body)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_none()
+                .h(px(LOG_H))
+                .child(console(
+                    Which::Element,
+                    "Bitácora del elemento".into(),
+                    w.element_log,
+                    plant,
+                    plant.log().for_source(&e.id),
+                    this.clone(),
+                    cx,
+                )),
+        )
+}
+
+/// Alto de la bitácora del elemento, al pie del inspector.
+const LOG_H: f32 = 210.0;
+
+/// Título del inspector con su botón para cerrarlo.
+fn header(title: Heading, badge: Option<Badge>, this: &Entity<PlantWindow>) -> impl IntoElement {
+    div()
+        .flex()
+        .items_center()
+        .gap_2()
+        .child(title)
+        .children(badge)
+        .child(div().flex_1())
+        .child(
+            IconButton::new("cerrar-inspector", IconName::X)
+                .variant(ButtonVariant::Ghost)
+                .tooltip("Ocultar el inspector")
+                .on_click(act(this, |w| w.show_inspector = false)),
+        )
 }
 
 fn resize_buttons(e: &Equipment, step: f64, this: &Entity<PlantWindow>) -> impl IntoElement {
@@ -175,26 +218,43 @@ fn sensors(
         .map(|s| {
             let id = s.id.clone();
             let on = charted.is_some_and(|c| c.id == s.id);
+            // Etiqueta, lectura y gráfica en una línea; los datos del sensor debajo.
             div()
                 .flex()
-                .items_center()
-                .justify_between()
-                .gap_2()
+                .flex_col()
                 .text_sm()
-                .child(div().min_w_0().child(sensor_line(s)))
                 .child(
                     div()
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .child(readout::reading(plant, s)),
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .flex_1()
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .child(s.tag.clone()),
+                        )
+                        .child(
+                            div()
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .child(readout::reading(plant, s)),
+                        )
+                        .child(
+                            IconButton::new(format!("graficar-{}", s.id), IconName::ChartLine)
+                                .tooltip(format!("Graficar {} en vivo", s.tag))
+                                .variant(if on {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Ghost
+                                })
+                                .on_click(act(this, move |w| w.show_trend(id.clone()))),
+                        ),
                 )
                 .child(
-                    Button::new(format!("graficar-{}", s.id), "Graficar")
-                        .variant(if on {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Ghost
-                        })
-                        .on_click(act(this, move |w| w.show_trend(id.clone()))),
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().colors.fg_muted)
+                        .child(sensor_line(s)),
                 )
                 .into_any_element()
         })

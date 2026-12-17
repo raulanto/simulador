@@ -54,7 +54,13 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
                     plant.stage.label()
                 )))
                 .child(ProgressBar::new("avance-etapa", progress))
-                .child(div().text_sm().text_color(colors.fg_muted).child(detail)),
+                .child(
+                    div()
+                        .text_sm()
+                        .truncate()
+                        .text_color(colors.fg_muted)
+                        .child(detail),
+                ),
         )
         .children(next.map(|stage| {
             Button::new("forzar", format!("Forzar {}", stage.code()))

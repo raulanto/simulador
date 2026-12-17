@@ -1,7 +1,10 @@
 //! Plano a escala: el `InfiniteCanvas` de Ely dibuja cuadrícula, reglas en mm, el contorno
 //! real de cada equipo y las tuberías; la capa de `overlay` pone etiquetas, puertos y gestos.
 
+mod controls;
 mod overlay;
+
+pub use controls::controls;
 
 use brew_core::Plant;
 use ely_gpui_component::canvas::{Frame, InfiniteCanvas, Link, Shape, ShapeKind};

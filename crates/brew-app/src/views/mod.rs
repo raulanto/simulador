@@ -4,7 +4,7 @@ mod alerts;
 mod board;
 mod canvas;
 mod catalog;
-mod event_log;
+mod console;
 mod inspector;
 pub(crate) mod readout;
 mod sequences;
@@ -15,11 +15,11 @@ mod toolbar;
 mod trend;
 
 pub use alerts::alerts;
-pub use canvas::plant_canvas;
-pub use event_log::event_log;
+pub use canvas::{controls as canvas_controls, plant_canvas};
+pub use console::{LogView, Which, console};
 pub use inspector::inspector;
 pub use side_panel::side_panel;
-pub use sim_bar::sim_bar;
+use sim_bar::sim_controls;
 pub use stage_bar::stage_bar;
 pub use toolbar::toolbar;
 
@@ -32,7 +32,7 @@ use gpui::{App, ClickEvent, Entity, Window};
 use crate::app::PlantWindow;
 
 /// Manejador de clic que actúa sobre la ventana y la repinta.
-pub(crate) fn act(
+pub fn act(
     this: &Entity<PlantWindow>,
     f: impl Fn(&mut PlantWindow) + 'static,
 ) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
