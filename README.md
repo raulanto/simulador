@@ -2,7 +2,7 @@
 
 Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta cervecera casera: equipos, sensores y materiales sobre un canvas 2D a escala, con un tablero que enciende, apaga y arranca equipos en cadena, alertas, bitácoras por elemento y trazabilidad de materiales.
 
-> **Estado: fase 1a terminada** (workspace, dominio base y archivo de proyecto). Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
+> **Estado: fase 1b terminada** (plano 2D a escala con catálogo, conexiones, medición y panel del elemento). Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
 
 ---
 

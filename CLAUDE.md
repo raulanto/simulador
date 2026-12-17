@@ -6,7 +6,7 @@ Guía para agentes que trabajan en este repositorio. Lee también `README.md`, q
 
 ## Estado actual del código
 
-Fase 1a hecha: workspace con los cinco crates, compilación completa con Ely en `a8565ad5` (sin necesidad del parche de `pulldown-cmark`), `brew-core` con modelo, comandos, eventos y bitácoras en módulos, `brew-store` con migraciones y la plantilla HERMS. `brew-sim` y `brew-io` son esqueletos; `brew-app` muestra la lista de equipos y la bitácora general. Sigue la fase 1b.
+Fase 1a hecha: workspace con los cinco crates, compilación completa con Ely en `a8565ad5` (sin necesidad del parche de `pulldown-cmark`), `brew-core` con modelo, comandos, eventos y bitácoras en módulos, `brew-store` con migraciones y la plantilla HERMS. `brew-sim` y `brew-io` son esqueletos; Fase 1b: plano a escala en `brew-app` (`InfiniteCanvas` de Ely con reglas en mm, figuras a tamaño real y enlaces, más una capa propia en `views/canvas/overlay.rs` para arrastrar, conectar y medir) y edición del plano en `brew-core` (`edit/`, `layout/`, `EditCommand`, deshacer y rehacer). Sigue la fase 1c.
 
 ## Proyecto
 

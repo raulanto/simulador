@@ -1,6 +1,7 @@
 //! Arranque de la aplicación: carga el proyecto, inicia Ely y abre la ventana.
 
 mod app;
+mod scale;
 mod theme;
 mod views;
 
@@ -16,17 +17,17 @@ use crate::app::PlantWindow;
 const DEFAULT_PROJECT: &str = "projects/plantilla-herms.brew.json";
 
 /// Carga el proyecto de la ruta dada, o la plantilla HERMS. El error se muestra en la ventana.
-fn load_plant() -> Result<Plant, String> {
-    let path = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| DEFAULT_PROJECT.to_string());
-    brew_store::load(&path)
+fn load_plant(path: &str) -> Result<Plant, String> {
+    brew_store::load(path)
         .map_err(|e| format!("{path}: {e}"))
         .and_then(|p| Plant::new(p, Timestamp::now()).map_err(|e| e.to_string()))
 }
 
 fn main() {
-    let plant = load_plant();
+    let path = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| DEFAULT_PROJECT.to_string());
+    let plant = load_plant(&path);
     gpui_platform::application()
         .with_assets(Assets)
         .run(move |cx: &mut App| {
@@ -35,9 +36,10 @@ fn main() {
                 cx.quit();
                 return;
             }
-            let bounds = Bounds::centered(None, size(px(1000.0), px(700.0)), cx);
+            let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
             let options = WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                // Maximizada: el plano necesita espacio y la pantalla puede ser chica.
+                window_bounds: Some(WindowBounds::Maximized(bounds)),
                 titlebar: Some(TitlebarOptions {
                     title: Some("Cervecería · Simulador".into()),
                     ..Default::default()
@@ -45,7 +47,7 @@ fn main() {
                 ..Default::default()
             };
             cx.open_window(options, |window, cx| {
-                cx.new(|cx| PlantWindow::new(plant, window, cx))
+                cx.new(|cx| PlantWindow::new(path, plant, window, cx))
             })
             .detach_and_log_err(cx);
             cx.activate(true);

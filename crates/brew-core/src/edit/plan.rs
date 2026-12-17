@@ -1,0 +1,111 @@
+//! Valida un comando de edición contra el proyecto y lo convierte en un `Edit`.
+
+use super::{Edit, Placed, touches};
+use crate::command::{CommandError, EditCommand};
+use crate::connection::{Connection, Port, PortRef};
+use crate::equipment::{Equipment, EquipmentState};
+use crate::id::ElementId;
+use crate::layout::{Grid, new_equipment};
+use crate::project::Project;
+
+fn equipment<'a>(p: &'a Project, id: &ElementId) -> Result<&'a Equipment, CommandError> {
+    p.equipment(id)
+        .ok_or_else(|| CommandError::UnknownEquipment(id.clone()))
+}
+
+fn port<'a>(p: &'a Project, r: &PortRef) -> Result<&'a Port, CommandError> {
+    equipment(p, &r.element_id)?
+        .ports
+        .iter()
+        .find(|port| port.id == r.port_id)
+        .ok_or_else(|| CommandError::UnknownPort(r.element_id.clone(), r.port_id.clone()))
+}
+
+/// Id libre para una conexión nueva: `l-001`, `l-002`…
+fn next_connection_id(p: &Project) -> ElementId {
+    (1..)
+        .map(|n| ElementId::new(format!("l-{n:03}")))
+        .find(|id| p.connections.iter().all(|c| &c.id != id))
+        .unwrap_or_else(|| ElementId::new("l-nueva"))
+}
+
+pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edit, CommandError> {
+    match command {
+        EditCommand::AddEquipment { kind, position } => Ok(Edit::Add(Placed {
+            index: p.equipment.len(),
+            equipment: new_equipment(p, *kind, grid.snap_position(*position)),
+            sensors: vec![],
+            connections: vec![],
+        })),
+        EditCommand::RemoveEquipment { equipment_id: id } => remove(p, id),
+        EditCommand::MoveEquipment {
+            equipment_id: id,
+            to,
+        } => equipment(p, id).map(|e| Edit::Move {
+            id: id.clone(),
+            from: e.position,
+            to: grid.snap_position(*to),
+        }),
+        EditCommand::ResizeEquipment {
+            equipment_id: id,
+            size,
+        } => equipment(p, id).map(|e| Edit::Resize {
+            id: id.clone(),
+            from: e.size,
+            to: grid.snap_size(*size),
+        }),
+        EditCommand::Connect { from, to } => connect(p, from, to),
+        EditCommand::Disconnect { connection_id } => p
+            .connections
+            .iter()
+            .position(|c| &c.id == connection_id)
+            .map(|index| Edit::Disconnect {
+                index,
+                connection: p.connections[index].clone(),
+            })
+            .ok_or_else(|| CommandError::UnknownConnection(connection_id.clone())),
+    }
+}
+
+fn indexed<T: Clone>(v: &[T], keep: impl Fn(&T) -> bool) -> Vec<(usize, T)> {
+    v.iter()
+        .enumerate()
+        .filter(|(_, x)| keep(x))
+        .map(|(i, x)| (i, x.clone()))
+        .collect()
+}
+
+fn remove(p: &Project, id: &ElementId) -> Result<Edit, CommandError> {
+    let e = equipment(p, id)?;
+    if e.state == EquipmentState::On {
+        return Err(CommandError::EquipmentRunning(id.clone()));
+    }
+    let index = p.equipment.iter().position(|e| &e.id == id).unwrap_or(0);
+    Ok(Edit::Remove(Placed {
+        index,
+        equipment: e.clone(),
+        sensors: indexed(&p.sensors, |s| &s.equipment_id == id),
+        connections: indexed(&p.connections, |c| touches(c, id)),
+    }))
+}
+
+fn connect(p: &Project, from: &PortRef, to: &PortRef) -> Result<Edit, CommandError> {
+    let (out, input) = (port(p, from)?, port(p, to)?);
+    if from.element_id == to.element_id || !out.can_feed(input) {
+        return Err(CommandError::IncompatiblePorts);
+    }
+    if p.connections.iter().any(|c| &c.to == to) {
+        return Err(CommandError::InputTaken(
+            to.element_id.clone(),
+            to.port_id.clone(),
+        ));
+    }
+    Ok(Edit::Connect {
+        index: p.connections.len(),
+        connection: Connection {
+            id: next_connection_id(p),
+            from: from.clone(),
+            to: to.clone(),
+        },
+    })
+}
