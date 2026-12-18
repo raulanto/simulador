@@ -41,6 +41,8 @@ impl EventKind {
                 format!("{source}: potencia {} → {}", w(from), w(to))
             }
             Self::SequenceRemoved { name } => format!("Secuencia «{name}» borrada"),
+            Self::ComponentTypeSaved { name } => format!("Tipo de catálogo «{name}» guardado"),
+            Self::ComponentTypeRemoved { name } => format!("Tipo de catálogo «{name}» borrado"),
             Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
             Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
             Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),

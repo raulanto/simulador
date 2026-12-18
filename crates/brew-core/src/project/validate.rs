@@ -25,6 +25,17 @@ impl Project {
             if let Some(on) = &e.mounted_on {
                 self.require_equipment(&e.tag, on)?;
             }
+            if let Some(t) = &e.component
+                && self.component(t).is_none()
+            {
+                return Err(ProjectError::UnknownReference {
+                    owner: e.tag.clone(),
+                    id: t.clone(),
+                });
+            }
+        }
+        if let Some(problem) = self.catalog.iter().find_map(|t| t.problem()) {
+            return Err(ProjectError::InvalidCatalog(problem));
         }
         for s in &self.sensors {
             self.validate_sensor(s)?;

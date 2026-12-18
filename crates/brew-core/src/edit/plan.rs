@@ -36,12 +36,26 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
         return edit;
     }
     match command {
-        EditCommand::AddEquipment { kind, position } => Ok(Edit::Add(Placed {
-            index: p.equipment.len(),
-            equipment: new_equipment(p, *kind, grid.snap_position(*position)),
-            sensors: vec![],
-            connections: vec![],
-        })),
+        EditCommand::AddEquipment {
+            component_id,
+            position,
+        } => {
+            let ty = p.component(component_id).ok_or_else(|| {
+                CommandError::InvalidParameter(format!(
+                    "el catálogo no tiene el tipo {component_id}"
+                ))
+            })?;
+            Ok(Edit::Add(Placed {
+                index: p.equipment.len(),
+                equipment: new_equipment(p, ty, grid.snap_position(*position)),
+                sensors: vec![],
+                connections: vec![],
+            }))
+        }
+        EditCommand::SetComponentType { component } => super::params::set_component(p, component),
+        EditCommand::RemoveComponentType { component_id } => {
+            super::params::remove_component(p, component_id)
+        }
         EditCommand::RemoveEquipment { equipment_id: id } => remove(p, id),
         EditCommand::MoveEquipment {
             equipment_id: id,

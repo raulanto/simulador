@@ -1,5 +1,5 @@
 {
-  "schema": 6,
+  "schema": 7,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -2683,5 +2683,178 @@
       ]
     }
   ],
-  "batches": []
+  "batches": [],
+  "catalog": [
+    {
+      "id": "tipo-tank",
+      "name": "Olla",
+      "category": "Recipientes",
+      "model": "Tank",
+      "prefix": "TK",
+      "size": {
+        "width": 450.0,
+        "height": 550.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-heatexchanger",
+      "name": "Intercambiador",
+      "category": "Calor y frío",
+      "model": "HeatExchanger",
+      "prefix": "HX",
+      "size": {
+        "width": 250.0,
+        "height": 300.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-fermenter",
+      "name": "Fermentador",
+      "category": "Recipientes",
+      "model": "Fermenter",
+      "prefix": "FV",
+      "size": {
+        "width": 500.0,
+        "height": 800.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in",
+        "glycol_in"
+      ],
+      "outputs": [
+        "out",
+        "glycol_out"
+      ]
+    },
+    {
+      "id": "tipo-brighttank",
+      "name": "Tanque de madurado",
+      "category": "Recipientes",
+      "model": "BrightTank",
+      "prefix": "BT",
+      "size": {
+        "width": 450.0,
+        "height": 700.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in",
+        "co2_in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-pump",
+      "name": "Bomba",
+      "category": "Movimiento",
+      "model": "Pump",
+      "prefix": "P",
+      "size": {
+        "width": 200.0,
+        "height": 150.0
+      },
+      "power_w": 60.0,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-heater",
+      "name": "Resistencia",
+      "category": "Calor y frío",
+      "model": "Heater",
+      "prefix": "EH",
+      "size": {
+        "width": 250.0,
+        "height": 100.0
+      },
+      "power_w": 5500.0,
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "id": "tipo-exhaustfan",
+      "name": "Extractor",
+      "category": "Accesorios",
+      "model": "ExhaustFan",
+      "prefix": "EF",
+      "size": {
+        "width": 250.0,
+        "height": 150.0
+      },
+      "power_w": 120.0,
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "id": "tipo-sparger",
+      "name": "Difusor",
+      "category": "Accesorios",
+      "model": "Sparger",
+      "prefix": "DS",
+      "size": {
+        "width": 150.0,
+        "height": 150.0
+      },
+      "power_w": null,
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "id": "tipo-chiller",
+      "name": "Enfriador",
+      "category": "Calor y frío",
+      "model": "Chiller",
+      "prefix": "CH",
+      "size": {
+        "width": 400.0,
+        "height": 300.0
+      },
+      "power_w": 700.0,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-valve",
+      "name": "Válvula",
+      "category": "Movimiento",
+      "model": "Valve",
+      "prefix": "XV",
+      "size": {
+        "width": 120.0,
+        "height": 120.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    }
+  ]
 }

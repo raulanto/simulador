@@ -1,6 +1,6 @@
 //! Lo que hacen los gestos y botones. Toda modificación del proyecto pasa por un `Command`.
 
-use brew_core::{Command, EditCommand, ElementId, EquipmentKind, PortRef, SizeMm, measure};
+use brew_core::{Command, EditCommand, ElementId, PortRef, SizeMm, measure};
 use ely_gpui_component::canvas::{Frame, Viewport};
 use jiff::Timestamp;
 
@@ -24,14 +24,6 @@ impl PlantWindow {
 
     pub fn edit(&mut self, command: EditCommand) {
         self.run(Command::Edit(command));
-    }
-
-    pub fn save(&mut self) {
-        let Ok(plant) = &self.plant else { return };
-        self.status = Some(match brew_store::save(&self.path, &plant.project) {
-            Ok(()) => format!("Guardado en {}", self.path),
-            Err(e) => format!("No se pudo guardar: {e}"),
-        });
     }
 
     pub fn set_tool(&mut self, tool: Tool) {
@@ -121,16 +113,6 @@ impl PlantWindow {
                 height: size.height + dh,
             },
         });
-    }
-
-    /// Agrega un equipo del catálogo en el centro de lo que se ve.
-    pub fn add_from_catalog(&mut self, kind: EquipmentKind) {
-        let (w, h) = self.canvas_size.get();
-        let position = scale::to_mm(self.viewport.to_canvas((w / 2.0, h / 2.0)));
-        self.edit(EditCommand::AddEquipment { kind, position });
-        if let Ok(plant) = &self.plant {
-            self.selected = plant.project.equipment.last().map(|e| e.id.clone());
-        }
     }
 
     pub fn set_zoom(&mut self, zoom: f32) {

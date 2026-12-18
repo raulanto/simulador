@@ -94,6 +94,12 @@ pub enum Edit {
         from: Option<f64>,
         to: Option<f64>,
     },
+    /// Crear (`from` vacío), reemplazar o borrar (`to` vacío) un tipo del catálogo.
+    Component {
+        index: usize,
+        from: Option<Box<crate::catalog::ComponentType>>,
+        to: Option<Box<crate::catalog::ComponentType>>,
+    },
     /// Orden de los equipos, del fondo al frente.
     Restack {
         from: Vec<ElementId>,
@@ -164,6 +170,11 @@ impl Edit {
                 let (from, to) = swap(from, to);
                 Self::Restack { from, to }
             }
+            Self::Component { index, from, to } => Self::Component {
+                index,
+                from: to,
+                to: from,
+            },
             Self::Batch { label, edits } => Self::Batch {
                 label,
                 edits: edits.iter().rev().map(Edit::inverse).collect(),

@@ -65,3 +65,64 @@ pub(super) fn set_power(
         to: power_w,
     })
 }
+
+pub(super) fn set_component(
+    p: &Project,
+    ty: &crate::catalog::ComponentType,
+) -> Result<Edit, CommandError> {
+    if let Some(problem) = ty.problem() {
+        return Err(CommandError::InvalidParameter(problem));
+    }
+    let index = p.catalog.iter().position(|t| t.id == ty.id);
+    let clash = p
+        .catalog
+        .iter()
+        .any(|t| t.id != ty.id && t.prefix == ty.prefix);
+    if clash {
+        return Err(CommandError::InvalidParameter(format!(
+            "otro tipo ya usa el prefijo {}",
+            ty.prefix
+        )));
+    }
+    let from = index.map(|i| Box::new(p.catalog[i].clone()));
+    if let Some(old) = &from
+        && old.model != ty.model
+        && p.equipment
+            .iter()
+            .any(|e| e.component.as_ref() == Some(&ty.id))
+    {
+        return Err(CommandError::InvalidParameter(format!(
+            "«{}» está en el plano: su modelo de simulación no se puede cambiar",
+            old.name
+        )));
+    }
+    Ok(Edit::Component {
+        index: index.unwrap_or(p.catalog.len()),
+        from,
+        to: Some(Box::new(ty.clone())),
+    })
+}
+
+pub(super) fn remove_component(p: &Project, id: &ElementId) -> Result<Edit, CommandError> {
+    let index = p.catalog.iter().position(|t| &t.id == id).ok_or_else(|| {
+        CommandError::InvalidParameter(format!("el catálogo no tiene el tipo {id}"))
+    })?;
+    let used: Vec<&str> = p
+        .equipment
+        .iter()
+        .filter(|e| p.component_of(e).is_some_and(|t| &t.id == id))
+        .map(|e| e.tag.as_str())
+        .collect();
+    if !used.is_empty() {
+        return Err(CommandError::InvalidParameter(format!(
+            "«{}» se usa en el plano: {}",
+            p.catalog[index].name,
+            used.join(", ")
+        )));
+    }
+    Ok(Edit::Component {
+        index,
+        from: Some(Box::new(p.catalog[index].clone())),
+        to: None,
+    })
+}

@@ -88,6 +88,21 @@ impl Edit {
             Self::Constraints { id, .. } => (id.clone(), EventKind::ConstraintsChanged),
             Self::PipeStyle { id, .. } => (id.clone(), EventKind::PipeStyleChanged),
             Self::Restack { .. } => (ElementId::new("plano"), EventKind::Restacked),
+            Self::Component { from, to, .. } => match (from, to) {
+                (_, Some(t)) => (
+                    t.id.clone(),
+                    EventKind::ComponentTypeSaved {
+                        name: t.name.clone(),
+                    },
+                ),
+                (Some(f), None) => (
+                    f.id.clone(),
+                    EventKind::ComponentTypeRemoved {
+                        name: f.name.clone(),
+                    },
+                ),
+                (None, None) => (ElementId::new("catalogo"), EventKind::Restacked),
+            },
             // Un lote de un solo cambio se registra como ese cambio.
             Self::Batch { edits, .. } if edits.len() == 1 => edits[0].event(),
             Self::Batch { label, edits } => (

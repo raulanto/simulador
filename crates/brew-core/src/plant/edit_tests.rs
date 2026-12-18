@@ -39,7 +39,7 @@ fn tk101() -> ElementId {
 fn add_from_catalog_snaps_and_logs_on_the_new_element() {
     let mut p = plant();
     let add = EditCommand::AddEquipment {
-        kind: EquipmentKind::Pump,
+        component_id: crate::catalog::base_id(EquipmentKind::Pump),
         position: PositionMm {
             x: 1012.0,
             y: 488.0,

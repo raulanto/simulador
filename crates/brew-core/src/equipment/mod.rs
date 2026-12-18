@@ -18,7 +18,11 @@ pub struct Equipment {
     pub id: ElementId,
     /// Etiqueta de planta, por ejemplo `TK-101`.
     pub tag: String,
+    /// Modelo de simulación (la física que usa el motor).
     pub kind: EquipmentKind,
+    /// Tipo del catálogo del proyecto del que salió; sin él, el tipo base de su modelo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub component: Option<ElementId>,
     pub position: PositionMm,
     pub size: SizeMm,
     #[serde(default)]

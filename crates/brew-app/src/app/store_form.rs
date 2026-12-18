@@ -24,12 +24,27 @@ pub const ADJUST: [(&str, &str); 3] = [
     ("ajuste-motivo", "Motivo (obligatorio)"),
 ];
 pub const NEW_USER: (&str, &str) = ("nuevo-usuario", "Nombre del usuario nuevo");
+pub const PROJECT_NAME: (&str, &str) = ("proyecto-nombre", "Nombre (opcional)");
+/// Editor de un tipo del catálogo de componentes.
+pub const COMPONENT: [(&str, &str); 8] = [
+    ("tipo-nombre", "Nombre, por ejemplo «Tanque de cloración»"),
+    ("tipo-categoria", "Categoría, por ejemplo «Recipientes»"),
+    ("tipo-prefijo", "Prefijo de la etiqueta, por ejemplo TC"),
+    ("tipo-ancho", "Ancho en mm"),
+    ("tipo-alto", "Alto en mm"),
+    ("tipo-potencia", "Potencia en W (vacío si no consume)"),
+    ("tipo-entradas", "Puertos de entrada, separados por coma"),
+    ("tipo-salidas", "Puertos de salida, separados por coma"),
+];
 
 #[derive(Default)]
 pub struct StoreForm {
     pub fields: Vec<(&'static str, Entity<TextInput>)>,
     /// Material elegido para recibir.
     pub material: Option<ElementId>,
+    /// Tipo del catálogo en edición (`None`: uno nuevo) y su modelo de simulación.
+    pub component: Option<ElementId>,
+    pub model: Option<brew_core::EquipmentKind>,
 }
 
 impl StoreForm {
@@ -37,13 +52,13 @@ impl StoreForm {
         self.fields.iter().find(|(k, _)| *k == key).map(|(_, f)| f)
     }
 
-    fn text(&self, key: &str, cx: &App) -> String {
+    pub(crate) fn text(&self, key: &str, cx: &App) -> String {
         self.field(key)
             .map(|f| f.read(cx).text().trim().to_string())
             .unwrap_or_default()
     }
 
-    fn clear(&self, keys: &[&str], cx: &mut Context<PlantWindow>) {
+    pub(crate) fn clear(&self, keys: &[&str], cx: &mut Context<PlantWindow>) {
         for k in keys {
             if let Some(f) = self.field(k) {
                 f.update(cx, |f, cx| f.set_text("", cx));
@@ -52,7 +67,7 @@ impl StoreForm {
     }
 }
 
-fn number(text: &str) -> f64 {
+pub(crate) fn number(text: &str) -> f64 {
     text.replace(',', ".").parse().unwrap_or(f64::NAN)
 }
 
@@ -61,7 +76,12 @@ impl PlantWindow {
         if !self.form.fields.is_empty() {
             return;
         }
-        for (key, hint) in RECEIVE.iter().chain(&ADJUST).chain([&NEW_USER]) {
+        for (key, hint) in RECEIVE
+            .iter()
+            .chain(&ADJUST)
+            .chain([&NEW_USER, &PROJECT_NAME])
+            .chain(&COMPONENT)
+        {
             let f = cx.new(|cx| TextInput::new(window, cx).placeholder(*hint));
             self.form.fields.push((key, f));
         }

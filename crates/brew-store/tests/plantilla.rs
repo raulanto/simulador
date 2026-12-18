@@ -184,3 +184,23 @@ fn reception_template_receives_inspects_and_files_real_lots() {
         .map_or(0.0, |r| r.stats.iter().map(|s| s.record).sum());
     assert!(record >= 1.0);
 }
+
+#[test]
+fn version_6_file_gets_the_base_component_catalog() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/plantilla-v6.brew.json");
+    let json = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(json.contains("\"schema\": 6") && !json.contains("\"catalog\""));
+    let project = brew_store::from_str(&json);
+    assert!(project.is_ok(), "{project:?}");
+    let Ok(p) = project else { return };
+    assert_eq!(p.catalog.len(), 10);
+    for e in &p.equipment {
+        let ty = p.component_of(e);
+        assert_eq!(ty.map(|t| t.model), Some(e.kind), "{}", e.tag);
+        assert!(
+            e.tag
+                .starts_with(&ty.map(|t| t.prefix.clone()).unwrap_or_default())
+        );
+    }
+}

@@ -2,6 +2,7 @@
 
 pub mod alert;
 pub mod auth;
+pub mod catalog;
 pub mod command;
 pub mod condition;
 pub mod connection;
@@ -32,6 +33,7 @@ mod test_support;
 
 pub use alert::{Alert, AlertBook, AlertState};
 pub use auth::{Permission, Role, User};
+pub use catalog::ComponentType;
 pub use command::{Command, CommandError, EditCommand};
 pub use condition::Condition;
 pub use connection::{Connection, Port, PortDirection, PortKind, PortRef};

@@ -1,0 +1,18 @@
+[package]
+name = "brew-db"
+description = "Espacio de trabajo en SQLite: proyectos, plantillas y bitácora de eventos"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+brew-core.workspace = true
+brew-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# bundled: compila SQLite junto con el crate; no hay nada que instalar (ADR 0001).
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[dev-dependencies]
+brew-io.workspace = true
+jiff.workspace = true

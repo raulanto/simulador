@@ -26,6 +26,7 @@ pub fn equipment(
         id: ElementId::new(id),
         tag: id.to_uppercase(),
         kind,
+        component: None,
         position: PositionMm { x: 0.0, y: 0.0 },
         size: SizeMm {
             width: 400.0,

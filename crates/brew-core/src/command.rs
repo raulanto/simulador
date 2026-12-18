@@ -5,7 +5,6 @@ use thiserror::Error;
 
 use crate::auth::AuthCommand;
 use crate::connection::PortRef;
-use crate::equipment::EquipmentKind;
 use crate::id::ElementId;
 use crate::materials::{InventoryCommand, MaterialError};
 use crate::production::BatchCommand;
@@ -66,9 +65,18 @@ pub enum Command {
 /// Edición del plano. Posiciones y tamaños en mm; se ajustan a la cuadrícula.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum EditCommand {
+    /// Un equipo nuevo del tipo de catálogo `component_id`.
     AddEquipment {
-        kind: EquipmentKind,
+        component_id: ElementId,
         position: PositionMm,
+    },
+    /// Crea o reemplaza (por id) un tipo del catálogo del proyecto.
+    SetComponentType {
+        component: crate::catalog::ComponentType,
+    },
+    /// Borra un tipo del catálogo que ningún equipo use.
+    RemoveComponentType {
+        component_id: ElementId,
     },
     RemoveEquipment {
         equipment_id: ElementId,
@@ -181,6 +189,8 @@ impl EditCommand {
             Self::SetSensor { sensor } => Some(&sensor.id),
             Self::SetPower { equipment_id, .. } => Some(equipment_id),
             Self::AddEquipment { .. } => None,
+            Self::SetComponentType { component } => Some(&component.id),
+            Self::RemoveComponentType { component_id } => Some(component_id),
         }
     }
 }

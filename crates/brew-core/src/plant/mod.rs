@@ -26,6 +26,8 @@ mod arrange_tests;
 #[cfg(test)]
 mod batch_tests;
 #[cfg(test)]
+mod catalog_tests;
+#[cfg(test)]
 mod design_tests;
 #[cfg(test)]
 mod edit_tests;

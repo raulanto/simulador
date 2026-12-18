@@ -11,10 +11,18 @@ use ely_gpui_component::{
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
-use super::{act, batches, board, catalog, layers, materials, requests, sequences, users};
+use super::{
+    act, batches, board, catalog, layers, materials, projects, requests, sequences, users,
+};
 use crate::app::{PlantWindow, Side};
 
-const SECTIONS: [(Side, &str, IconName, &str); 8] = [
+const SECTIONS: [(Side, &str, IconName, &str); 9] = [
+    (
+        Side::Projects,
+        "proyectos",
+        IconName::FolderOpen,
+        "Proyectos y plantillas",
+    ),
     (Side::Board, "tablero", IconName::LayoutDashboard, "Tablero"),
     (
         Side::Sequences,
@@ -86,7 +94,8 @@ pub fn side_panel(
     let panel: AnyElement = match w.side {
         Side::Board => board(plant, this.clone(), cx).into_any_element(),
         Side::Sequences => sequences(w, plant, this.clone(), cx).into_any_element(),
-        Side::Catalog => catalog(this.clone()).into_any_element(),
+        Side::Catalog => catalog(w, plant, this.clone(), cx).into_any_element(),
+        Side::Projects => projects(w, this.clone(), cx).into_any_element(),
         Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
         Side::Materials => materials(w, plant, this.clone(), cx).into_any_element(),
         Side::Batches => batches(w, plant, this.clone(), cx).into_any_element(),

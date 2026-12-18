@@ -1,6 +1,7 @@
 //! Ventana principal: estado de la sesión y composición de las vistas.
 
 mod actions;
+mod catalog_edit;
 mod design;
 pub mod dock;
 mod drag;
@@ -16,6 +17,7 @@ mod snap;
 pub mod store_form;
 mod terminal;
 mod terminal_store;
+pub mod workspace;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -76,6 +78,7 @@ pub enum InspectorTab {
 /// Panel de la izquierda.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
+    Projects,
     Board,
     Sequences,
     Catalog,
@@ -130,6 +133,8 @@ pub struct PlantWindow {
     pub editor: Option<gpui::WindowHandle<sequence_window::SequenceWindow>>,
     /// La consola pidió abrir el editor en esta secuencia (se abre con el contexto).
     pub open_editor: Option<ElementId>,
+    /// Base del espacio de trabajo y proyecto abierto; `None` si se abrió un archivo suelto.
+    pub db: Option<workspace::Db>,
     _ticker: Task<()>,
 }
 
@@ -201,6 +206,7 @@ impl PlantWindow {
             form: Default::default(),
             editor: None,
             open_editor: None,
+            db: None,
             _ticker: ticker,
         }
     }

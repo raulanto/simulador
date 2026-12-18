@@ -9,6 +9,7 @@ mod tests;
 use serde::{Deserialize, Serialize};
 
 use crate::auth::{Role, User};
+use crate::catalog::ComponentType;
 use crate::connection::Connection;
 use crate::equipment::Equipment;
 use crate::id::ElementId;
@@ -20,7 +21,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 6;
+pub const SCHEMA_VERSION: u32 = 7;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -62,6 +63,9 @@ pub struct Project {
     pub recipes: Vec<Recipe>,
     #[serde(default)]
     pub batches: Vec<Batch>,
+    /// Tipos de componente del proyecto (esquema 7). Vacío en archivos viejos hasta migrar.
+    #[serde(default)]
+    pub catalog: Vec<ComponentType>,
 }
 
 impl Project {
@@ -81,6 +85,7 @@ impl Project {
             inventory: Inventory::default(),
             recipes: Vec::new(),
             batches: Vec::new(),
+            catalog: crate::catalog::base_catalog(),
         }
     }
 
@@ -123,5 +128,19 @@ impl Project {
 
     pub fn role(&self, id: &ElementId) -> Option<&Role> {
         self.roles.iter().find(|r| &r.id == id)
+    }
+}
+
+impl Project {
+    pub fn component(&self, id: &ElementId) -> Option<&ComponentType> {
+        self.catalog.iter().find(|t| &t.id == id)
+    }
+
+    /// Tipo de un equipo: el suyo, o el primero del catálogo con su modelo.
+    pub fn component_of(&self, e: &Equipment) -> Option<&ComponentType> {
+        e.component
+            .as_ref()
+            .and_then(|id| self.component(id))
+            .or_else(|| self.catalog.iter().find(|t| t.model == e.kind))
     }
 }

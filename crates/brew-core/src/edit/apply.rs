@@ -90,6 +90,19 @@ impl Edit {
                     e.power_w = *to;
                 }
             }
+            Self::Component { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.catalog.iter().position(|t| t.id == f.id));
+                match (at, to) {
+                    (Some(i), Some(t)) => project.catalog[i] = (**t).clone(),
+                    (Some(i), None) => {
+                        project.catalog.remove(i);
+                    }
+                    (None, Some(t)) => insert_at(&mut project.catalog, *index, (**t).clone()),
+                    (None, None) => {}
+                }
+            }
             Self::Restack { to, .. } => {
                 let rank = |id: &crate::id::ElementId| {
                     to.iter().position(|x| x == id).unwrap_or(usize::MAX)

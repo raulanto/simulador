@@ -91,6 +91,12 @@ pub enum EventKind {
     SequenceRemoved {
         name: String,
     },
+    ComponentTypeSaved {
+        name: String,
+    },
+    ComponentTypeRemoved {
+        name: String,
+    },
     Renamed {
         from: String,
         to: String,

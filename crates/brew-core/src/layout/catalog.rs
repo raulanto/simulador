@@ -1,4 +1,4 @@
-use crate::connection::{Port, PortDirection, PortKind};
+use crate::catalog::ComponentType;
 use crate::equipment::{Equipment, EquipmentKind, EquipmentState};
 use crate::id::ElementId;
 use crate::project::Project;
@@ -76,7 +76,9 @@ impl CatalogEntry {
         &CATALOG[ix]
     }
 
-    fn ports(&self) -> Vec<Port> {
+    #[cfg(test)]
+    pub(crate) fn ports(&self) -> Vec<crate::connection::Port> {
+        use crate::connection::{Port, PortDirection, PortKind};
         let port = |id: &str, direction| Port {
             id: id.into(),
             kind: PortKind::Fluid,
@@ -113,19 +115,19 @@ pub(crate) fn next_tag(project: &Project, prefix: &str) -> String {
     format!("{prefix}-{n}")
 }
 
-/// Un equipo nuevo del catálogo, apagado, con etiqueta e id libres.
-pub fn new_equipment(project: &Project, kind: EquipmentKind, position: PositionMm) -> Equipment {
-    let entry = CatalogEntry::of(kind);
-    let tag = next_tag(project, entry.prefix);
+/// Un equipo nuevo del tipo de catálogo `ty`, apagado, con etiqueta e id libres.
+pub fn new_equipment(project: &Project, ty: &ComponentType, position: PositionMm) -> Equipment {
+    let tag = next_tag(project, &ty.prefix);
     Equipment {
         id: ElementId::new(tag.to_lowercase()),
         tag,
-        kind,
+        kind: ty.model,
+        component: Some(ty.id.clone()),
         position,
-        size: entry.size,
+        size: ty.size,
         state: EquipmentState::Off,
-        power_w: entry.power_w,
-        ports: entry.ports(),
+        power_w: ty.power_w,
+        ports: ty.ports(),
         mounted_on: None,
         style: Default::default(),
         constraints: None,
@@ -145,20 +147,28 @@ mod tests {
         }
     }
 
+    fn ty(kind: EquipmentKind) -> ComponentType {
+        crate::catalog::base_catalog()
+            .into_iter()
+            .find(|t| t.model == kind)
+            .unwrap_or_else(|| panic!("{kind:?}"))
+    }
+
     #[test]
     fn new_equipment_takes_next_free_tag() {
         let mut p = Project::new("x");
         let at = PositionMm { x: 0.0, y: 0.0 };
-        let first = new_equipment(&p, EquipmentKind::Pump, at);
+        let first = new_equipment(&p, &ty(EquipmentKind::Pump), at);
         assert_eq!(first.tag, "P-101");
         assert_eq!(first.id, ElementId::new("p-101"));
         p.equipment.push(first);
-        p.equipment.push(new_equipment(&p, EquipmentKind::Pump, at));
+        p.equipment
+            .push(new_equipment(&p, &ty(EquipmentKind::Pump), at));
         assert_eq!(p.equipment[1].tag, "P-102");
-        let fv = new_equipment(&p, EquipmentKind::Fermenter, at);
+        let fv = new_equipment(&p, &ty(EquipmentKind::Fermenter), at);
         assert_eq!(fv.ports.len(), 4);
         assert!(
-            new_equipment(&p, EquipmentKind::Heater, at)
+            new_equipment(&p, &ty(EquipmentKind::Heater), at)
                 .ports
                 .is_empty()
         );

@@ -160,7 +160,10 @@ fn restack(p: &Project, order: &[ElementId]) -> Result<Edit, CommandError> {
 
 fn duplicate(p: &Project, id: &ElementId, offset: PositionMm) -> Result<Edit, CommandError> {
     let e = find(p, id)?;
-    let tag = next_tag(p, CatalogEntry::of(e.kind).prefix);
+    let prefix = p
+        .component_of(e)
+        .map_or(CatalogEntry::of(e.kind).prefix, |t| t.prefix.as_str());
+    let tag = next_tag(p, prefix);
     let mut copy = e.clone();
     copy.id = ElementId::new(tag.to_lowercase());
     if p.equipment(&copy.id).is_some() {
