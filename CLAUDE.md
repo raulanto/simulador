@@ -6,7 +6,49 @@ Guía para agentes que trabajan en este repositorio. Lee también `README.md`, q
 
 ## Estado actual del código
 
-Fase 1a hecha: workspace con los cinco crates (hoy seis, con `brew-db`), compilación completa con Ely en `a8565ad5` (sin necesidad del parche de `pulldown-cmark`), `brew-core` con modelo, comandos, eventos y bitácoras en módulos, `brew-store` con migraciones y la plantilla HERMS. Fase 1b: plano a escala en `brew-app` (`InfiniteCanvas` de Ely con reglas en mm, figuras a tamaño real y enlaces, más una capa propia en `views/canvas/overlay.rs` para arrastrar, conectar y medir) y edición del plano en `brew-core` (`edit/`, `layout/`, `EditCommand`, deshacer y rehacer). Fase 1c: `brew-sim` (recipientes con balance de calor, bombas y tomas siguiendo las tuberías, intercambiador, glicol, macerado y fermentación de juguete, sensores con ganancia, offset, ruido sembrado y resolución), `brew-io::SimDriver` sobre el motor, y en `brew-core` interbloqueos (`interlock.rs`, `condition.rs`), alertas con retardo e histéresis (`alert/`), secuencias (`sequence/`, `plant/sequence.rs`), reglas de etapa (`StageRule`), paro de emergencia y modo (`plant/safety.rs`) y el paso `Plant::tick`. Esquema 2 con migración `v1_a_v2`. En la app: barra de simulación, barra de etapas, tablero, secuencias con editor de pasos, alertas, gráfica en vivo y lecturas en el plano. Editor del plano (antes de la 1d): estilo por equipo y tubería (`style/`), restricciones de lo montado (`Constraints`), comandos de diseño con deshacer (`edit/style.rs`: marco exacto, estilo, nombre, orden de capas, duplicar, lotes), esquema 3 con migración `v2_a_v3`; en la app, sección «Diseño» del inspector, pestaña «Capas» (`LayerPanel`), selección múltiple, alinear, asa de tamaño, guías de ajuste y atajos de teclado (`app/keys.rs`). Barra de actividad de iconos a la izquierda (`ActivityBar`, un panel por sección) e inspector por secciones (`views/inspector/`: General, Diseño, Restricciones, Conexiones, Sensores, Bitácora). Panel inferior tipo terminal (`app/dock.rs`, `views/dock/`): grupos divididos con pestañas de bitácora, alertas, sensores y consola de órdenes; el intérprete de órdenes está en `brew-core/src/console.rs`. Fase 1d: almacén (`materials/`: catálogo, proveedores, lotes internos, movimientos inmutables, FEFO, trazabilidad en los dos sentidos y avisos), recetas y lotes de producción (`production/`, `plant/batch.rs`), roles y permisos (`auth/`, `plant/access.rs`, solicitudes de autorización), KPIs (`kpi/`), `ProcessModule` con `Brewing` (`module.rs`), órdenes de consola de almacén (`console/store.rs`), esquema 4 con migración `v3_a_v4`. `brew-io::SimDriver::absorb` lleva la malta consumida al motor (el macerado solo convierte con grano). En la app: usuario activo en la barra, secciones Materiales, Lotes, Usuarios y roles y Solicitudes, y vistas Movimientos, KPIs y Solicitudes en el panel inferior. Editor de secuencias en su propia ventana (`app/sequence_window.rs`, `app/sequence_diagram.rs`, `views/flow/`): lee la planta de la ventana principal (`Entity<PlantWindow>`) y le manda los comandos. Las secuencias son un grafo de pasos (`sequence/graph.rs`: id por paso, `next` «Sí», `fail_to` «No», posición `at`), con `OnFail::{Retry, Goto}`; el ejecutor está en `plant/sequence_step.rs` y los avisos por nodo en `sequence/check.rs`. `EditCommand::{RemoveSequence, SetSensor, SetPower}`. Esquema 5 con migración `v4_a_v5`. Formas y módulos: `StepKind` (`sequence/kind.rs`) tiene las formas ISO 5807 (Proceso, Decisión, Autorización, Lectura de datos, Entrada manual, Documento, Proceso predefinido, Retardo, Preparación, Almacenamiento, Conector, Conector fuera de página) y los módulos estilo Arena (Create, Process `Module`, Decide, Assign, Record, Batch, Separate, Dispose), con `StepParams` y distribuciones sembradas (`sequence/params.rs`, `Rng` SplitMix64, sin dependencias). La corrida lleva varias entidades (`SequenceRun::entity`, `others`, `stats`, llamadas a predefinidos); lo que hace cada clase está en `plant/sequence_node.rs` y lo que toca el almacén y los lotes (recepción real, dictamen, devolución, lote de producción con reserva) en `plant/sequence_material.rs`, por los mismos comandos y permisos (`access.rs::sequence_needs`). Esquema 6 con migración `v5_a_v6`. En la app las formas se pintan en `views/flow/shapes.rs` (Ely solo engancha las flechas a figuras de texto vacío), las entidades se animan en `views/flow/entities.rs` (respeta `reduced_motion` del tema) y el editor trae su reloj (`views/flow/clock.rs`). Plataforma genérica (ADR 0001): catálogo de componentes por proyecto (`catalog.rs`, `Project::catalog`, `Equipment::component`; el motor elige la física por el modelo `EquipmentKind`, nunca por la etiqueta), `EditCommand::{SetComponentType, RemoveComponentType}` y `AddEquipment { component_id }`, esquema 7 con migración `v6_a_v7`. Crate `brew-db` (SQLite con `rusqlite` `bundled`): proyectos y plantillas como documento, bitácora de solo agregar con índices, migraciones por `PRAGMA user_version`, plantillas de fábrica (`projects/plantilla-{vacia,herms,agua}.brew.json`, metidas con `include_str!`) y siembra al primer arranque. En la app: sección «Proyectos y plantillas» (`views/projects.rs`, `app/workspace.rs`) y editor del catálogo (`views/catalog.rs`, `app/catalog_edit.rs`). Configuración por proyecto (`settings/`: general, simulación, plano, almacén y lotes, alertas; validación en `settings/check.rs`; `Plant::grid()` sale de ella), `EditCommand::SetProjectInfo` con evento y deshacer, esquema 8 con migración `v7_a_v8`. Asistente de nuevo proyecto sin interfaz en `setup/` (`Step`, `NewProject`, `problems(step)`, `build` con qué partes copiar de la plantilla); `brew-db` agrega `create_project`, `rename`, `delete` protegido por nombre y el resumen por proyecto (`summary.rs`). En la app: pantalla de inicio (`Screen::Welcome`, `app/home.rs`, `views/home/`: `WelcomePage`, recientes, lista con buscador, filtros, orden y tarjetas o tabla, plantillas, diálogos de renombrar, borrar y salir sin guardar), asistente `Wizard` y configuración en `Tabs` (`app/setup.rs`, `views/setup/`), y botones «Volver al inicio» y «Configuración» en la barra. La simulación toma semilla, paso y velocidad de la configuración. Pendiente de la plataforma (segunda ronda): usar en la lógica la temperatura ambiente, el formato y la política de lote, la inspección y los valores por defecto de alertas; etapas configurables en lugar de E0–E9, varios almacenes con ubicaciones y reglas de lote y clases de material por datos. Sigue la fase 2 (envasado) cuando se pida.
+Hechas las fases 1a a 1d, el diagrama de flujo (1d+) y la primera ronda de la plataforma genérica (1e, ADR 0001). Esquema actual del proyecto: 8. Sigue la fase 2 (envasado) cuando se pida.
+
+### Flujo en ejecución
+
+- **Órdenes**: la vista arma un `Command` → `Plant::execute` (`brew-core/src/plant/mod.rs`) revisa el permiso, aplica el cambio en el submódulo de `plant/` que toca y emite el `Event`. Un rechazo también queda en la bitácora (`CommandRejected`).
+- **Simulación**: `SimSession::step` (`brew-app/src/app/session.rs`) corre siempre en este orden: `SimDriver::mirror` (estado de los equipos al motor), `absorb` (material consumido), `step` (lecturas) y `Plant::tick` (alertas → interbloqueos → secuencia → etapa). El motor no conoce a `Plant`; las lecturas son lo único que vuelve.
+- **Ventanas**: `PlantWindow` (`brew-app/src/app/mod.rs`) es la dueña de `Plant`, `SimSession` y la base. El editor de secuencias es otra ventana que lee esa entidad y le manda comandos.
+- **Guardado**: `PlantWindow::save` (`app/workspace.rs`) escribe el documento y agrega solo los eventos nuevos (por `seq`, que vuelve a 0 cada vez que se abre el proyecto).
+
+### Dominio (`brew-core`)
+
+- **Base**: modelo, comandos, eventos y bitácoras en módulos.
+- **Edición del plano**: `edit/`, `layout/`, `EditCommand`, deshacer y rehacer. Estilo por equipo y tubería (`style/`), restricciones de lo montado (`Constraints`) y comandos de diseño con deshacer (`edit/style.rs`: marco exacto, estilo, nombre, orden de capas, duplicar, lotes). También `EditCommand::{RemoveSequence, SetSensor, SetPower}`.
+- **Operación**: interbloqueos (`interlock.rs`, `condition.rs`), alertas con retardo e histéresis (`alert/`), reglas de etapa (`StageRule`), paro de emergencia y modo (`plant/safety.rs`) y el paso `Plant::tick`.
+- **Secuencias** (`sequence/`, `plant/sequence.rs`): son un grafo de pasos (`sequence/graph.rs`: id por paso, `next` «Sí», `fail_to` «No», posición `at`), con `OnFail::{Retry, Goto}`; el ejecutor está en `plant/sequence_step.rs` y los avisos por nodo en `sequence/check.rs`.
+  - `StepKind` (`sequence/kind.rs`) tiene las formas ISO 5807 (Proceso, Decisión, Autorización, Lectura de datos, Entrada manual, Documento, Proceso predefinido, Retardo, Preparación, Almacenamiento, Conector, Conector fuera de página) y los módulos estilo Arena (Create, Process `Module`, Decide, Assign, Record, Batch, Separate, Dispose), con `StepParams` y distribuciones sembradas (`sequence/params.rs`, `Rng` SplitMix64, sin dependencias).
+  - La corrida lleva varias entidades (`SequenceRun::entity`, `others`, `stats`, llamadas a predefinidos). Lo que hace cada clase está en `plant/sequence_node.rs`; lo que toca el almacén y los lotes (recepción real, dictamen, devolución, lote de producción con reserva), en `plant/sequence_material.rs`, por los mismos comandos y permisos (`access.rs::sequence_needs`).
+- **Almacén** (`materials/`): catálogo, proveedores, lotes internos, movimientos inmutables, FEFO, trazabilidad en los dos sentidos y avisos.
+- **Producción y acceso**: recetas y lotes (`production/`, `plant/batch.rs`), roles y permisos (`auth/`, `plant/access.rs`, solicitudes de autorización), KPIs (`kpi/`) y `ProcessModule` con `Brewing` (`module.rs`).
+- **Consola**: el intérprete de órdenes está en `console/` (`console/mod.rs`; las de almacén, en `console/store.rs`).
+- **Catálogo de componentes por proyecto** (`catalog.rs`, `Project::catalog`, `Equipment::component`; `EditCommand::{SetComponentType, RemoveComponentType}` y `AddEquipment { component_id }`). El motor elige la física por el modelo `EquipmentKind`, nunca por la etiqueta.
+- **Configuración por proyecto** (`settings/`: general, simulación, plano, almacén y lotes, alertas; validación en `settings/check.rs`; `Plant::grid()` sale de ella), con `EditCommand::SetProjectInfo`, evento y deshacer. La simulación toma de ahí semilla, paso y velocidad.
+- **Asistente de nuevo proyecto** sin interfaz en `setup/` (`Step`, `NewProject`, `problems(step)`, `build` con qué partes copiar de la plantilla).
+
+### Simulación y persistencia
+
+- **`brew-sim`**: recipientes con balance de calor, bombas y tomas siguiendo las tuberías, intercambiador, glicol, macerado y fermentación de juguete, sensores con ganancia, offset, ruido sembrado y resolución.
+- **`brew-io`**: `SimDriver` sobre el motor. `SimDriver::absorb` lleva la malta consumida al motor (el macerado solo convierte con grano).
+- **`brew-store`**: migraciones `v1_a_v2` (simulación y operación), `v2_a_v3` (estilo), `v3_a_v4` (almacén y producción), `v4_a_v5` (secuencias como grafo), `v5_a_v6` (formas y módulos), `v6_a_v7` (catálogo) y `v7_a_v8` (configuración).
+- **`brew-db`** (SQLite con `rusqlite` `bundled`): proyectos y plantillas como documento, bitácora de solo agregar con índices, migraciones por `PRAGMA user_version`, plantillas de fábrica (`projects/plantilla-{vacia,herms,agua}.brew.json`, metidas con `include_str!`) y siembra al primer arranque. `create_project`, `rename`, `delete` protegido por nombre y el resumen por proyecto (`summary.rs`).
+
+### Interfaz (`brew-app`)
+
+- **Plano**: a escala, con `InfiniteCanvas` de Ely (reglas en mm, figuras a tamaño real y enlaces) más una capa propia en `views/canvas/overlay.rs` para arrastrar, conectar y medir. Selección múltiple, alinear, asa de tamaño, guías de ajuste, atajos de teclado (`app/keys.rs`) y lecturas sobre el plano.
+- **Paneles**: barra de actividad de iconos a la izquierda (`ActivityBar`, un panel por sección: proyectos y plantillas, tablero, secuencias, catálogo, «Capas» con `LayerPanel`, Materiales, Lotes, Usuarios y roles, Solicitudes), inspector por secciones (`views/inspector/`: General, Diseño, Restricciones, Conexiones, Sensores, Bitácora), barra de simulación, barra de etapas, gráfica en vivo y usuario activo en la barra.
+- **Panel inferior tipo terminal** (`app/dock.rs`, `views/dock/`): grupos divididos con pestañas de bitácora, alertas, sensores, consola de órdenes, Movimientos, KPIs y Solicitudes.
+- **Editor de secuencias** en su propia ventana (`app/sequence_window.rs`, `app/sequence_diagram.rs`, `views/flow/`): lee la planta de la ventana principal (`Entity<PlantWindow>`) y le manda los comandos. Las formas se pintan en `views/flow/shapes.rs` (Ely solo engancha las flechas a figuras de texto vacío), las entidades se animan en `views/flow/entities.rs` (respeta `reduced_motion` del tema) y trae su reloj (`views/flow/clock.rs`).
+- **Proyectos**: sección «Proyectos y plantillas» (`views/projects.rs`, `app/workspace.rs`) y editor del catálogo (`views/catalog.rs`, `app/catalog_edit.rs`). Pantalla de inicio (`Screen::Welcome`, `app/home.rs`, `views/home/`: `WelcomePage`, recientes, lista con buscador, filtros, orden y tarjetas o tabla, plantillas, diálogos de renombrar, borrar y salir sin guardar), asistente `Wizard` y configuración en `Tabs` (`app/setup.rs`, `views/setup/`), y botones «Volver al inicio» y «Configuración» en la barra.
+
+### Pendiente de la plataforma (segunda ronda)
+
+- Se guardan, pero la lógica todavía no los usa: la temperatura ambiente, el formato y la política de lote, la inspección y los valores por defecto de alertas.
+- Etapas configurables en lugar de E0–E9, varios almacenes con ubicaciones y reglas de lote, y clases de material por datos.
 
 ## Proyecto
 
@@ -31,10 +73,10 @@ Aplicación de escritorio en Rust (GPUI + Ely GPUI Components) para diseñar, si
 
 ## Arquitectura de archivos
 
-- **Un módulo por responsabilidad.** Un tipo del dominio y sus reglas viven en su propio archivo (`project.rs`, `command.rs`, `log.rs`…). Cuando un concepto crece, pasa a carpeta con `mod.rs` y submódulos (`equipment/{mod.rs,kind.rs,state.rs}`, `sensor/{mod.rs,kind.rs,thresholds.rs}`).
+- **Un módulo por responsabilidad.** Un tipo del dominio y sus reglas viven en su propio archivo (`stage.rs`, `command.rs`, `log.rs`…). Cuando un concepto crece, pasa a carpeta con `mod.rs` y submódulos (`equipment/{mod.rs,kind.rs,state.rs}`, `sensor/{mod.rs,kind.rs,thresholds.rs}`).
 - **`lib.rs` y `main.rs` solo declaran y reexportan.** `lib.rs` lleva `mod` y `pub use`; `main.rs` solo arranca la aplicación. Nada de lógica ahí.
 - **Límite orientativo: unas 300 líneas por archivo**, pruebas incluidas. Si un archivo lo pasa, divídelo por responsabilidad, no por tamaño.
-- **Vistas de GPUI separadas por componente**: `brew-app/src/views/<componente>.rs`; `app.rs` solo compone; `theme.rs` fija el significado de los colores.
+- **Vistas de GPUI separadas por componente**: `brew-app/src/views/<componente>.rs`; `app/` lleva el estado y las acciones de la ventana; `theme.rs` fija el significado de los colores.
 - **Pruebas junto a su módulo** (`#[cfg(test)] mod tests`). Las que cruzan módulos o leen archivos del repositorio van en `tests/` del crate. Los fixtures compartidos del dominio están en `brew-core/src/test_support.rs`.
 - **Errores**: un `error.rs` por crate cuando el crate tiene su propio tipo de error.
 
@@ -62,7 +104,7 @@ Los commits los hace el usuario. El agente deja los cambios sin confirmar, infor
 ## Dependencias
 
 - Las revisiones de `ely-gpui-component` (`a8565ad5…`) y de `gpui-pre` (`574a5d65…`) están **fijadas a propósito**. La rama principal de Ely ya usa `gpui 0.3.0` y no es compatible con `gpui-pre 0.3.16`. No las actualices sin una ADR en `docs/adr/` y una compilación verde.
-- Si la compilación falla en `ely-documents`, Ely parcha `pulldown-cmark` con una copia propia que no se hereda: replica ese `[patch]` apuntando a la misma revisión de Ely.
+- Si la compilación falla en `ely-documents`, Ely parcha `pulldown-cmark` con una copia propia que no se hereda: replica ese `[patch]` apuntando a la misma revisión de Ely. Con `a8565ad5` no hizo falta en Windows (MSVC).
 - Rust ≥ 1.100 (`rustup update stable`). En Windows hace falta MSVC y el SDK de Windows; en Linux, los paquetes de desarrollo de Wayland, X11, xkbcommon, fontconfig y Vulkan.
 - Antes de agregar una dependencia nueva, revisa si Ely o `ely-core` ya la trae.
 
@@ -74,7 +116,7 @@ Los commits los hace el usuario. El agente deja los cambios sin confirmar, infor
 
 ## Archivos de proyecto
 
-- Extensión `.brew.json`, con el campo `"schema"` numérico. Cada cambio de esquema agrega una migración en `brew-store` y una prueba que carga un archivo de la versión anterior.
+- Extensión `.brew.json`, con el campo `"schema"` numérico. Cada cambio de esquema agrega una migración en `brew-store` y una prueba que carga un archivo de la versión anterior (`brew-store/tests/fixtures/plantilla-vN.brew.json`). Sube `SCHEMA_VERSION` (`brew-core/src/project/mod.rs`) junto con la entrada en `MIGRATIONS`: si no coinciden, no compila.
 - Plantilla de referencia: `projects/plantilla-herms.brew.json`.
 - **Base del espacio de trabajo**: `%APPDATA%\brew-sim\workspace.db` o la ruta de `BREW_DB`. Sin argumento la app abre la base; con una ruta abre ese `.brew.json` suelto. Un cambio de tablas es una entrada nueva en `brew-db/src/schema.rs` (`MIGRATIONS`) con su prueba.
 - **Plantillas**: las de fábrica son los `.brew.json` de `projects/` listados en `BUILTIN` (`brew-db/src/templates.rs`); para agregar una, crea el archivo en el esquema actual, agrégalo a `BUILTIN` y a la prueba de siembra. Desde la app, «Guardar el abierto como plantilla» guarda una propia en la base (sin lotes de producción, existencias ni bitácora).
@@ -86,12 +128,14 @@ cargo build --workspace
 cargo test --workspace                                 # el dominio se prueba sin ventana
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
-cargo run -p brew-app -- projects/plantilla-herms.brew.json
+cargo run -p brew-app                                  # abre la base del espacio de trabajo
+cargo run -p brew-app -- projects/plantilla-herms.brew.json   # abre un archivo suelto, sin base
 
 # Una sola prueba o un solo crate (rápido, sin compilar la interfaz)
 cargo test -p brew-core                                # solo el dominio
 cargo test -p brew-core nombre_de_la_prueba            # filtra por nombre
-cargo test -p brew-sim --test <archivo> -- --nocapture   # un archivo de tests/, con salida
+cargo test -p brew-core plant::batch_tests             # un módulo de pruebas
+cargo test -p brew-io --test escenarios -- --nocapture # un archivo de tests/, con salida
 ```
 
 Prueba primero los crates de dominio con `-p`: `brew-app` arrastra GPUI y Ely, y su compilación es mucho más lenta.
@@ -99,7 +143,7 @@ Prueba primero los crates de dominio con `-p`: `brew-app` arrastra GPUI y Ely, y
 ## Pruebas
 
 - Cada regla, interbloqueo, transición de etapa y movimiento de material tiene una prueba en `brew-core`.
-- Las simulaciones se prueban con escenarios de semilla fija (por ejemplo, "lote completo sin fallas" o "falla de bomba en E3") y verifican los eventos emitidos.
+- Las simulaciones se prueban con escenarios de semilla fija en `brew-io/tests/escenarios.rs` (por ejemplo, "lote completo sin fallas" o "falla de bomba en E3") y verifican los eventos emitidos.
 - La trazabilidad se prueba en los dos sentidos: de lote de cerveza a lotes de proveedor, y al revés.
 
 ## Lo que no se debe hacer
