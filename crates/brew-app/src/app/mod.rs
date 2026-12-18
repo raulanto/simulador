@@ -1,10 +1,14 @@
 //! Ventana principal: estado de la sesión y composición de las vistas.
 
 mod actions;
+mod design;
+mod drag;
+mod keys;
 mod layout;
 mod operate;
 mod resize;
 pub mod session;
+mod snap;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -44,6 +48,12 @@ pub enum Gesture {
     Wiring {
         from: PortRef,
     },
+    /// Arrastre del asa de la esquina inferior derecha: cambia el tamaño.
+    Resizing {
+        id: ElementId,
+        start: (f32, f32),
+        now: (f32, f32),
+    },
 }
 
 /// Panel de la izquierda.
@@ -52,6 +62,7 @@ pub enum Side {
     Board,
     Sequences,
     Catalog,
+    Layers,
 }
 
 pub struct PlantWindow {
@@ -64,6 +75,10 @@ pub struct PlantWindow {
     pub canvas_size: Rc<Cell<(f32, f32)>>,
     fitted: bool,
     pub selected: Option<ElementId>,
+    /// Selección múltiple (Mayús + clic o panel de capas); incluye `selected`.
+    pub picked: Vec<ElementId>,
+    /// Equipos copiados con Ctrl+C.
+    pub clipboard: Vec<ElementId>,
     pub side: Side,
     /// Paneles visibles: izquierdo, inspector y alertas con bitácora.
     pub show_side: bool,
@@ -123,6 +138,8 @@ impl PlantWindow {
             canvas_size: Rc::default(),
             fitted: false,
             selected: None,
+            picked: Vec::new(),
+            clipboard: Vec::new(),
             side: Side::Board,
             show_side: true,
             show_inspector: true,

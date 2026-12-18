@@ -1,8 +1,6 @@
 //! Lo que hacen los gestos y botones. Toda modificación del proyecto pasa por un `Command`.
 
-use brew_core::{
-    Command, EditCommand, ElementId, EquipmentKind, PortRef, PositionMm, SizeMm, UserId, measure,
-};
+use brew_core::{Command, EditCommand, ElementId, EquipmentKind, PortRef, SizeMm, UserId, measure};
 use ely_gpui_component::canvas::{Frame, Viewport};
 use jiff::Timestamp;
 
@@ -11,9 +9,6 @@ use crate::scale::{self, format_length};
 
 /// Usuario de la sesión hasta que existan los roles (fase 1d).
 const USER: &str = "operador";
-
-/// Menos que esto, en píxeles, es un clic y no un arrastre.
-const DRAG_SLOP_PX: f32 = 3.0;
 
 impl PlantWindow {
     pub fn run(&mut self, command: Command) {
@@ -26,6 +21,8 @@ impl PlantWindow {
         {
             self.selected = None;
         }
+        self.picked
+            .retain(|id| plant.project.equipment(id).is_some());
     }
 
     pub fn edit(&mut self, command: EditCommand) {
@@ -46,20 +43,36 @@ impl PlantWindow {
         self.gesture = Gesture::Idle;
     }
 
-    pub fn press_equipment(&mut self, id: ElementId, at: (f32, f32)) {
+    /// `add`: con Mayús suma a la selección en vez de reemplazarla.
+    pub fn press_equipment(&mut self, id: ElementId, at: (f32, f32), add: bool) {
         match self.tool {
             Tool::Measure => self.pick_for_measure(id),
             Tool::Hand => {}
-            Tool::Connect => self.selected = Some(id),
+            Tool::Connect => self.select(id, false),
             Tool::Select => {
-                self.selected = Some(id.clone());
-                self.gesture = Gesture::Dragging {
-                    id,
-                    start: at,
-                    now: at,
-                };
+                // Pulsar algo ya elegido arrastra toda la selección.
+                if add || !self.picked.contains(&id) {
+                    self.select(id.clone(), add);
+                }
+                if self.picked.contains(&id) {
+                    self.gesture = Gesture::Dragging {
+                        id,
+                        start: at,
+                        now: at,
+                    };
+                }
             }
         }
+    }
+
+    /// Asa de la esquina: arrastrarla cambia el tamaño del equipo.
+    pub fn press_handle(&mut self, id: ElementId, at: (f32, f32)) {
+        self.select(id.clone(), false);
+        self.gesture = Gesture::Resizing {
+            id,
+            start: at,
+            now: at,
+        };
     }
 
     fn pick_for_measure(&mut self, id: ElementId) {
@@ -77,49 +90,11 @@ impl PlantWindow {
     /// Devuelve si hay que repintar.
     pub fn drag_to(&mut self, at: (f32, f32)) -> bool {
         match &mut self.gesture {
-            Gesture::Dragging { now, .. } => {
+            Gesture::Dragging { now, .. } | Gesture::Resizing { now, .. } => {
                 *now = at;
                 true
             }
             _ => false,
-        }
-    }
-
-    pub fn drag_end(&mut self) {
-        let Gesture::Dragging { id, start, now } = self.gesture.clone() else {
-            return;
-        };
-        self.gesture = Gesture::Idle;
-        let (dx, dy) = (now.0 - start.0, now.1 - start.1);
-        if dx.abs().max(dy.abs()) < DRAG_SLOP_PX {
-            return;
-        }
-        let Ok(plant) = &self.plant else { return };
-        let Some(from) = plant.project.equipment(&id).map(|e| e.position) else {
-            return;
-        };
-        let zoom = self.viewport.zoom;
-        let to = PositionMm {
-            x: from.x + scale::px_to_mm(dx, zoom),
-            y: from.y + scale::px_to_mm(dy, zoom),
-        };
-        self.edit(EditCommand::MoveEquipment {
-            equipment_id: id,
-            to,
-        });
-    }
-
-    /// Desplazamiento en mm que hay que dibujar mientras se arrastra `id`.
-    pub fn drag_offset_mm(&self, id: &ElementId) -> (f64, f64) {
-        match &self.gesture {
-            Gesture::Dragging { id: d, start, now } if d == id => {
-                let zoom = self.viewport.zoom;
-                (
-                    scale::px_to_mm(now.0 - start.0, zoom),
-                    scale::px_to_mm(now.1 - start.1, zoom),
-                )
-            }
-            _ => (0.0, 0.0),
         }
     }
 

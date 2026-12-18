@@ -18,6 +18,7 @@ pub mod readings;
 pub mod sensor;
 pub mod sequence;
 pub mod stage;
+pub mod style;
 pub mod units;
 
 #[cfg(test)]
@@ -41,4 +42,5 @@ pub use readings::Readings;
 pub use sensor::{Comparison, Sensor, SensorKind, Threshold};
 pub use sequence::{OnFail, RunStatus, Sequence, SequenceRun, Step, StepAction};
 pub use stage::{Stage, StageRule};
+pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};
 pub use units::{PositionMm, Range, SizeMm, Unit};

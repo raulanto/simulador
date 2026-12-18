@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::id::ElementId;
+use crate::style::PipeStyle;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PortKind {
@@ -45,4 +46,6 @@ pub struct Connection {
     pub id: ElementId,
     pub from: PortRef,
     pub to: PortRef,
+    #[serde(default)]
+    pub style: PipeStyle,
 }

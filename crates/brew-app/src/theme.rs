@@ -20,3 +20,29 @@ pub fn severity_tone(severity: Severity) -> Tone {
         Severity::Critical => Tone::Danger,
     }
 }
+
+/// Color elegido por el usuario para un equipo o tubería (decorativo, no de estado).
+pub fn user_color(c: brew_core::Color) -> gpui::Hsla {
+    gpui::rgb(c.rgb()).into()
+}
+
+pub fn from_hsla(h: gpui::Hsla) -> brew_core::Color {
+    let c = gpui::Rgba::from(h);
+    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
+    brew_core::Color((byte(c.r) << 16) | (byte(c.g) << 8) | byte(c.b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn user_colors_round_trip() {
+        for c in [0x000000, 0xffffff, 0x336699, 0xcc8800] {
+            assert_eq!(
+                from_hsla(user_color(brew_core::Color(c))),
+                brew_core::Color(c)
+            );
+        }
+    }
+}

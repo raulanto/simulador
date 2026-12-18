@@ -21,6 +21,27 @@ const STRIP: f32 = 36.0;
 
 impl Render for PlantWindow {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (keys, focus) = (cx.entity(), self.focus.clone());
+        // Atajos del plano, solo con el foco en la ventana (no en un campo de texto).
+        div()
+            .size_full()
+            .on_key_down(move |ev: &gpui::KeyDownEvent, window, cx| {
+                if !focus.is_focused(window) {
+                    return;
+                }
+                keys.update(cx, |w, cx| {
+                    if w.key(&ev.keystroke) {
+                        cx.stop_propagation();
+                        cx.notify();
+                    }
+                })
+            })
+            .child(self.compose(cx))
+    }
+}
+
+impl PlantWindow {
+    fn compose(&mut self, cx: &mut Context<Self>) -> FocusScope {
         if !self.fitted && self.canvas_size.get().0 > 0.0 {
             self.fit();
             self.fitted = true;
@@ -151,9 +172,7 @@ impl Render for PlantWindow {
                     .child(self.bottom(plant, this, cx)),
             )
     }
-}
 
-impl PlantWindow {
     /// Alertas y bitácora general; cerrado, una franja con el conteo de alertas abiertas.
     fn bottom(
         &self,

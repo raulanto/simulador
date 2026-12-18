@@ -71,6 +71,23 @@ pub enum EventKind {
     SequenceSaved {
         name: String,
     },
+    EquipmentFramed {
+        position: PositionMm,
+        size: SizeMm,
+    },
+    StyleChanged,
+    Renamed {
+        from: String,
+        to: String,
+    },
+    ConstraintsChanged,
+    PipeStyleChanged,
+    Restacked,
+    /// Varios cambios del plano en uno.
+    Grouped {
+        label: String,
+        count: usize,
+    },
     /// Un cambio del plano revertido con Deshacer; lleva el evento del cambio aplicado.
     Undone(Box<EventKind>),
     Redone(Box<EventKind>),

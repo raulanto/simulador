@@ -26,6 +26,19 @@ impl EventKind {
                 format!("Desconexión {} → {}", end(from), end(to))
             }
             Self::SequenceSaved { name } => format!("Secuencia «{name}» guardada"),
+            Self::EquipmentFramed {
+                position: p,
+                size: s,
+            } => format!(
+                "{source} en ({:.1}, {:.1}) mm, {:.1} × {:.1} mm",
+                p.x, p.y, s.width, s.height
+            ),
+            Self::StyleChanged => format!("{source}: aspecto cambiado"),
+            Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
+            Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
+            Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),
+            Self::Restacked => "Orden de las capas cambiado".into(),
+            Self::Grouped { label, count } => format!("{label} ({count} cambios)"),
             Self::Undone(inner) => format!("Deshecho: {}", inner.describe(source)),
             Self::Redone(inner) => format!("Rehecho: {}", inner.describe(source)),
             Self::AlertRaised {

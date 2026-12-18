@@ -1,5 +1,6 @@
 //! Valida un comando de edición contra el proyecto y lo convierte en un `Edit`.
 
+use super::style::{plan_design, unlocked, with_followers};
 use super::{Edit, Placed, touches};
 use crate::command::{CommandError, EditCommand};
 use crate::connection::{Connection, Port, PortRef};
@@ -31,6 +32,9 @@ fn next_connection_id(p: &Project) -> ElementId {
 }
 
 pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edit, CommandError> {
+    if let Some(edit) = plan_design(command, p, grid) {
+        return edit;
+    }
     match command {
         EditCommand::AddEquipment { kind, position } => Ok(Edit::Add(Placed {
             index: p.equipment.len(),
@@ -42,18 +46,26 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
         EditCommand::MoveEquipment {
             equipment_id: id,
             to,
-        } => equipment(p, id).map(|e| Edit::Move {
-            id: id.clone(),
-            from: e.position,
-            to: grid.snap_position(*to),
+        } => unlocked(p, id).map(|e| {
+            let to = grid.snap_position(*to);
+            let main = Edit::Move {
+                id: id.clone(),
+                from: e.position,
+                to,
+            };
+            with_followers(p, id, (e.position, e.size), (to, e.size), main)
         }),
         EditCommand::ResizeEquipment {
             equipment_id: id,
             size,
-        } => equipment(p, id).map(|e| Edit::Resize {
-            id: id.clone(),
-            from: e.size,
-            to: grid.snap_size(*size),
+        } => unlocked(p, id).map(|e| {
+            let to = grid.snap_size(*size);
+            let main = Edit::Resize {
+                id: id.clone(),
+                from: e.size,
+                to,
+            };
+            with_followers(p, id, (e.position, e.size), (e.position, to), main)
         }),
         EditCommand::Connect { from, to } => connect(p, from, to),
         EditCommand::SetSequence { sequence } => set_sequence(p, sequence),
@@ -66,6 +78,8 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
                 connection: p.connections[index].clone(),
             })
             .ok_or_else(|| CommandError::UnknownConnection(connection_id.clone())),
+        // Los de diseño ya los atendió `plan_design`.
+        _ => Err(CommandError::EmptyBatch),
     }
 }
 
@@ -78,7 +92,7 @@ fn indexed<T: Clone>(v: &[T], keep: impl Fn(&T) -> bool) -> Vec<(usize, T)> {
 }
 
 fn remove(p: &Project, id: &ElementId) -> Result<Edit, CommandError> {
-    let e = equipment(p, id)?;
+    let e = unlocked(p, id)?;
     if e.state == EquipmentState::On {
         return Err(CommandError::EquipmentRunning(id.clone()));
     }
@@ -108,6 +122,7 @@ fn connect(p: &Project, from: &PortRef, to: &PortRef) -> Result<Edit, CommandErr
             id: next_connection_id(p),
             from: from.clone(),
             to: to.clone(),
+            style: Default::default(),
         },
     })
 }

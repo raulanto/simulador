@@ -4,7 +4,7 @@
 use brew_core::Plant;
 use ely_gpui_component::{
     buttons::{IconButton, ToggleGroup, ToggleItem},
-    canvas::{Frame, MiniMap, ZoomControls},
+    canvas::{AlignmentToolbar, Frame, MiniMap, ZoomControls},
     primitives::IconName,
     theme::ActiveTheme,
 };
@@ -146,6 +146,28 @@ pub fn controls(
             ),
         )
     });
+    let count = w.selection().len();
+    let on_align = this.clone();
+    let align = (count >= 2).then(|| {
+        float(cx)
+            .top(px(80.0))
+            .left(px(36.0))
+            .px_2()
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(colors.fg_muted)
+                    .child(format!("{count} elegidos")),
+            )
+            .child(
+                AlignmentToolbar::new("alinear", count).on_align(move |how, _, cx| {
+                    on_align.update(cx, |w, cx| {
+                        w.align(how);
+                        cx.notify();
+                    })
+                }),
+            )
+    });
     let (zoom_to, fit_to) = (this.clone(), this);
     let scale_text = format!(
         "Escala: 100 px = {} · cuadrícula {}",
@@ -180,5 +202,6 @@ pub fn controls(
     let mut out = vec![palette.into_any_element(), zoom.into_any_element()];
     out.extend(map.map(IntoElement::into_any_element));
     out.extend(note.map(IntoElement::into_any_element));
+    out.extend(align.map(IntoElement::into_any_element));
     out
 }

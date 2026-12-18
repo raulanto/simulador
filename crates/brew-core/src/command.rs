@@ -9,6 +9,7 @@ use crate::id::ElementId;
 use crate::project::Mode;
 use crate::sequence::Sequence;
 use crate::stage::Stage;
+use crate::style::{Constraints, PipeStyle, Style};
 use crate::units::{PositionMm, SizeMm};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -83,6 +84,43 @@ pub enum EditCommand {
     SetSequence {
         sequence: Sequence,
     },
+    /// Posición y tamaño exactos, sin ajustar a la cuadrícula (campos numéricos, flechas).
+    SetFrame {
+        equipment_id: ElementId,
+        position: PositionMm,
+        size: SizeMm,
+    },
+    SetStyle {
+        equipment_id: ElementId,
+        style: Style,
+    },
+    /// Cambia la etiqueta visible (`TK-101`); debe ser única.
+    Rename {
+        equipment_id: ElementId,
+        tag: String,
+    },
+    SetConstraints {
+        equipment_id: ElementId,
+        constraints: Option<Constraints>,
+    },
+    SetPipeStyle {
+        connection_id: ElementId,
+        style: PipeStyle,
+    },
+    /// Orden de dibujo de todos los equipos, del fondo al frente.
+    Restack {
+        order: Vec<ElementId>,
+    },
+    /// Copia el equipo (sin sensores ni tuberías) desplazado `offset` mm.
+    Duplicate {
+        equipment_id: ElementId,
+        offset: PositionMm,
+    },
+    /// Varios cambios que se aplican, se deshacen y se registran juntos (alinear, pegar…).
+    Batch {
+        label: String,
+        commands: Vec<EditCommand>,
+    },
 }
 
 impl Command {
@@ -105,7 +143,15 @@ impl EditCommand {
         match self {
             Self::RemoveEquipment { equipment_id }
             | Self::MoveEquipment { equipment_id, .. }
-            | Self::ResizeEquipment { equipment_id, .. } => Some(equipment_id),
+            | Self::ResizeEquipment { equipment_id, .. }
+            | Self::SetFrame { equipment_id, .. }
+            | Self::SetStyle { equipment_id, .. }
+            | Self::Rename { equipment_id, .. }
+            | Self::SetConstraints { equipment_id, .. }
+            | Self::Duplicate { equipment_id, .. } => Some(equipment_id),
+            Self::SetPipeStyle { connection_id, .. } => Some(connection_id),
+            Self::Batch { commands, .. } => commands.first().and_then(Self::subject),
+            Self::Restack { .. } => None,
             Self::Connect { from, .. } => Some(&from.element_id),
             Self::Disconnect { connection_id } => Some(connection_id),
             Self::SetSequence { sequence } => Some(&sequence.id),
@@ -158,4 +204,16 @@ pub enum CommandError {
     NotFaulted(ElementId),
     #[error("secuencia inválida: {0}")]
     InvalidSequence(String),
+    #[error("{0} está bloqueado en el plano: desbloquéalo para cambiarlo")]
+    Locked(String),
+    #[error("estilo inválido: {0}")]
+    InvalidStyle(&'static str),
+    #[error("la etiqueta «{0}» está vacía o ya existe")]
+    InvalidTag(String),
+    #[error("el orden debe incluir cada equipo una sola vez")]
+    InvalidOrder,
+    #[error("medidas inválidas: deben ser números y el tamaño mayor que 0")]
+    InvalidFrame,
+    #[error("no hay cambios que aplicar")]
+    EmptyBatch,
 }

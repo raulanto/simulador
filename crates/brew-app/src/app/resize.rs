@@ -41,7 +41,7 @@ pub struct PanelSizes {
 impl Default for PanelSizes {
     fn default() -> Self {
         Self {
-            side: 320.0,
+            side: 380.0,
             inspector: 360.0,
             bottom: 210.0,
         }

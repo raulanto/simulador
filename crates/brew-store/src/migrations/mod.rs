@@ -7,11 +7,12 @@ use serde_json::Value;
 use crate::error::StoreError;
 
 mod v1_a_v2;
+mod v2_a_v3;
 
 /// Migración de la versión `n` a la `n + 1`. La posición en la lista es `n - 1`.
 type Migration = fn(Value) -> Result<Value, StoreError>;
 
-const MIGRATIONS: &[Migration] = &[v1_a_v2::migrate];
+const MIGRATIONS: &[Migration] = &[v1_a_v2::migrate, v2_a_v3::migrate];
 
 const _: () = assert!(MIGRATIONS.len() + 1 == SCHEMA_VERSION as usize);
 

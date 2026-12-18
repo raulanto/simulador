@@ -1,19 +1,21 @@
 //! Cambios reversibles del plano. Cada comando de edición se convierte en un `Edit`,
 //! que sabe aplicarse, invertirse y describirse como evento.
 
+mod apply;
+mod event;
 mod history;
 mod plan;
+mod style;
 
 pub use history::History;
 pub(crate) use plan::plan;
 
 use crate::connection::Connection;
 use crate::equipment::Equipment;
-use crate::event::EventKind;
 use crate::id::ElementId;
-use crate::project::Project;
 use crate::sensor::Sensor;
 use crate::sequence::Sequence;
+use crate::style::{Constraints, PipeStyle, Style};
 use crate::units::{PositionMm, SizeMm};
 
 /// Un equipo con lo que cuelga de él, y dónde estaba cada cosa, para poder restituirlo igual.
@@ -24,6 +26,9 @@ pub struct Placed {
     pub sensors: Vec<(usize, Sensor)>,
     pub connections: Vec<(usize, Connection)>,
 }
+
+/// Posición y tamaño de un equipo, en mm.
+pub type Frame = (PositionMm, SizeMm);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Edit {
@@ -39,6 +44,11 @@ pub enum Edit {
         from: SizeMm,
         to: SizeMm,
     },
+    Frame {
+        id: ElementId,
+        from: Frame,
+        to: Frame,
+    },
     Connect {
         index: usize,
         connection: Connection,
@@ -53,10 +63,40 @@ pub enum Edit {
         before: Option<Sequence>,
         after: Option<Sequence>,
     },
+    Style {
+        id: ElementId,
+        from: Box<Style>,
+        to: Box<Style>,
+    },
+    Rename {
+        id: ElementId,
+        from: String,
+        to: String,
+    },
+    Constraints {
+        id: ElementId,
+        from: Option<Constraints>,
+        to: Option<Constraints>,
+    },
+    PipeStyle {
+        id: ElementId,
+        from: PipeStyle,
+        to: PipeStyle,
+    },
+    /// Orden de los equipos, del fondo al frente.
+    Restack {
+        from: Vec<ElementId>,
+        to: Vec<ElementId>,
+    },
+    /// Cambios que van juntos; se aplican en orden y se deshacen al revés.
+    Batch {
+        label: String,
+        edits: Vec<Edit>,
+    },
 }
 
-fn insert_at<T>(v: &mut Vec<T>, index: usize, item: T) {
-    v.insert(index.min(v.len()), item);
+fn swap<T>(from: T, to: T) -> (T, T) {
+    (to, from)
 }
 
 impl Edit {
@@ -64,16 +104,18 @@ impl Edit {
         match self.clone() {
             Self::Add(p) => Self::Remove(p),
             Self::Remove(p) => Self::Add(p),
-            Self::Move { id, from, to } => Self::Move {
-                id,
-                from: to,
-                to: from,
-            },
-            Self::Resize { id, from, to } => Self::Resize {
-                id,
-                from: to,
-                to: from,
-            },
+            Self::Move { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Move { id, from, to }
+            }
+            Self::Resize { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Resize { id, from, to }
+            }
+            Self::Frame { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Frame { id, from, to }
+            }
             Self::Connect { index, connection } => Self::Disconnect { index, connection },
             Self::Disconnect { index, connection } => Self::Connect { index, connection },
             Self::Sequence {
@@ -85,110 +127,30 @@ impl Edit {
                 before: after,
                 after: before,
             },
-        }
-    }
-
-    /// Aplica el cambio. Ya fue validado al planearlo.
-    pub(crate) fn apply(&self, project: &mut Project) {
-        match self {
-            Self::Add(p) => {
-                insert_at(&mut project.equipment, p.index, p.equipment.clone());
-                for (i, s) in &p.sensors {
-                    insert_at(&mut project.sensors, *i, s.clone());
-                }
-                for (i, c) in &p.connections {
-                    insert_at(&mut project.connections, *i, c.clone());
-                }
+            Self::Style { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Style { id, from, to }
             }
-            Self::Remove(p) => {
-                let id = &p.equipment.id;
-                project.connections.retain(|c| !touches(c, id));
-                project.sensors.retain(|s| &s.equipment_id != id);
-                project.equipment.retain(|e| &e.id != id);
+            Self::Rename { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Rename { id, from, to }
             }
-            Self::Move { id, to, .. } => {
-                if let Some(e) = project.equipment_mut(id) {
-                    e.position = *to;
-                }
+            Self::Constraints { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Constraints { id, from, to }
             }
-            Self::Resize { id, to, .. } => {
-                if let Some(e) = project.equipment_mut(id) {
-                    e.size = *to;
-                }
+            Self::PipeStyle { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::PipeStyle { id, from, to }
             }
-            Self::Connect { index, connection } => {
-                insert_at(&mut project.connections, *index, connection.clone());
+            Self::Restack { from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Restack { from, to }
             }
-            Self::Disconnect { connection, .. } => {
-                project.connections.retain(|c| c.id != connection.id);
-            }
-            Self::Sequence {
-                index,
-                before,
-                after,
-            } => {
-                if let Some(id) = before.as_ref().or(after.as_ref()).map(|s| &s.id) {
-                    project.sequences.retain(|s| &s.id != id);
-                }
-                if let Some(s) = after {
-                    insert_at(&mut project.sequences, *index, s.clone());
-                }
-            }
-        }
-    }
-
-    /// Origen y tipo del evento que deja este cambio.
-    pub fn event(&self) -> (ElementId, EventKind) {
-        match self {
-            Self::Add(p) => (
-                p.equipment.id.clone(),
-                EventKind::EquipmentAdded {
-                    tag: p.equipment.tag.clone(),
-                },
-            ),
-            Self::Remove(p) => (
-                p.equipment.id.clone(),
-                EventKind::EquipmentRemoved {
-                    tag: p.equipment.tag.clone(),
-                },
-            ),
-            Self::Move { id, from, to } => (
-                id.clone(),
-                EventKind::EquipmentMoved {
-                    from: *from,
-                    to: *to,
-                },
-            ),
-            Self::Resize { id, from, to } => (
-                id.clone(),
-                EventKind::EquipmentResized {
-                    from: *from,
-                    to: *to,
-                },
-            ),
-            Self::Connect { connection: c, .. } => (
-                c.id.clone(),
-                EventKind::Connected {
-                    from: c.from.clone(),
-                    to: c.to.clone(),
-                },
-            ),
-            Self::Disconnect { connection: c, .. } => (
-                c.id.clone(),
-                EventKind::Disconnected {
-                    from: c.from.clone(),
-                    to: c.to.clone(),
-                },
-            ),
-            Self::Sequence { before, after, .. } => {
-                let s = after.as_ref().or(before.as_ref());
-                (
-                    s.map_or_else(|| ElementId::new("secuencia"), |s| s.id.clone()),
-                    EventKind::SequenceSaved {
-                        name: s.map_or_else(String::new, |s| s.name.clone()),
-                    },
-                )
-            }
+            Self::Batch { label, edits } => Self::Batch {
+                label,
+                edits: edits.iter().rev().map(Edit::inverse).collect(),
+            },
         }
     }
 }

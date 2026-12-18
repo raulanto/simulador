@@ -15,7 +15,7 @@ use gpui::{
 
 use super::console::{Which, console};
 use super::trend::trend;
-use super::{act, readout};
+use super::{act, design, pipe_style, readout};
 use crate::app::PlantWindow;
 use crate::scale::format_length;
 use crate::theme::state_tone;
@@ -61,14 +61,11 @@ pub fn inspector(
                     ),
             );
     };
-    let body = div()
-        .id("inspector-cuerpo")
+    let content = div()
         .flex()
         .flex_col()
         .gap_2()
-        .flex_1()
-        .min_h_0()
-        .overflow_y_scroll()
+        .pb_2()
         .child(row("Tipo", e.kind.label().into(), cx))
         .child(row(
             "Posición",
@@ -90,7 +87,8 @@ pub fn inspector(
             cx,
         ))
         .child(resize_buttons(e, plant.grid.step_mm, &this))
-        .children(connections(e, plant, &this))
+        .child(design(e, plant, &this, cx))
+        .children(connections(e, plant, &this, cx))
         .children(sensors(w, e, plant, &this, cx))
         .child(fault_button(e, &this))
         .child({
@@ -103,6 +101,13 @@ pub fn inspector(
                     })
                 }))
         });
+    // El contenido conserva su alto natural y la columna se desplaza.
+    let body = div()
+        .id("inspector-cuerpo")
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .child(content);
     let badge = Badge::new(e.state.label()).tone(state_tone(e.state)).dot();
     panel
         .child(header(Heading::h4(e.tag.clone()), Some(badge), &this))
@@ -163,7 +168,12 @@ fn resize_buttons(e: &Equipment, step: f64, this: &Entity<PlantWindow>) -> impl 
 }
 
 /// Tuberías que entran o salen del equipo, cada una con su botón para quitarla.
-fn connections(e: &Equipment, plant: &Plant, this: &Entity<PlantWindow>) -> Vec<gpui::AnyElement> {
+fn connections(
+    e: &Equipment,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<gpui::AnyElement> {
     plant
         .project
         .connections
@@ -175,6 +185,8 @@ fn connections(e: &Equipment, plant: &Plant, this: &Entity<PlantWindow>) -> Vec<
                 .flex()
                 .items_center()
                 .justify_between()
+                .flex_wrap()
+                .gap_x_2()
                 .text_sm()
                 .child(format!(
                     "{}.{} → {}.{}",
@@ -189,6 +201,7 @@ fn connections(e: &Equipment, plant: &Plant, this: &Entity<PlantWindow>) -> Vec<
                             })
                         })),
                 )
+                .child(pipe_style(c, this, cx))
                 .into_any_element()
         })
         .collect()

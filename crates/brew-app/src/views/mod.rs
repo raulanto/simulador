@@ -5,7 +5,10 @@ mod board;
 mod canvas;
 mod catalog;
 mod console;
+mod design;
 mod inspector;
+mod layers;
+mod pins;
 pub(crate) mod readout;
 mod sequences;
 mod side_panel;
@@ -25,6 +28,9 @@ pub use toolbar::toolbar;
 
 use board::board;
 use catalog::catalog;
+use design::design;
+use layers::layers;
+use pins::pipe_style;
 use sequences::sequences;
 
 use gpui::{App, ClickEvent, Entity, Window};

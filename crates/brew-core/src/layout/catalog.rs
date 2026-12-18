@@ -102,7 +102,7 @@ impl CatalogEntry {
 }
 
 /// Siguiente etiqueta libre del prefijo: `P-202` existe → `P-203`; sin ninguno → `P-101`.
-fn next_tag(project: &Project, prefix: &str) -> String {
+pub(crate) fn next_tag(project: &Project, prefix: &str) -> String {
     let lead = format!("{prefix}-");
     let n = project
         .equipment
@@ -127,6 +127,8 @@ pub fn new_equipment(project: &Project, kind: EquipmentKind, position: PositionM
         power_w: entry.power_w,
         ports: entry.ports(),
         mounted_on: None,
+        style: Default::default(),
+        constraints: None,
     }
 }
 

@@ -2,7 +2,9 @@
 //! real de cada equipo y las tuberías; la capa de `overlay` pone etiquetas, puertos y gestos.
 
 mod controls;
+mod figure;
 mod overlay;
+mod pipes;
 
 pub use controls::controls;
 
@@ -26,14 +28,14 @@ pub fn plant_canvas(
             y: e.position.y + dy,
         });
         let frame = Frame::new(x, y, scale::len(e.size.width), scale::len(e.size.height));
-        Shape::new(e.id.0.clone(), e.tag.clone(), ShapeKind::Rect, frame)
+        Shape::new(e.id.0.clone(), e.tag.clone(), ShapeKind::Rect, frame).hidden(e.style.hidden)
     });
     // Ely no admite un enlace de un equipo a sí mismo; el dominio tampoco lo crea.
     let links = plant
         .project
         .connections
         .iter()
-        .filter(|c| c.from.element_id != c.to.element_id)
+        .filter(|c| c.from.element_id != c.to.element_id && pipes::drawn_by_ely(c))
         .map(|c| {
             Link::new(
                 c.id.0.clone(),

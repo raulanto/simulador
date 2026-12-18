@@ -35,6 +35,8 @@ pub fn equipment(
         power_w: None,
         ports,
         mounted_on: None,
+        style: Default::default(),
+        constraints: None,
     }
 }
 
@@ -87,6 +89,7 @@ pub fn project() -> Project {
         id: ElementId::new("l-1"),
         from: end("tk-101", "out"),
         to: end("tk-102", "in"),
+        style: Default::default(),
     });
     p
 }

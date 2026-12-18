@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::connection::Port;
 use crate::id::ElementId;
+use crate::style::{Constraints, Style};
 use crate::units::{PositionMm, SizeMm};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,4 +31,11 @@ pub struct Equipment {
     /// Recipiente donde va montado (resistencias, extractores, difusores).
     #[serde(default)]
     pub mounted_on: Option<ElementId>,
+    /// Aspecto en el plano.
+    #[serde(default)]
+    pub style: Style,
+    /// Cómo sigue a su recipiente (`mounted_on`) al moverlo o cambiarlo de tamaño. Sin
+    /// restricciones se queda donde está.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub constraints: Option<Constraints>,
 }

@@ -1,4 +1,4 @@
-//! Panel izquierdo en pestañas: tablero, secuencias y catálogo.
+//! Panel izquierdo en pestañas: tablero, secuencias, catálogo y capas.
 
 use brew_core::Plant;
 use ely_gpui_component::{
@@ -9,7 +9,7 @@ use ely_gpui_component::{
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
-use super::{act, board, catalog, sequences};
+use super::{act, board, catalog, layers, sequences};
 use crate::app::{PlantWindow, Side};
 
 pub fn side_panel(
@@ -25,11 +25,16 @@ pub fn side_panel(
             sequences(w, plant, this.clone(), cx).into_any_element(),
         ),
         Side::Catalog => ("catalogo", catalog(this.clone()).into_any_element()),
+        Side::Layers => (
+            "capas",
+            layers(w, plant, this.clone(), cx).into_any_element(),
+        ),
     };
     let tabs = [
         Choice::new("tablero", "Tablero"),
         Choice::new("secuencias", "Secuencias"),
         Choice::new("catalogo", "Catálogo"),
+        Choice::new("capas", "Capas"),
     ];
     let close = this.clone();
     // Solo la tira de pestañas: el panel va aparte para que su alto quede limitado y se desplace.
@@ -49,6 +54,7 @@ pub fn side_panel(
                         let side = match value.as_ref() {
                             "secuencias" => Side::Sequences,
                             "catalogo" => Side::Catalog,
+                            "capas" => Side::Layers,
                             _ => Side::Board,
                         };
                         this.update(cx, |w, cx| {

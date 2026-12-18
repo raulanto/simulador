@@ -10,6 +10,10 @@ mod stage;
 mod tick;
 
 #[cfg(test)]
+mod arrange_tests;
+#[cfg(test)]
+mod design_tests;
+#[cfg(test)]
 mod edit_tests;
 #[cfg(test)]
 mod run_tests;

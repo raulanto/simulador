@@ -2,17 +2,24 @@
 //! (arrastrar, seleccionar, medir), su etiqueta de tamaño fijo y sus puertos.
 
 use brew_core::{Equipment, Plant, PortDirection, PortRef};
-use ely_gpui_component::{data_display::Badge, theme::ActiveTheme};
+use ely_gpui_component::{
+    canvas::{Frame, Guide, SnapIndicator, TransformHandles},
+    data_display::Badge,
+    theme::ActiveTheme,
+};
 use gpui::{
     App, Entity, InteractiveElement, IntoElement, MouseButton, MouseMoveEvent, ParentElement,
     Styled, canvas, div, prelude::FluentBuilder, px,
 };
 
+use super::{figure, pipes};
 use crate::app::{Gesture, PlantWindow, Tool};
 use crate::scale::{self, xy};
 use crate::theme::state_tone;
 
 const DOT: f32 = 10.0;
+/// Lado del asa para cambiar el tamaño, en px.
+const GRIP: f32 = 10.0;
 
 pub fn overlay(
     w: &PlantWindow,
@@ -21,6 +28,7 @@ pub fn overlay(
     cx: &App,
 ) -> impl IntoElement {
     let size = w.canvas_size.clone();
+    let drawn = pipes::styled(w, plant, cx);
     let (moving, up, out) = (this.clone(), this.clone(), this.clone());
     let end = |this: Entity<PlantWindow>| {
         move |_: &gpui::MouseUpEvent, _: &mut gpui::Window, cx: &mut App| {
@@ -53,7 +61,7 @@ pub fn overlay(
                         window.refresh();
                     }
                 },
-                |_, _, _, _| {},
+                move |bounds, _, window, _| pipes::paint(&drawn, bounds, window),
             )
             .absolute()
             .size_full(),
@@ -63,8 +71,22 @@ pub fn overlay(
                 .project
                 .equipment
                 .iter()
+                .filter(|e| !e.style.hidden)
                 .map(|e| equipment(w, plant, e, this.clone(), cx)),
         )
+        .children(guides(w))
+}
+
+/// Líneas a las que se pega lo que se arrastra.
+fn guides(w: &PlantWindow) -> Option<SnapIndicator> {
+    let (_, _, s) = w.drag_snap()?;
+    let lines: Vec<Guide> = s
+        .vertical
+        .map(|x| Guide::Vertical(scale::len(x)))
+        .into_iter()
+        .chain(s.horizontal.map(|y| Guide::Horizontal(scale::len(y))))
+        .collect();
+    (!lines.is_empty()).then(|| SnapIndicator::new(lines, w.viewport))
 }
 
 fn equipment(
@@ -81,30 +103,35 @@ fn equipment(
         x: e.position.x + dx,
         y: e.position.y + dy,
     }));
+    let size = w.resize_preview(&e.id, e.size);
     let (bw, bh) = (
-        scale::len(e.size.width) * view.zoom,
-        scale::len(e.size.height) * view.zoom,
+        scale::len(size.width) * view.zoom,
+        scale::len(size.height) * view.zoom,
     );
-    let chosen = w.selected.as_ref() == Some(&e.id) || w.measure_from.as_ref() == Some(&e.id);
+    let picked = w.selection().contains(&e.id);
+    let chosen = picked || w.measure_from.as_ref() == Some(&e.id);
+    let primary = w.selected.as_ref() == Some(&e.id) && w.selection().len() == 1;
     let id = e.id.clone();
     let press = this.clone();
-    div()
+    let focus = w.focus.clone();
+    let grip =
+        (primary && w.tool == Tool::Select && !e.style.locked).then(|| handle(e, this.clone(), cx));
+    figure::body(e, chosen, (bw, bh), view.zoom, cx)
         .absolute()
         .left(px(x))
         .top(px(y))
         .w(px(bw))
         .h(px(bh))
-        .bg(colors.surface)
-        .border_1()
-        .border_color(if chosen { colors.accent } else { colors.border })
-        .rounded_sm()
         // Con la mano el clic pasa al plano, que mueve la vista.
         .when(w.tool != Tool::Hand, |body| {
             body.cursor_grab()
-                .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+                .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
                     cx.stop_propagation();
+                    // El foco vuelve a la ventana para que sirvan las flechas y Supr.
+                    window.focus(&focus, cx);
+                    let add = ev.modifiers.shift || ev.modifiers.control;
                     press.update(cx, |w, cx| {
-                        w.press_equipment(id.clone(), xy(ev.position));
+                        w.press_equipment(id.clone(), xy(ev.position), add);
                         cx.notify();
                     })
                 })
@@ -131,6 +158,33 @@ fn equipment(
         )
         .when(w.tool == Tool::Connect, |body| {
             body.children(ports(w, e, bh, this, cx))
+        })
+        .children(grip)
+        .when(primary, |body| {
+            body.child(TransformHandles::new(Frame::new(0.0, 0.0, bw, bh)))
+        })
+}
+
+/// Asa de la esquina inferior derecha: arrastrarla cambia el tamaño.
+fn handle(e: &Equipment, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
+    let colors = &cx.theme().colors;
+    let id = e.id.clone();
+    div()
+        .id(format!("asa-{}", e.id))
+        .absolute()
+        .right(px(-GRIP / 2.0))
+        .bottom(px(-GRIP / 2.0))
+        .size(px(GRIP))
+        .bg(colors.accent)
+        .border_1()
+        .border_color(colors.bg)
+        .cursor(gpui::CursorStyle::ResizeUpLeftDownRight)
+        .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+            cx.stop_propagation();
+            this.update(cx, |w, cx| {
+                w.press_handle(id.clone(), xy(ev.position));
+                cx.notify();
+            })
         })
 }
 

@@ -63,3 +63,30 @@ fn version_1_file_loads_as_current_schema() {
     );
     assert_eq!(project.map(|p| p.equipment.len()), Some(20));
 }
+
+#[test]
+fn version_2_file_loads_with_default_styles() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/plantilla-v2.brew.json");
+    let json = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(json.contains("\"schema\": 2"));
+    let project = brew_store::from_str(&json);
+    assert!(project.is_ok(), "{project:?}");
+    let project = project.ok();
+    assert_eq!(
+        project.as_ref().map(|p| p.schema),
+        Some(brew_core::SCHEMA_VERSION)
+    );
+    let p = project.as_ref();
+    assert!(p.is_some_and(|p| {
+        p.equipment
+            .iter()
+            .all(|e| e.style == brew_core::Style::default() && e.constraints.is_none())
+    }));
+    assert!(p.is_some_and(|p| {
+        p.connections
+            .iter()
+            .all(|c| c.style == brew_core::PipeStyle::default())
+    }));
+    assert!(p.is_some_and(|p| !p.sequences.is_empty()));
+}
