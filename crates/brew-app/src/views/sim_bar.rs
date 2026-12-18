@@ -11,7 +11,7 @@ use gpui::{Entity, IntoElement, ParentElement, Styled, div};
 
 use super::act;
 use crate::app::PlantWindow;
-use crate::app::session::{SEED, clock};
+use crate::app::session::clock;
 
 pub fn sim_controls(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
     let real = plant.project.mode == Mode::Real;
@@ -60,13 +60,11 @@ pub fn sim_controls(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                 .tooltip("Reiniciar: ollas vacías, todo apagado y etapa E0")
                 .on_click(act(&this, |w| w.reset_simulation())),
         )
-        .child(
-            div()
-                .px_1()
-                .text_sm()
-                .whitespace_nowrap()
-                .child(format!("{} · semilla {SEED}", clock(w.sim.time_s()))),
-        )
+        .child(div().px_1().text_sm().whitespace_nowrap().child(format!(
+            "{} · semilla {}",
+            clock(w.sim.time_s()),
+            w.sim.seed
+        )))
         .children(
             plant
                 .emergency()

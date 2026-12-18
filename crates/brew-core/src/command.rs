@@ -78,6 +78,11 @@ pub enum EditCommand {
     RemoveComponentType {
         component_id: ElementId,
     },
+    /// Nombre y configuración del proyecto.
+    SetProjectInfo {
+        name: String,
+        settings: Box<crate::settings::Settings>,
+    },
     RemoveEquipment {
         equipment_id: ElementId,
     },
@@ -191,6 +196,7 @@ impl EditCommand {
             Self::AddEquipment { .. } => None,
             Self::SetComponentType { component } => Some(&component.id),
             Self::RemoveComponentType { component_id } => Some(component_id),
+            Self::SetProjectInfo { .. } => None,
         }
     }
 }

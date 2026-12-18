@@ -139,7 +139,7 @@ pub fn projects(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl In
                 .child(
                     Button::new("importar", "Importar .brew.json")
                         .variant(ButtonVariant::Outline)
-                        .on_click(act_cx(&this, |w, cx| w.import_project(cx))),
+                        .on_click(act_cx(&this, |w, cx| w.import_project(true, cx))),
                 )
                 .child(
                     Button::new("exportar", "Exportar .brew.json")

@@ -5,6 +5,7 @@ mod catalog_edit;
 mod design;
 pub mod dock;
 mod drag;
+pub mod home;
 mod keys;
 mod layout;
 mod operate;
@@ -13,6 +14,7 @@ mod sequence_diagram;
 mod sequence_edit;
 pub mod sequence_window;
 pub mod session;
+pub mod setup;
 mod snap;
 pub mod store_form;
 mod terminal;
@@ -75,6 +77,15 @@ pub enum InspectorTab {
     Log,
 }
 
+/// Lo que ocupa la ventana: el inicio, el editor o el asistente y la configuración.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Screen {
+    Welcome,
+    #[default]
+    Editor,
+    Setup,
+}
+
 /// Panel de la izquierda.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -135,6 +146,9 @@ pub struct PlantWindow {
     pub open_editor: Option<ElementId>,
     /// Base del espacio de trabajo y proyecto abierto; `None` si se abrió un archivo suelto.
     pub db: Option<workspace::Db>,
+    pub screen: Screen,
+    pub home: home::Home,
+    pub setup: setup::Setup,
     _ticker: Task<()>,
 }
 
@@ -207,6 +221,9 @@ impl PlantWindow {
             editor: None,
             open_editor: None,
             db: None,
+            screen: Screen::Editor,
+            home: Default::default(),
+            setup: Default::default(),
             _ticker: ticker,
         }
     }

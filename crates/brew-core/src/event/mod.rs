@@ -94,6 +94,9 @@ pub enum EventKind {
     ComponentTypeSaved {
         name: String,
     },
+    ProjectInfoChanged {
+        name: String,
+    },
     ComponentTypeRemoved {
         name: String,
     },

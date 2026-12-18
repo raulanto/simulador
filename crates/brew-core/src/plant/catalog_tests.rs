@@ -91,3 +91,28 @@ fn custom_type_is_placed_kept_while_used_and_undone() {
     );
     assert_eq!(p.project.component(&ty.id), Some(&ty));
 }
+
+#[test]
+fn project_info_is_validated_logged_and_undone() {
+    let mut p = Plant::new(project(), Timestamp::UNIX_EPOCH).unwrap_or_else(|e| panic!("{e}"));
+    let mut s = p.project.settings.clone();
+    s.plan.grid_mm = 0.0;
+    let bad = EditCommand::SetProjectInfo {
+        name: "Otra".into(),
+        settings: Box::new(s.clone()),
+    };
+    assert!(edit(&mut p, bad).is_err());
+    s.plan.grid_mm = 25.0;
+    let good = EditCommand::SetProjectInfo {
+        name: "Otra".into(),
+        settings: Box::new(s),
+    };
+    assert_eq!(edit(&mut p, good), Ok(()));
+    assert_eq!((p.project.name.as_str(), p.grid().step_mm), ("Otra", 25.0));
+    assert_eq!(
+        p.execute(Command::Undo, UserId("ana".into()), Timestamp::UNIX_EPOCH)
+            .map(|_| ()),
+        Ok(())
+    );
+    assert_eq!(p.grid().step_mm, 50.0);
+}

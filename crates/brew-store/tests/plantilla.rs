@@ -204,3 +204,23 @@ fn version_6_file_gets_the_base_component_catalog() {
         );
     }
 }
+
+#[test]
+fn version_7_brewery_keeps_everything_and_gets_default_settings() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let json = std::fs::read_to_string(dir.join("tests/fixtures/plantilla-v7.brew.json"))
+        .unwrap_or_default();
+    assert!(json.contains("\"schema\": 7") && !json.contains("\"settings\""));
+    let old: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
+    let p = brew_store::from_str(&json);
+    assert!(p.is_ok(), "{p:?}");
+    let Ok(p) = p else { return };
+    assert_eq!(p.settings, brew_core::Settings::default());
+    // Todo lo que tenía sigue igual: cada campo del archivo viejo, salvo el número de esquema.
+    let new = serde_json::to_value(&p).unwrap_or_default();
+    for (key, value) in old.as_object().into_iter().flatten() {
+        if key != "schema" {
+            assert_eq!(&new[key], value, "cambió «{key}»");
+        }
+    }
+}

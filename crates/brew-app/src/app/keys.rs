@@ -50,6 +50,9 @@ pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
 impl PlantWindow {
     /// Devuelve si la tecla se usó.
     pub fn key(&mut self, k: &Keystroke) -> bool {
+        if self.screen != super::Screen::Editor {
+            return false;
+        }
         let Some(s) = shortcut(k) else { return false };
         match s {
             Shortcut::Undo => self.run(Command::Undo),

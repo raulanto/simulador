@@ -39,7 +39,7 @@ fn main() {
             cx.open_window(options, |window, cx| {
                 cx.new(|cx| {
                     let mut w = PlantWindow::new(path, plant, window, cx);
-                    w.db = db;
+                    w.attach(db);
                     w
                 })
             })

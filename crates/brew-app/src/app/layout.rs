@@ -23,6 +23,10 @@ impl Render for PlantWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.ensure_fields(window, cx);
         self.ensure_store_form(window, cx);
+        if self.setup.fill {
+            self.setup.fill = false;
+            self.put_texts(cx);
+        }
         let (keys, focus) = (cx.entity(), self.focus.clone());
         // Atajos del plano, solo con el foco en la ventana (no en un campo de texto).
         div()
@@ -57,6 +61,17 @@ impl PlantWindow {
             .flex_col()
             .bg(colors.bg)
             .text_color(colors.fg);
+        let dialog = views::home_dialog(self, this.clone(), cx);
+        match self.screen {
+            super::Screen::Welcome if self.db.is_some() => {
+                return root
+                    .child(views::home(self, this.clone(), cx))
+                    .children(dialog);
+            }
+            super::Screen::Setup => return root.child(views::setup(self, this.clone(), cx)),
+            _ => {}
+        }
+        let root = root.children(dialog);
         let Ok(plant) = &self.plant else {
             let msg = self.plant.as_ref().err().cloned().unwrap_or_default();
             return root

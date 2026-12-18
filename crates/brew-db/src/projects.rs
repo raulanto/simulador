@@ -18,12 +18,13 @@ pub struct ProjectRow {
     pub template: Option<String>,
     pub archived: bool,
     pub updated: String,
+    pub summary: crate::summary::Summary,
 }
 
 impl Workspace {
     pub fn projects(&self, include_archived: bool) -> Result<Vec<ProjectRow>, DbError> {
         let mut q = self.conn.prepare(
-            "SELECT id, name, kind, template, archived, updated FROM projects
+            "SELECT id, name, kind, template, archived, updated, document FROM projects
              WHERE archived = 0 OR ?1 ORDER BY updated DESC, name",
         )?;
         let rows = q.query_map([include_archived], |r| {
@@ -34,6 +35,7 @@ impl Workspace {
                 template: r.get(3)?,
                 archived: r.get(4)?,
                 updated: r.get(5)?,
+                summary: crate::summary::summary(&r.get::<_, String>(6)?),
             })
         })?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -126,5 +128,50 @@ impl Workspace {
             .into_iter()
             .find(|r| r.id == id)
             .ok_or_else(|| DbError::UnknownProject(id.into()))
+    }
+}
+
+impl Workspace {
+    /// Cambia el nombre en la lista y en el documento.
+    pub fn rename(&mut self, id: &str, name: &str) -> Result<(), DbError> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(DbError::Invalid("el proyecto necesita nombre".into()));
+        }
+        let mut p = self.load(id)?;
+        p.name = name.into();
+        self.save(id, &p)
+    }
+
+    /// Borra el proyecto y su bitácora. Pide escribir el nombre exacto, para no borrar uno por
+    /// accidente (sobre todo la cervecería base).
+    pub fn delete(&mut self, id: &str, typed_name: &str) -> Result<(), DbError> {
+        let row = self.row(id)?;
+        if typed_name.trim() != row.name {
+            return Err(DbError::Invalid(format!(
+                "escribe «{}» exactamente para borrarlo",
+                row.name
+            )));
+        }
+        let tx = self.conn.transaction()?;
+        // La bitácora solo se borra junto con su proyecto: el disparador lo permite cuando el
+        // proyecto ya no está, y la llave foránea se revisa al confirmar.
+        tx.pragma_update(None, "defer_foreign_keys", true)?;
+        tx.execute("DELETE FROM projects WHERE id = ?1", [id])?;
+        tx.execute("DELETE FROM events WHERE project_id = ?1", [id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Crea el proyecto del asistente a partir de su plantilla y devuelve su id.
+    pub fn create_project(&self, np: &brew_core::setup::NewProject) -> Result<String, DbError> {
+        let (row, template) = self.template(&np.template)?;
+        let project =
+            brew_core::setup::build(np, &template).map_err(|e| DbError::Invalid(e.to_string()))?;
+        let kind = match np.settings.general.industry.trim() {
+            "" => row.kind,
+            k => k.to_string(),
+        };
+        self.create(&project, &kind, Some(&row.id))
     }
 }

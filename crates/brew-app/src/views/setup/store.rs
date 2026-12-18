@@ -1,0 +1,37 @@
+//! Pasos Almacén y lotes, y Alertas.
+
+use brew_core::PickPolicy;
+use brew_core::setup::NewProject;
+use ely_gpui_component::forms::Choice;
+use gpui::{Entity, IntoElement, ParentElement, Styled, div};
+
+use super::fields::{Num, choose, grid, number, switch, text};
+use crate::app::PlantWindow;
+
+pub fn store(w: &PlantWindow, this: &Entity<PlantWindow>) -> impl IntoElement {
+    let s = &w.setup.np.settings.store;
+    let policies = [PickPolicy::Fefo, PickPolicy::Fifo]
+        .map(|p| Choice::new(format!("{p:?}"), p.label()))
+        .to_vec();
+    let example = w.setup.np.settings.lot_code(1, "2026-12-18");
+    div().flex().flex_col().gap_3().child(grid(vec![
+        text(w, "np-almacen", "almacen", "Almacén principal", "Nombre del almacén").into_any_element(),
+        choose(w, this, ("politica", "Salida de material", "Qué lote se consume primero"), policies, format!("{:?}", s.policy), |np: &mut NewProject, v| np.settings.store.policy = if v == "Fifo" { PickPolicy::Fifo } else { PickPolicy::Fefo }).into_any_element(),
+        text(w, "np-prefijo", "prefijo", "Prefijo del lote interno", "Letras o números, por ejemplo L").into_any_element(),
+        text(w, "np-formato", "formato", "Formato del lote interno", "Con {prefijo}, {n} (contador) y {fecha}").into_any_element(),
+        number(w, this, Num { key: "caducidad", label: "Aviso de caducidad", help: "Días antes de que caduque un lote", range: (0.0, 3650.0), step: 1.0, suffix: "días" }, f64::from(s.expiry_alert_days), |np, v| np.settings.store.expiry_alert_days = v.max(0.0) as u32).into_any_element(),
+        div().pt_6().child(switch(this, "inspeccion", "Inspección obligatoria al recibir (cuarentena)", s.inspection_required, |np, v| np.settings.store.inspection_required = v)).into_any_element(),
+        div().text_sm().child(format!("Ejemplo de lote interno: {example}")).into_any_element(),
+        div().text_sm().child("Estos datos ya se guardan en el proyecto. Varios almacenes con ubicaciones, la numeración y la política por almacén se aplican en la segunda ronda; hoy el consumo sigue siendo FEFO.").into_any_element(),
+    ]))
+}
+
+pub fn alerts(w: &PlantWindow, this: &Entity<PlantWindow>) -> impl IntoElement {
+    let a = &w.setup.np.settings.alerts;
+    div().flex().flex_col().gap_3().child(grid(vec![
+        number(w, this, Num { key: "retardo", label: "Retardo por defecto", help: "Tiempo que un umbral debe cumplirse antes de alertar", range: (0.0, 3600.0), step: 1.0, suffix: "s" }, a.delay_s, |np, v| np.settings.alerts.delay_s = v).into_any_element(),
+        number(w, this, Num { key: "histeresis", label: "Histéresis por defecto", help: "En la unidad del sensor, para no oscilar", range: (0.0, 1000.0), step: 0.1, suffix: "" }, a.hysteresis, |np, v| np.settings.alerts.hysteresis = v).into_any_element(),
+        div().text_sm().child("Severidades fijas: Información, Advertencia y Crítica. Una Crítica dispara los interbloqueos que dependen de ella.").into_any_element(),
+        div().text_sm().child("Los valores por defecto se guardan y se usarán al crear umbrales nuevos; los umbrales existentes no cambian.").into_any_element(),
+    ]))
+}

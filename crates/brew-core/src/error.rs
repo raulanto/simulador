@@ -47,6 +47,8 @@ pub enum ProjectError {
     InvalidStep(String),
     #[error("catálogo: {0}")]
     InvalidCatalog(String),
+    #[error("configuración: {0}")]
+    InvalidSettings(String),
     #[error("la secuencia «{0}» repite el id de paso {1}")]
     DuplicateStep(String, ElementId),
     #[error("{owner} se refiere a un elemento inexistente: {id}")]

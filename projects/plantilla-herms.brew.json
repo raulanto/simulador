@@ -1,5 +1,5 @@
 {
-  "schema": 7,
+  "schema": 8,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -2856,5 +2856,42 @@
         "out"
       ]
     }
-  ]
+  ],
+  "settings": {
+    "general": {
+      "code": "",
+      "description": "",
+      "industry": "",
+      "owner": "",
+      "location": "",
+      "timezone": "America/Mexico_City",
+      "language": "es-ES",
+      "decimals": 1,
+      "date_format": "AAAA-MM-DD"
+    },
+    "simulation": {
+      "dt_s": 1.0,
+      "seed": 42,
+      "speed": 1,
+      "ambient_c": 18.0
+    },
+    "plan": {
+      "width_mm": 8000.0,
+      "height_mm": 4000.0,
+      "grid_mm": 50.0,
+      "snap": true
+    },
+    "store": {
+      "warehouse": "Almacén principal",
+      "lot_prefix": "L",
+      "lot_format": "{prefijo}-{n}",
+      "expiry_alert_days": 30,
+      "policy": "Fefo",
+      "inspection_required": true
+    },
+    "alerts": {
+      "delay_s": 5.0,
+      "hysteresis": 0.5
+    }
+  }
 }

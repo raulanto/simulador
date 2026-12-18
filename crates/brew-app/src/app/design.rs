@@ -103,7 +103,7 @@ impl PlantWindow {
 
     fn duplicate_ids(&mut self, ids: Vec<ElementId>, label: &str) {
         let Ok(plant) = &self.plant else { return };
-        let step = plant.grid.step_mm.max(10.0);
+        let step = plant.grid().step_mm.max(10.0);
         let before = plant.project.equipment.len();
         let commands: Vec<EditCommand> = ids
             .into_iter()

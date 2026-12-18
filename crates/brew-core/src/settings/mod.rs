@@ -167,7 +167,11 @@ impl Settings {
     /// Cuadrícula de ajuste del plano: sin ajuste, paso 0.
     pub fn grid(&self) -> crate::layout::Grid {
         crate::layout::Grid {
-            step_mm: if self.plan.snap { self.plan.grid_mm } else { 0.0 },
+            step_mm: if self.plan.snap {
+                self.plan.grid_mm
+            } else {
+                0.0
+            },
         }
     }
 }

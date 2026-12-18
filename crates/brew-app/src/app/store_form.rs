@@ -81,6 +81,8 @@ impl PlantWindow {
             .chain(&ADJUST)
             .chain([&NEW_USER, &PROJECT_NAME])
             .chain(&COMPONENT)
+            .chain(&super::setup::FIELDS)
+            .chain(&super::home::FIELDS)
         {
             let f = cx.new(|cx| TextInput::new(window, cx).placeholder(*hint));
             self.form.fields.push((key, f));

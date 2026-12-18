@@ -13,6 +13,8 @@ pub enum DbError {
     UnknownProject(String),
     #[error("no hay plantilla «{0}» en la base")]
     UnknownTemplate(String),
+    #[error("{0}")]
+    Invalid(String),
     #[error("la base usa la versión {0}, más nueva que la soportada")]
     FutureSchema(i64),
 }

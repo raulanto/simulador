@@ -1,5 +1,5 @@
 {
-  "schema": 7,
+  "schema": 8,
   "name": "Planta de agua simple",
   "mode": "Test",
   "equipment": [
@@ -9,12 +9,12 @@
       "kind": "Valve",
       "component": "tipo-toma",
       "position": {
-        "x": 100,
-        "y": 300
+        "x": 100.0,
+        "y": 300.0
       },
       "size": {
-        "width": 150,
-        "height": 150
+        "width": 150.0,
+        "height": 150.0
       },
       "state": "Off",
       "power_w": null,
@@ -28,12 +28,12 @@
       "mounted_on": null,
       "style": {
         "shape": "Auto",
-        "radius_mm": 0,
+        "radius_mm": 0.0,
         "fill": null,
         "stroke": null,
-        "stroke_mm": 0,
+        "stroke_mm": 0.0,
         "line": "Solid",
-        "opacity": 1,
+        "opacity": 1.0,
         "hidden": false,
         "locked": false
       }
@@ -44,12 +44,12 @@
       "kind": "Tank",
       "component": "tipo-cisterna",
       "position": {
-        "x": 500,
-        "y": 200
+        "x": 500.0,
+        "y": 200.0
       },
       "size": {
-        "width": 800,
-        "height": 700
+        "width": 800.0,
+        "height": 700.0
       },
       "state": "Off",
       "power_w": null,
@@ -68,12 +68,12 @@
       "mounted_on": null,
       "style": {
         "shape": "Auto",
-        "radius_mm": 0,
+        "radius_mm": 0.0,
         "fill": null,
         "stroke": null,
-        "stroke_mm": 0,
+        "stroke_mm": 0.0,
         "line": "Solid",
-        "opacity": 1,
+        "opacity": 1.0,
         "hidden": false,
         "locked": false
       }
@@ -84,15 +84,15 @@
       "kind": "Pump",
       "component": "tipo-bomba-agua",
       "position": {
-        "x": 1500,
-        "y": 800
+        "x": 1500.0,
+        "y": 800.0
       },
       "size": {
-        "width": 220,
-        "height": 160
+        "width": 220.0,
+        "height": 160.0
       },
       "state": "Off",
-      "power_w": 750,
+      "power_w": 750.0,
       "ports": [
         {
           "id": "in",
@@ -108,12 +108,12 @@
       "mounted_on": null,
       "style": {
         "shape": "Auto",
-        "radius_mm": 0,
+        "radius_mm": 0.0,
         "fill": null,
         "stroke": null,
-        "stroke_mm": 0,
+        "stroke_mm": 0.0,
         "line": "Solid",
-        "opacity": 1,
+        "opacity": 1.0,
         "hidden": false,
         "locked": false
       }
@@ -124,12 +124,12 @@
       "kind": "Tank",
       "component": "tipo-cloracion",
       "position": {
-        "x": 2000,
-        "y": 250
+        "x": 2000.0,
+        "y": 250.0
       },
       "size": {
-        "width": 600,
-        "height": 800
+        "width": 600.0,
+        "height": 800.0
       },
       "state": "Off",
       "power_w": null,
@@ -148,12 +148,12 @@
       "mounted_on": null,
       "style": {
         "shape": "Auto",
-        "radius_mm": 0,
+        "radius_mm": 0.0,
         "fill": null,
         "stroke": null,
-        "stroke_mm": 0,
+        "stroke_mm": 0.0,
         "line": "Solid",
-        "opacity": 1,
+        "opacity": 1.0,
         "hidden": false,
         "locked": false
       }
@@ -167,19 +167,19 @@
       "unit": "Liter",
       "equipment_id": "ci-101",
       "range": {
-        "min": 0,
-        "max": 1000
+        "min": 0.0,
+        "max": 1000.0
       },
       "resolution": 0.5,
-      "offset": 0,
-      "gain": 1,
-      "period_s": 1,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
       "noise": 0.2,
       "thresholds": [
         {
           "severity": "Warning",
           "comparison": "Below",
-          "value": 20
+          "value": 20.0
         }
       ]
     },
@@ -190,19 +190,19 @@
       "unit": "Liter",
       "equipment_id": "tc-101",
       "range": {
-        "min": 0,
-        "max": 800
+        "min": 0.0,
+        "max": 800.0
       },
       "resolution": 0.5,
-      "offset": 0,
-      "gain": 1,
-      "period_s": 1,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
       "noise": 0.2,
       "thresholds": [
         {
           "severity": "Critical",
           "comparison": "Above",
-          "value": 780
+          "value": 780.0
         }
       ]
     }
@@ -220,7 +220,7 @@
       },
       "style": {
         "color": null,
-        "width_mm": 0,
+        "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
       }
@@ -237,7 +237,7 @@
       },
       "style": {
         "color": null,
-        "width_mm": 0,
+        "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
       }
@@ -254,7 +254,7 @@
       },
       "style": {
         "color": null,
-        "width_mm": 0,
+        "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
       }
@@ -268,7 +268,7 @@
         {
           "SensorAtLeast": {
             "sensor_id": "lt-101",
-            "value": 5
+            "value": 5.0
           }
         }
       ]
@@ -279,7 +279,6 @@
     {
       "id": "sq-llenado",
       "name": "Llenar y clorar",
-      "start": "p1",
       "steps": [
         {
           "id": "p1",
@@ -295,19 +294,19 @@
             {
               "SensorAtLeast": {
                 "sensor_id": "lt-101",
-                "value": 30
+                "value": 30.0
               }
             }
           ],
-          "timeout_s": 600,
+          "timeout_s": 600.0,
           "on_fail": "Stop",
           "retries": 0,
           "next": {
             "To": "p2"
           },
           "at": {
-            "x": 0,
-            "y": 160
+            "x": 0.0,
+            "y": 160.0
           }
         },
         {
@@ -328,19 +327,19 @@
             {
               "SensorAtLeast": {
                 "sensor_id": "lt-102",
-                "value": 20
+                "value": 20.0
               }
             }
           ],
-          "timeout_s": 600,
+          "timeout_s": 600.0,
           "on_fail": "Stop",
           "retries": 0,
           "next": {
             "To": "p3"
           },
           "at": {
-            "x": 0,
-            "y": 320
+            "x": 0.0,
+            "y": 320.0
           }
         },
         {
@@ -356,20 +355,21 @@
           "advance": [
             {
               "ElapsedAtLeast": {
-                "seconds": 600
+                "seconds": 600.0
               }
             }
           ],
-          "timeout_s": 0,
+          "timeout_s": 0.0,
           "on_fail": "Stop",
           "retries": 0,
           "next": "End",
           "at": {
-            "x": 0,
-            "y": 480
+            "x": 0.0,
+            "y": 480.0
           }
         }
-      ]
+      ],
+      "start": "p1"
     }
   ],
   "roles": [
@@ -452,7 +452,7 @@
         "name": "Agua cruda",
         "kind": "Water",
         "unit": "Liter",
-        "reorder_point": 200,
+        "reorder_point": 200.0,
         "supplier_id": "prov-red"
       },
       {
@@ -461,7 +461,7 @@
         "name": "Hipoclorito de sodio",
         "kind": "Sanitizer",
         "unit": "Liter",
-        "reorder_point": 5,
+        "reorder_point": 5.0,
         "supplier_id": "prov-quimicos"
       }
     ],
@@ -478,8 +478,8 @@
       "model": "Valve",
       "prefix": "TR",
       "size": {
-        "width": 150,
-        "height": 150
+        "width": 150.0,
+        "height": 150.0
       },
       "power_w": null,
       "inputs": [],
@@ -494,8 +494,8 @@
       "model": "Tank",
       "prefix": "CI",
       "size": {
-        "width": 800,
-        "height": 700
+        "width": 800.0,
+        "height": 700.0
       },
       "power_w": null,
       "inputs": [
@@ -512,10 +512,10 @@
       "model": "Pump",
       "prefix": "BA",
       "size": {
-        "width": 220,
-        "height": 160
+        "width": 220.0,
+        "height": 160.0
       },
-      "power_w": 750,
+      "power_w": 750.0,
       "inputs": [
         "in"
       ],
@@ -530,8 +530,8 @@
       "model": "HeatExchanger",
       "prefix": "FA",
       "size": {
-        "width": 260,
-        "height": 420
+        "width": 260.0,
+        "height": 420.0
       },
       "power_w": null,
       "inputs": [
@@ -548,8 +548,8 @@
       "model": "Tank",
       "prefix": "TC",
       "size": {
-        "width": 600,
-        "height": 800
+        "width": 600.0,
+        "height": 800.0
       },
       "power_w": null,
       "inputs": [
@@ -566,8 +566,8 @@
       "model": "Valve",
       "prefix": "XV",
       "size": {
-        "width": 120,
-        "height": 120
+        "width": 120.0,
+        "height": 120.0
       },
       "power_w": null,
       "inputs": [
@@ -577,5 +577,42 @@
         "out"
       ]
     }
-  ]
+  ],
+  "settings": {
+    "general": {
+      "code": "",
+      "description": "",
+      "industry": "",
+      "owner": "",
+      "location": "",
+      "timezone": "America/Mexico_City",
+      "language": "es-ES",
+      "decimals": 1,
+      "date_format": "AAAA-MM-DD"
+    },
+    "simulation": {
+      "dt_s": 1.0,
+      "seed": 42,
+      "speed": 1,
+      "ambient_c": 18.0
+    },
+    "plan": {
+      "width_mm": 8000.0,
+      "height_mm": 4000.0,
+      "grid_mm": 50.0,
+      "snap": true
+    },
+    "store": {
+      "warehouse": "Almacén principal",
+      "lot_prefix": "L",
+      "lot_format": "{prefijo}-{n}",
+      "expiry_alert_days": 30,
+      "policy": "Fefo",
+      "inspection_required": true
+    },
+    "alerts": {
+      "delay_s": 5.0,
+      "hysteresis": 0.5
+    }
+  }
 }

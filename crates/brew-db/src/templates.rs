@@ -52,12 +52,14 @@ pub struct TemplateRow {
     pub kind: String,
     pub description: String,
     pub builtin: bool,
+    /// Lo que trae, para la vista previa.
+    pub summary: crate::summary::Summary,
 }
 
 impl Workspace {
     pub fn templates(&self) -> Result<Vec<TemplateRow>, DbError> {
         let mut q = self.conn.prepare(
-            "SELECT id, name, kind, description, builtin FROM templates ORDER BY builtin DESC, name",
+            "SELECT id, name, kind, description, builtin, document FROM templates ORDER BY builtin DESC, name",
         )?;
         let rows = q.query_map([], |r| {
             Ok(TemplateRow {
@@ -66,6 +68,7 @@ impl Workspace {
                 kind: r.get(2)?,
                 description: r.get(3)?,
                 builtin: r.get(4)?,
+                summary: crate::summary::summary(&r.get::<_, String>(5)?),
             })
         })?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -86,6 +89,7 @@ impl Workspace {
                         kind: r.get(2)?,
                         description: r.get(3)?,
                         builtin: r.get(4)?,
+                        summary: crate::summary::summary(&doc),
                     };
                     Ok((row, doc))
                 },

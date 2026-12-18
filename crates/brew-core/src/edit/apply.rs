@@ -103,6 +103,10 @@ impl Edit {
                     (None, None) => {}
                 }
             }
+            Self::Info { to, .. } => {
+                project.name = to.0.clone();
+                project.settings = to.1.clone();
+            }
             Self::Restack { to, .. } => {
                 let rank = |id: &crate::id::ElementId| {
                     to.iter().position(|x| x == id).unwrap_or(usize::MAX)

@@ -21,7 +21,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -66,6 +66,9 @@ pub struct Project {
     /// Tipos de componente del proyecto (esquema 7). Vacío en archivos viejos hasta migrar.
     #[serde(default)]
     pub catalog: Vec<ComponentType>,
+    /// Configuración del proyecto (esquema 8): general, simulación, plano, almacén y alertas.
+    #[serde(default)]
+    pub settings: crate::settings::Settings,
 }
 
 impl Project {
@@ -86,6 +89,7 @@ impl Project {
             recipes: Vec::new(),
             batches: Vec::new(),
             catalog: crate::catalog::base_catalog(),
+            settings: Default::default(),
         }
     }
 

@@ -34,6 +34,9 @@ impl Project {
                 });
             }
         }
+        if let Some(problem) = self.settings.problems().first() {
+            return Err(ProjectError::InvalidSettings(problem.text.clone()));
+        }
         if let Some(problem) = self.catalog.iter().find_map(|t| t.problem()) {
             return Err(ProjectError::InvalidCatalog(problem));
         }

@@ -4,11 +4,9 @@ use std::collections::{BTreeMap, VecDeque};
 
 use brew_core::{ElementId, Mode, Plant, Project};
 use brew_io::SimDriver;
-use brew_sim::{DEFAULT_DT_S, Speed};
+use brew_sim::Speed;
 use jiff::Timestamp;
 
-/// Semilla de la sesión; la misma semilla repite la misma corrida.
-pub const SEED: u64 = 42;
 /// Puntos que guarda cada tendencia.
 const TREND_LEN: usize = 240;
 
@@ -16,6 +14,9 @@ pub struct SimSession {
     pub driver: SimDriver,
     pub running: bool,
     pub speed: Speed,
+    /// Semilla y paso de la configuración del proyecto; la misma semilla repite la misma corrida.
+    pub seed: u64,
+    pub dt_s: f64,
     /// Pasos de simulación pendientes de correr, con fracción.
     credit: f64,
     pub trends: BTreeMap<ElementId, VecDeque<f64>>,
@@ -25,10 +26,14 @@ pub struct SimSession {
 
 impl SimSession {
     pub fn new(project: &Project) -> Self {
+        let sim = &project.settings.simulation;
+        let speed = Speed::ALL.into_iter().find(|s| s.factor() == sim.speed);
         Self {
-            driver: SimDriver::new(project, SEED, DEFAULT_DT_S),
+            driver: SimDriver::new(project, sim.seed, sim.dt_s),
             running: false,
-            speed: Speed::default(),
+            speed: speed.unwrap_or_default(),
+            seed: sim.seed,
+            dt_s: sim.dt_s,
             credit: 0.0,
             trends: BTreeMap::new(),
             pushed: 0,
@@ -44,7 +49,7 @@ impl SimSession {
         if !self.running || plant.project.mode == Mode::Real {
             return false;
         }
-        self.credit += real_s * f64::from(self.speed.factor()) / DEFAULT_DT_S;
+        self.credit += real_s * f64::from(self.speed.factor()) / self.dt_s;
         let steps = self.credit.floor();
         self.credit -= steps;
         for _ in 0..steps as u32 {
@@ -66,7 +71,7 @@ impl SimSession {
             trend.push_back(*v);
         }
         self.pushed += 1;
-        plant.tick(DEFAULT_DT_S, readings, Timestamp::now());
+        plant.tick(self.dt_s, readings, Timestamp::now());
     }
 }
 

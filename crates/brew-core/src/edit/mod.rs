@@ -100,6 +100,11 @@ pub enum Edit {
         from: Option<Box<crate::catalog::ComponentType>>,
         to: Option<Box<crate::catalog::ComponentType>>,
     },
+    /// Nombre y configuración del proyecto.
+    Info {
+        from: Box<(String, crate::settings::Settings)>,
+        to: Box<(String, crate::settings::Settings)>,
+    },
     /// Orden de los equipos, del fondo al frente.
     Restack {
         from: Vec<ElementId>,
@@ -170,6 +175,7 @@ impl Edit {
                 let (from, to) = swap(from, to);
                 Self::Restack { from, to }
             }
+            Self::Info { from, to } => Self::Info { from: to, to: from },
             Self::Component { index, from, to } => Self::Component {
                 index,
                 from: to,

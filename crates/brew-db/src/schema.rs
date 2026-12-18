@@ -45,6 +45,11 @@ const MIGRATIONS: &[&str] = &[
         BEGIN SELECT RAISE(ABORT, 'la bitácora solo admite agregar'); END;
     CREATE TRIGGER events_no_delete BEFORE DELETE ON events
         BEGIN SELECT RAISE(ABORT, 'la bitácora solo admite agregar'); END;",
+    // 1 → 2: la bitácora se borra solo junto con su proyecto (cuando el proyecto ya no está).
+    "DROP TRIGGER events_no_delete;
+    CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+        WHEN EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)
+        BEGIN SELECT RAISE(ABORT, 'la bitácora solo admite agregar'); END;",
 ];
 
 pub(crate) fn migrate(conn: &mut Connection) -> Result<(), DbError> {

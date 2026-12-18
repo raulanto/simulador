@@ -126,3 +126,22 @@ pub(super) fn remove_component(p: &Project, id: &ElementId) -> Result<Edit, Comm
         to: None,
     })
 }
+
+pub(super) fn set_info(
+    p: &Project,
+    name: &str,
+    settings: &crate::settings::Settings,
+) -> Result<Edit, CommandError> {
+    if name.trim().is_empty() {
+        return Err(CommandError::InvalidParameter(
+            "el proyecto necesita nombre".into(),
+        ));
+    }
+    if let Some(problem) = settings.problems().first() {
+        return Err(CommandError::InvalidParameter(problem.text.clone()));
+    }
+    Ok(Edit::Info {
+        from: Box::new((p.name.clone(), p.settings.clone())),
+        to: Box::new((name.trim().to_string(), settings.clone())),
+    })
+}

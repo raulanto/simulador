@@ -172,7 +172,7 @@ pub fn controls(
     let scale_text = format!(
         "Escala: 100 px = {} · cuadrícula {}",
         format_length(scale::mm_per_px(w.viewport.zoom) * 100.0),
-        format_length(plant.grid.step_mm)
+        format_length(plant.grid().step_mm)
     );
     let zoom = float(cx)
         .bottom(px(12.0))

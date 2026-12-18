@@ -112,6 +112,16 @@ pub fn toolbar(
             .tone(if real { Tone::Warning } else { Tone::Neutral }),
         )
         .child(separator(cx))
+        .children(w.db.is_some().then(|| {
+            IconButton::new("inicio", IconName::House)
+                .tooltip("Volver al inicio")
+                .on_click(act(&this, |w| w.go_home()))
+        }))
+        .child(
+            IconButton::new("configuracion", IconName::Settings)
+                .tooltip("Configuración del proyecto")
+                .on_click(act(&this, |w| w.open_settings())),
+        )
         .child(
             IconButton::new("guardar", IconName::Save)
                 .tooltip("Guardar")

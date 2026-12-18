@@ -51,7 +51,7 @@ pub fn general(
             e.power_w.map_or("—".into(), |p| format!("{p:.0} W")),
             cx,
         ))
-        .child(resize_buttons(e, plant.grid.step_mm, this))
+        .child(resize_buttons(e, plant.grid().step_mm, this))
 }
 
 fn resize_buttons(e: &Equipment, step: f64, this: &Entity<PlantWindow>) -> impl IntoElement {

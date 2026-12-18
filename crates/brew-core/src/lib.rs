@@ -24,6 +24,8 @@ pub mod project;
 pub mod readings;
 pub mod sensor;
 pub mod sequence;
+pub mod settings;
+pub mod setup;
 pub mod stage;
 pub mod style;
 pub mod units;
@@ -59,6 +61,7 @@ pub use sequence::{
     Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,
     RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepParams, Token,
 };
+pub use settings::{PickPolicy, Settings};
 pub use stage::{Stage, StageRule};
 pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};
 pub use units::{PositionMm, Range, SizeMm, Unit};

@@ -217,7 +217,8 @@ impl PlantWindow {
         }));
     }
 
-    pub fn import_project(&mut self, cx: &mut Context<Self>) {
+    /// `enter`: entra al editor con lo importado; si no, solo lo agrega a la lista.
+    pub fn import_project(&mut self, enter: bool, cx: &mut Context<Self>) {
         let pick = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
@@ -233,7 +234,11 @@ impl PlantWindow {
                 let Some(path) = paths.first() else { return };
                 let done = db.ws.borrow().import(path);
                 match done {
-                    Ok(id) => w.open_project(&id, cx),
+                    Ok(id) if enter => {
+                        w.open_project(&id, cx);
+                        w.screen = super::Screen::Editor;
+                    }
+                    Ok(id) => w.status = Some(format!("Importado como «{id}»")),
                     Err(e) => w.status = Some(format!("No se pudo importar: {e}")),
                 }
                 cx.notify();
@@ -262,5 +267,15 @@ impl PlantWindow {
             });
         })
         .detach();
+    }
+}
+
+impl PlantWindow {
+    /// Con base, la ventana empieza en la pantalla de inicio.
+    pub fn attach(&mut self, db: Option<Db>) {
+        if db.is_some() {
+            self.screen = super::Screen::Welcome;
+        }
+        self.db = db;
     }
 }

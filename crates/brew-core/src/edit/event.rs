@@ -88,6 +88,10 @@ impl Edit {
             Self::Constraints { id, .. } => (id.clone(), EventKind::ConstraintsChanged),
             Self::PipeStyle { id, .. } => (id.clone(), EventKind::PipeStyleChanged),
             Self::Restack { .. } => (ElementId::new("plano"), EventKind::Restacked),
+            Self::Info { to, .. } => (
+                ElementId::new("proyecto"),
+                EventKind::ProjectInfoChanged { name: to.0.clone() },
+            ),
             Self::Component { from, to, .. } => match (from, to) {
                 (_, Some(t)) => (
                     t.id.clone(),

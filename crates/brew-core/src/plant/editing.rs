@@ -20,7 +20,7 @@ impl Plant {
         command: &EditCommand,
     ) -> Result<(ElementId, EventKind), CommandError> {
         self.ensure_idle()?;
-        let edit = plan(command, &self.project, self.grid)?;
+        let edit = plan(command, &self.project, self.grid())?;
         edit.apply(&mut self.project);
         let event = edit.event();
         self.history.record(edit);

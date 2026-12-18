@@ -30,7 +30,11 @@ impl Settings {
             out.push(bad("general", "decimales", "de 0 a 6 decimales"));
         }
         if g.timezone.trim().is_empty() || !g.timezone.contains('/') && g.timezone != "UTC" {
-            out.push(bad("general", "zona", "zona horaria como «America/Mexico_City» o «UTC»"));
+            out.push(bad(
+                "general",
+                "zona",
+                "zona horaria como «America/Mexico_City» o «UTC»",
+            ));
         }
         let s = &self.simulation;
         if !(s.dt_s > 0.0 && s.dt_s <= 60.0) {
@@ -40,26 +44,46 @@ impl Settings {
             out.push(bad("simulacion", "velocidad", "×1, ×10, ×60 o ×600"));
         }
         if !(-40.0..=60.0).contains(&s.ambient_c) {
-            out.push(bad("simulacion", "ambiente", "la temperatura ambiente va de −40 a 60 °C"));
+            out.push(bad(
+                "simulacion",
+                "ambiente",
+                "la temperatura ambiente va de −40 a 60 °C",
+            ));
         }
         let p = &self.plan;
         if !(p.width_mm >= 500.0 && p.height_mm >= 500.0) {
             out.push(bad("plano", "area", "el área mide al menos 500 × 500 mm"));
         }
         if !(p.grid_mm > 0.0 && p.grid_mm <= 1000.0) {
-            out.push(bad("plano", "cuadricula", "la cuadrícula va de más de 0 a 1000 mm"));
+            out.push(bad(
+                "plano",
+                "cuadricula",
+                "la cuadrícula va de más de 0 a 1000 mm",
+            ));
         }
         let st = &self.store;
         if st.warehouse.trim().is_empty() {
-            out.push(bad("almacen", "almacen", "el almacén principal necesita nombre"));
+            out.push(bad(
+                "almacen",
+                "almacen",
+                "el almacén principal necesita nombre",
+            ));
         }
-        let prefix_ok = !st.lot_prefix.is_empty()
-            && st.lot_prefix.chars().all(|c| c.is_ascii_alphanumeric());
+        let prefix_ok =
+            !st.lot_prefix.is_empty() && st.lot_prefix.chars().all(|c| c.is_ascii_alphanumeric());
         if !prefix_ok {
-            out.push(bad("almacen", "prefijo", "el prefijo va con letras o números, sin espacios"));
+            out.push(bad(
+                "almacen",
+                "prefijo",
+                "el prefijo va con letras o números, sin espacios",
+            ));
         }
         if !st.lot_format.contains("{n}") {
-            out.push(bad("almacen", "formato", "el formato lleva el contador {n}"));
+            out.push(bad(
+                "almacen",
+                "formato",
+                "el formato lleva el contador {n}",
+            ));
         }
         if st.expiry_alert_days > 3650 {
             out.push(bad("almacen", "caducidad", "hasta 3650 días de aviso"));
@@ -69,7 +93,11 @@ impl Settings {
             out.push(bad("alertas", "retardo", "el retardo va de 0 a 3600 s"));
         }
         if !(a.hysteresis >= 0.0 && a.hysteresis.is_finite()) {
-            out.push(bad("alertas", "histeresis", "la histéresis va de 0 en adelante"));
+            out.push(bad(
+                "alertas",
+                "histeresis",
+                "la histéresis va de 0 en adelante",
+            ));
         }
         out
     }
@@ -99,7 +127,11 @@ mod tests {
         let fields: Vec<_> = s.problems().iter().map(|p| (p.section, p.field)).collect();
         assert_eq!(
             fields,
-            vec![("simulacion", "velocidad"), ("plano", "cuadricula"), ("almacen", "formato")]
+            vec![
+                ("simulacion", "velocidad"),
+                ("plano", "cuadricula"),
+                ("almacen", "formato")
+            ]
         );
     }
 }

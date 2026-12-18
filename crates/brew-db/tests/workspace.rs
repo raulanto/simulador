@@ -131,3 +131,68 @@ fn water_plant_with_its_own_catalog_simulates() -> Result<(), DbError> {
     assert_eq!(plant.run().map(|r| r.status), Some(RunStatus::Finished));
     Ok(())
 }
+
+#[test]
+fn rename_and_protected_delete() -> Result<(), DbError> {
+    let mut ws = ws();
+    let brewery = ws.projects(false)?[0].clone();
+    assert_eq!(
+        brewery.summary.equipment,
+        ws.load(&brewery.id)?.equipment.len()
+    );
+    assert!(
+        ws.delete(&brewery.id, "cerveceria").is_err(),
+        "pide el nombre exacto"
+    );
+    assert_eq!(ws.projects(true)?.len(), 1);
+    let id = ws.create_from_template("vacio", "Prueba")?;
+    let mut plant = Plant::new(ws.load(&id)?, T0).unwrap_or_else(|e| panic!("{e}"));
+    plant
+        .execute(Command::ResetEmergency, UserId("admin".into()), T0)
+        .ok();
+    let events = plant.log().all().to_vec();
+    ws.append_events(&id, &events)?;
+    ws.rename(&id, "Prueba renombrada")?;
+    assert_eq!(ws.load(&id)?.name, "Prueba renombrada");
+    assert!(ws.rename(&id, " ").is_err());
+    ws.delete(&id, "Prueba renombrada")?;
+    assert!(ws.load(&id).is_err());
+    assert!(ws.messages_of(&id, &ElementId::new("planta"))?.is_empty());
+    assert_eq!(ws.load(&brewery.id)?.name, brewery.name);
+    Ok(())
+}
+
+#[test]
+fn the_wizard_builds_from_each_template_with_its_copy_options() -> Result<(), DbError> {
+    use brew_core::setup::{NewProject, Parts};
+    let ws = ws();
+    for t in ws.templates()? {
+        let (_, template) = ws.template(&t.id)?;
+        let mut np = NewProject {
+            name: format!("Desde {}", t.name),
+            template: t.id.clone(),
+            roles: template.roles.clone(),
+            users: template.users.clone(),
+            ..Default::default()
+        };
+        np.settings.general.industry = "Pruebas".into();
+        let full = ws.create_project(&np)?;
+        let p = ws.load(&full)?;
+        assert_eq!(
+            (p.equipment.len(), p.sequences.len()),
+            (template.equipment.len(), template.sequences.len())
+        );
+        np.name = format!("Solo catálogo de {}", t.name);
+        np.parts = Parts {
+            plan: false,
+            materials: false,
+            ..Default::default()
+        };
+        let bare = ws.load(&ws.create_project(&np)?)?;
+        assert!(bare.equipment.is_empty() && bare.inventory.materials.is_empty());
+        assert_eq!(bare.catalog.len(), template.catalog.len());
+    }
+    let kinds: Vec<String> = ws.projects(false)?.into_iter().map(|r| r.kind).collect();
+    assert_eq!(kinds.iter().filter(|k| *k == "Pruebas").count(), 6);
+    Ok(())
+}

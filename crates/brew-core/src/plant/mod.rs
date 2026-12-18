@@ -69,8 +69,6 @@ pub struct Plant {
     pub stage: Stage,
     /// Tiempo de simulación en s; lo avanza `tick`.
     pub sim_time_s: f64,
-    /// Ajuste de posiciones y tamaños del plano.
-    pub grid: Grid,
     log: Log,
     history: History,
     readings: Readings,
@@ -94,7 +92,6 @@ impl Plant {
         let mut plant = Self {
             stage: Stage::E0Preparation,
             sim_time_s: 0.0,
-            grid: Grid::default(),
             log: Log::default(),
             history: History::default(),
             readings: Readings::new(),
@@ -254,5 +251,12 @@ fn severity_of(kind: &EventKind) -> Severity {
         | EventKind::StepBranched { .. }
         | EventKind::StepRetried { .. } => Severity::Warning,
         _ => Severity::Info,
+    }
+}
+
+impl Plant {
+    /// Ajuste de posiciones y tamaños del plano, según la configuración del proyecto.
+    pub fn grid(&self) -> Grid {
+        self.project.settings.grid()
     }
 }

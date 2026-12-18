@@ -52,6 +52,9 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
                 connections: vec![],
             }))
         }
+        EditCommand::SetProjectInfo { name, settings } => {
+            super::params::set_info(p, name, settings)
+        }
         EditCommand::SetComponentType { component } => super::params::set_component(p, component),
         EditCommand::RemoveComponentType { component_id } => {
             super::params::remove_component(p, component_id)
