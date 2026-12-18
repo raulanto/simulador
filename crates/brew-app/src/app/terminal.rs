@@ -41,6 +41,10 @@ impl PlantWindow {
             Ok(r) => r,
             Err(e) => return Some(vec![Said::Error(e.to_string())]),
         };
+        if let Some(said) = self.answer_store(&request) {
+            return Some(said);
+        }
+        let Ok(plant) = &self.plant else { return None };
         let ok = |s: String| Some(vec![Said::Answer(s)]);
         let gone = || Some(vec![Said::Error("Ya no existe en el plano.".into())]);
         match request {
@@ -146,6 +150,12 @@ impl PlantWindow {
                     .collect(),
             ),
             Request::Clear => None,
+            // Las responde `answer_store`.
+            Request::Stock(_)
+            | Request::Batch
+            | Request::Trace(_)
+            | Request::User(_)
+            | Request::Requests => None,
         }
     }
 
@@ -168,7 +178,7 @@ impl PlantWindow {
         for t in tabs.filter(|t| t.fields.is_none()) {
             let terminal = match t.kind {
                 ViewKind::Terminal => true,
-                ViewKind::Log => false,
+                ViewKind::Log | ViewKind::Movements => false,
                 _ => continue,
             };
             let hint = if terminal {

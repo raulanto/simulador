@@ -1,5 +1,5 @@
 {
-  "schema": 3,
+  "schema": 4,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -72,7 +72,8 @@
       "state": "Off",
       "power_w": 5500,
       "ports": [],
-      "mounted_on": "tk-101"
+      "mounted_on": "tk-101",
+      "requires_authorization": true
     },
     {
       "id": "p-101",
@@ -197,7 +198,8 @@
       "state": "Off",
       "power_w": 5500,
       "ports": [],
-      "mounted_on": "tk-103"
+      "mounted_on": "tk-103",
+      "requires_authorization": true
     },
     {
       "id": "ef-103",
@@ -656,6 +658,23 @@
           "value": 5
         }
       ]
+    },
+    {
+      "id": "lt-301",
+      "tag": "LT-301",
+      "kind": "Level",
+      "unit": "Liter",
+      "equipment_id": "bt-301",
+      "range": {
+        "min": 0,
+        "max": 60
+      },
+      "resolution": 0.5,
+      "offset": 0,
+      "gain": 1,
+      "period_s": 1,
+      "noise": 0.2,
+      "thresholds": []
     },
     {
       "id": "ft-104",
@@ -1366,5 +1385,68 @@
         }
       ]
     }
-  ]
+  ],
+  "roles": [
+    { "id": "operador", "name": "Operador", "permissions": ["OperateEquipment", "ReceiveMaterial", "AcknowledgeAlerts"] },
+    { "id": "supervisor", "name": "Supervisor", "permissions": ["OperateEquipment", "AuthorizeCritical", "ForceStage", "EditRules", "ReceiveMaterial", "InspectMaterial", "AdjustInventory", "ManageBatches", "AcknowledgeAlerts", "ResetEmergency"] },
+    { "id": "administrador", "name": "Administrador", "permissions": ["OperateEquipment", "AuthorizeCritical", "ForceStage", "EditPlan", "EditRules", "ReceiveMaterial", "InspectMaterial", "AdjustInventory", "ManageBatches", "AcknowledgeAlerts", "ManageUsers", "ResetEmergency"] }
+  ],
+  "users": [
+    { "id": "operador", "name": "Operador", "role": "operador" },
+    { "id": "supervisor", "name": "Supervisor", "role": "supervisor" },
+    { "id": "admin", "name": "Administrador", "role": "administrador" }
+  ],
+  "inventory": {
+    "suppliers": [
+      { "id": "prov-malteria", "name": "Maltería del Bajío" },
+      { "id": "prov-lupulos", "name": "Lúpulos y Levaduras SA" },
+      { "id": "prov-gases", "name": "Gases Industriales" },
+      { "id": "prov-agua", "name": "Red municipal" },
+      { "id": "prov-envases", "name": "Envases del Centro" }
+    ],
+    "materials": [
+      { "id": "agua", "code": "AGU-001", "name": "Agua de red", "kind": "Water", "unit": "Liter", "reorder_point": 100, "supplier_id": "prov-agua" },
+      { "id": "malta-pale", "code": "MAL-001", "name": "Malta pale", "kind": "Malt", "unit": "Kilogram", "reorder_point": 10, "supplier_id": "prov-malteria" },
+      { "id": "lupulo-cascade", "code": "LUP-001", "name": "Lúpulo Cascade", "kind": "Hops", "unit": "Kilogram", "reorder_point": 0.1, "supplier_id": "prov-lupulos" },
+      { "id": "levadura-us05", "code": "LEV-001", "name": "Levadura US-05", "kind": "Yeast", "unit": "Piece", "reorder_point": 2, "supplier_id": "prov-lupulos" },
+      { "id": "co2", "code": "GAS-001", "name": "CO₂ alimentario", "kind": "Co2", "unit": "Kilogram", "reorder_point": 1, "supplier_id": "prov-gases" },
+      { "id": "sanitizante", "code": "SAN-001", "name": "Sanitizante ácido", "kind": "Sanitizer", "unit": "Liter", "reorder_point": 0.5, "supplier_id": "prov-lupulos" },
+      { "id": "botella-355", "code": "ENV-001", "name": "Botella ámbar 355 mL", "kind": "Bottle", "unit": "Piece", "reorder_point": 0, "supplier_id": "prov-envases" },
+      { "id": "tapa-26", "code": "ENV-002", "name": "Tapa corona 26 mm", "kind": "Cap", "unit": "Piece", "reorder_point": 0, "supplier_id": "prov-envases" },
+      { "id": "etiqueta-pale", "code": "ENV-003", "name": "Etiqueta pale ale", "kind": "Label", "unit": "Piece", "reorder_point": 0, "supplier_id": "prov-envases" }
+    ],
+    "lots": [
+      { "id": "L-0001", "material_id": "agua", "supplier_id": "prov-agua", "supplier_lot": "RED-2026-12", "document": "Medidor 0042", "expires": null, "location": "Toma de red", "status": "Approved", "notes": "", "received_by": "supervisor", "received_at": "2026-12-01T09:00:00Z" },
+      { "id": "L-0002", "material_id": "malta-pale", "supplier_id": "prov-malteria", "supplier_lot": "MB-4471", "document": "F-1203", "order": "OC-0007", "expires": "2027-03-31", "location": "Bodega A · R1", "status": "Approved", "notes": "Humedad 4 %", "received_by": "operador", "received_at": "2026-12-01T09:30:00Z" },
+      { "id": "L-0003", "material_id": "malta-pale", "supplier_id": "prov-malteria", "supplier_lot": "MB-4502", "document": "F-1219", "order": "OC-0009", "expires": "2027-09-30", "location": "Bodega A · R2", "status": "Approved", "notes": "", "received_by": "operador", "received_at": "2026-12-10T10:00:00Z" },
+      { "id": "L-0004", "material_id": "lupulo-cascade", "supplier_id": "prov-lupulos", "supplier_lot": "CAS-23-118", "document": "F-882", "expires": "2027-12-31", "location": "Refrigerador 1", "status": "Approved", "notes": "", "received_by": "operador", "received_at": "2026-12-01T11:00:00Z" },
+      { "id": "L-0005", "material_id": "levadura-us05", "supplier_id": "prov-lupulos", "supplier_lot": "US05-7731", "document": "F-882", "expires": "2027-02-28", "location": "Refrigerador 1", "status": "Approved", "notes": "", "received_by": "operador", "received_at": "2026-12-01T11:00:00Z" },
+      { "id": "L-0006", "material_id": "co2", "supplier_id": "prov-gases", "supplier_lot": "CIL-3390", "document": "R-551", "expires": null, "location": "Patio de gases", "status": "Approved", "notes": "", "received_by": "operador", "received_at": "2026-12-02T08:00:00Z" },
+      { "id": "L-0007", "material_id": "sanitizante", "supplier_id": "prov-lupulos", "supplier_lot": "SAN-90", "document": "F-890", "expires": "2027-06-30", "location": "Bodega B", "status": "Quarantine", "notes": "", "received_by": "operador", "received_at": "2026-12-15T12:00:00Z" }
+    ],
+    "movements": [
+      { "seq": 0, "kind": "Receipt", "lot_id": "L-0001", "quantity": 500, "user": "supervisor", "wall_time": "2026-12-01T09:00:00Z", "sim_time_s": 0 },
+      { "seq": 1, "kind": "Receipt", "lot_id": "L-0002", "quantity": 12.5, "user": "operador", "wall_time": "2026-12-01T09:30:00Z", "sim_time_s": 0 },
+      { "seq": 2, "kind": "Receipt", "lot_id": "L-0003", "quantity": 25, "user": "operador", "wall_time": "2026-12-10T10:00:00Z", "sim_time_s": 0 },
+      { "seq": 3, "kind": "Receipt", "lot_id": "L-0004", "quantity": 0.5, "user": "operador", "wall_time": "2026-12-01T11:00:00Z", "sim_time_s": 0 },
+      { "seq": 4, "kind": "Receipt", "lot_id": "L-0005", "quantity": 4, "user": "operador", "wall_time": "2026-12-01T11:00:00Z", "sim_time_s": 0 },
+      { "seq": 5, "kind": "Receipt", "lot_id": "L-0006", "quantity": 5, "user": "operador", "wall_time": "2026-12-02T08:00:00Z", "sim_time_s": 0 },
+      { "seq": 6, "kind": "Receipt", "lot_id": "L-0007", "quantity": 2, "user": "operador", "wall_time": "2026-12-15T12:00:00Z", "sim_time_s": 0 }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "pale-ale-20",
+      "name": "Pale ale 20 L",
+      "volume_l": 20,
+      "lines": [
+        { "material_id": "agua", "quantity": 30, "stage": "E1WaterHeating", "into": "tk-101" },
+        { "material_id": "malta-pale", "quantity": 5, "stage": "E2Mashing", "into": "tk-102" },
+        { "material_id": "lupulo-cascade", "quantity": 0.06, "stage": "E4Boil", "into": "tk-103" },
+        { "material_id": "levadura-us05", "quantity": 1, "stage": "E5CoolingPitching", "into": "fv-201" },
+        { "material_id": "co2", "quantity": 0.2, "stage": "E7Conditioning", "into": "bt-301" }
+      ]
+    }
+  ],
+  "batches": []
 }

@@ -38,4 +38,7 @@ pub struct Equipment {
     /// restricciones se queda donde está.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub constraints: Option<Constraints>,
+    /// Solo arranca con la autorización de alguien que tenga ese permiso.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub requires_authorization: bool,
 }

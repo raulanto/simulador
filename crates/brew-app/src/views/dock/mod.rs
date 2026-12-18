@@ -2,6 +2,7 @@
 //! «+» para abrir vistas, dividir, cerrar, maximizar y ocultar.
 
 mod sensors;
+mod store;
 mod terminal;
 
 use brew_core::Plant;
@@ -219,6 +220,9 @@ fn body(
             .into_any_element(),
         ViewKind::Sensors => sensors::sensors(w, plant, t.id, this, cx).into_any_element(),
         ViewKind::Terminal => terminal::terminal(t, this, cx).into_any_element(),
+        ViewKind::Movements => store::movements(plant, t, cx).into_any_element(),
+        ViewKind::Kpis => store::kpis(plant, t, cx).into_any_element(),
+        ViewKind::Requests => store::requests(w, plant, t, this, cx).into_any_element(),
     }
 }
 

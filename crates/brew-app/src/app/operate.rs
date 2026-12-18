@@ -36,7 +36,7 @@ impl PlantWindow {
     pub fn toggle_equipment(&mut self, id: ElementId, state: EquipmentState) {
         let equipment_id = id;
         self.run(match state {
-            EquipmentState::On => Command::TurnOff { equipment_id },
+            EquipmentState::On | EquipmentState::Pending => Command::TurnOff { equipment_id },
             EquipmentState::Fault => Command::ResetFault { equipment_id },
             _ => Command::TurnOn { equipment_id },
         });

@@ -1,16 +1,25 @@
 //! Planta en ejecución: aplica comandos, evalúa alertas, interbloqueos, secuencias y etapas
 //! en cada paso, y deja un evento por cada cambio.
 
+mod access;
 mod alerts;
+mod batch;
 mod editing;
+mod inventory;
 mod operate;
 mod safety;
 mod sequence;
 mod stage;
 mod tick;
 
+pub use access::AuthorizationRequest;
+
+#[cfg(test)]
+mod access_tests;
 #[cfg(test)]
 mod arrange_tests;
+#[cfg(test)]
+mod batch_tests;
 #[cfg(test)]
 mod design_tests;
 #[cfg(test)]
@@ -63,6 +72,9 @@ pub struct Plant {
     /// Quién y cuándo, para los eventos que se emiten ahora.
     actor: Option<UserId>,
     wall_time: Timestamp,
+    /// Arranques que esperan autorización.
+    requests: Vec<AuthorizationRequest>,
+    next_request: u32,
 }
 
 impl Plant {
@@ -83,6 +95,8 @@ impl Plant {
             emergency: false,
             actor: None,
             wall_time,
+            requests: Vec::new(),
+            next_request: 0,
             project,
         };
         plant.emit(
@@ -129,11 +143,19 @@ impl Plant {
         user: UserId,
         wall_time: Timestamp,
     ) -> Result<&Event, CommandError> {
-        self.actor = Some(user);
+        self.actor = Some(user.clone());
         self.wall_time = wall_time;
+        if let Err(err) = self.check_permission(&command, &user) {
+            self.reject(&command, &err);
+            return Err(err);
+        }
         let result = match &command {
-            Command::TurnOn { equipment_id } => self.operate(equipment_id, EquipmentState::On),
-            Command::TurnOff { equipment_id } => self.operate(equipment_id, EquipmentState::Off),
+            Command::TurnOn { equipment_id } => self.turn_on(equipment_id),
+            Command::TurnOff { equipment_id } => {
+                // Apagar lo que esperaba autorización retira la solicitud.
+                self.requests.retain(|r| &r.equipment_id != equipment_id);
+                self.operate(equipment_id, EquipmentState::Off)
+            }
             Command::Edit(edit) => self.edit(edit),
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),
@@ -150,11 +172,18 @@ impl Plant {
             Command::ResetFault { equipment_id } => self.reset_fault(equipment_id),
             Command::SetMode { mode } => self.set_mode(*mode),
             Command::ResetSimulation => Ok(self.reset_simulation()),
+            Command::Inventory(c) => self.inventory(c),
+            Command::Batch(c) => self.batch(c),
+            Command::Auth(c) => self.access(c),
         };
         match result {
             Ok((source, kind)) => {
                 let severity = severity_of(&kind);
-                Ok(self.emit(source, severity, kind))
+                let seq = self.emit(source, severity, kind).seq as usize;
+                if let Command::ForceStage { stage } = command {
+                    self.consume_for(stage);
+                }
+                Ok(&self.log.all()[seq])
             }
             Err(err) => {
                 self.reject(&command, &err);

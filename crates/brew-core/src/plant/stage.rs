@@ -22,7 +22,9 @@ impl Plant {
     pub fn stage_blocker(&self) -> Option<String> {
         let ctx = self.context(self.stage_elapsed_s());
         let rule = self.rule(self.stage)?;
-        check_all(&rule.exit, &ctx).err()
+        check_all(&rule.exit, &ctx)
+            .err()
+            .or_else(|| self.stage.next().and_then(|n| self.materials_blocker(n)))
     }
 
     pub(super) fn change_stage(&mut self, to: Stage, forced: bool) -> Change {
@@ -48,9 +50,10 @@ impl Plant {
         let entry_ok = self
             .rule(next)
             .is_none_or(|r| check_all(&r.entry, &ctx).is_ok());
-        if exit_ok && entry_ok {
+        if exit_ok && entry_ok && self.materials_blocker(next).is_none() {
             let (source, kind) = self.change_stage(next, false);
             self.emit(source, crate::event::Severity::Info, kind);
+            self.consume_for(next);
         }
     }
 }

@@ -14,10 +14,21 @@ pub enum ViewKind {
     Alerts,
     Sensors,
     Terminal,
+    Movements,
+    Kpis,
+    Requests,
 }
 
 impl ViewKind {
-    pub const ALL: [ViewKind; 4] = [Self::Log, Self::Alerts, Self::Sensors, Self::Terminal];
+    pub const ALL: [ViewKind; 7] = [
+        Self::Log,
+        Self::Alerts,
+        Self::Sensors,
+        Self::Terminal,
+        Self::Movements,
+        Self::Kpis,
+        Self::Requests,
+    ];
 
     pub fn title(self) -> &'static str {
         match self {
@@ -25,6 +36,9 @@ impl ViewKind {
             Self::Alerts => "Alertas",
             Self::Sensors => "Sensores",
             Self::Terminal => "Consola",
+            Self::Movements => "Movimientos",
+            Self::Kpis => "KPIs",
+            Self::Requests => "Solicitudes",
         }
     }
 
@@ -34,6 +48,9 @@ impl ViewKind {
             Self::Alerts => IconName::Bell,
             Self::Sensors => IconName::Gauge,
             Self::Terminal => IconName::Terminal,
+            Self::Movements => IconName::History,
+            Self::Kpis => IconName::ChartColumn,
+            Self::Requests => IconName::Inbox,
         }
     }
 }

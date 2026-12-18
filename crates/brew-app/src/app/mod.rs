@@ -10,13 +10,15 @@ mod operate;
 mod resize;
 pub mod session;
 mod snap;
+pub mod store_form;
 mod terminal;
+mod terminal_store;
 
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use brew_core::{ElementId, Measurement, Plant, PortRef};
+use brew_core::{ElementId, Measurement, Plant, PortRef, UserId};
 use ely_gpui_component::canvas::Viewport;
 use gpui::{Context, FocusHandle, Task, Window};
 
@@ -76,6 +78,10 @@ pub enum Side {
     Sequences,
     Catalog,
     Layers,
+    Materials,
+    Batches,
+    Users,
+    Requests,
 }
 
 pub struct PlantWindow {
@@ -114,6 +120,10 @@ pub struct PlantWindow {
     /// Última medición: etiquetas de los dos equipos y el resultado.
     pub measurement: Option<(String, String, Measurement)>,
     pub status: Option<String>,
+    /// Quien ejecuta las órdenes; se elige en la barra (sin contraseña).
+    pub user: UserId,
+    /// Recepción, ajustes y alta de usuarios.
+    pub form: store_form::StoreForm,
     _ticker: Task<()>,
 }
 
@@ -125,6 +135,16 @@ impl PlantWindow {
         cx: &mut Context<Self>,
     ) -> Self {
         let focus = cx.focus_handle();
+        // El operador si existe; si no, el primer usuario del proyecto.
+        let user = plant.as_ref().ok().and_then(|p| {
+            let users = &p.project.users;
+            users
+                .iter()
+                .find(|u| u.id.0 == "operador")
+                .or(users.first())
+                .map(|u| u.id.clone())
+        });
+        let user = user.unwrap_or_else(|| UserId("operador".into()));
         window.focus(&focus, cx);
         let sim = SimSession::new(
             plant
@@ -171,6 +191,8 @@ impl PlantWindow {
             measure_from: None,
             measurement: None,
             status: None,
+            user,
+            form: Default::default(),
             _ticker: ticker,
         }
     }

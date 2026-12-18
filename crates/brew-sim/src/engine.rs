@@ -25,7 +25,9 @@ const FINAL_DENSITY: f64 = 1010.0;
 const FERMENT_RATE: f64 = 2e-5;
 /// Conversión del macerado: rango de temperatura, densidad del mosto y velocidad, por s.
 const MASH_RANGE_C: (f64, f64) = (62.0, 72.0);
-const WORT_DENSITY: f64 = 1050.0;
+/// Puntos de densidad por kg de malta en 1 L (309 L·kg⁻¹ ≈ 37 PPG) y eficiencia supuesta.
+const MALT_POTENTIAL: f64 = 309.0;
+const MASH_EFFICIENCY: f64 = 0.75;
 const MASH_RATE: f64 = 1.5e-3;
 /// Capacidad cuando el recipiente no tiene sensor de nivel, en L.
 const DEFAULT_CAPACITY_L: f64 = 1000.0;
@@ -214,12 +216,18 @@ impl Simulation {
     }
 }
 
-/// shortcut: el macerado convierte en cualquier olla que esté entre 62 y 72 °C; no hay malta
-/// ni receta hasta la fase 1d.
+/// Entre 62 y 72 °C la malta de la olla se convierte en azúcar: la densidad sube hacia la que
+/// dan sus kg en el volumen de agua. Sin malta no pasa nada.
 fn mash(v: &mut Vessel, dt: f64) {
-    if (MASH_RANGE_C.0..=MASH_RANGE_C.1).contains(&v.temp_c) && v.density < WORT_DENSITY {
-        v.density += (WORT_DENSITY - v.density) * (MASH_RATE * dt).min(1.0);
+    if v.grist_kg <= 0.0
+        || v.volume_l <= 0.0
+        || !(MASH_RANGE_C.0..=MASH_RANGE_C.1).contains(&v.temp_c)
+    {
+        return;
     }
+    let converted = v.grist_kg * (MASH_RATE * dt).min(1.0);
+    v.grist_kg -= converted;
+    v.density += converted * MALT_POTENTIAL * MASH_EFFICIENCY / v.volume_l;
 }
 
 /// La levadura baja la densidad hacia la final; más rápido con calor, nada bajo 8 °C.
@@ -227,5 +235,28 @@ fn ferment(v: &mut Vessel, dt: f64) {
     let activity = ((v.temp_c - 8.0) / 12.0).clamp(0.0, 1.5);
     if v.density > FINAL_DENSITY {
         v.density -= (v.density - FINAL_DENSITY) * (FERMENT_RATE * activity * dt).min(1.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mash_needs_malt_and_converts_it_into_density() {
+        let mut v = Vessel::empty(60.0);
+        v.fill(20.0, 67.0, WATER_DENSITY);
+        for _ in 0..600 {
+            mash(&mut v, 1.0);
+        }
+        assert_eq!(v.density, WATER_DENSITY, "sin malta no hay mosto");
+        v.grist_kg = 5.0;
+        for _ in 0..20_000 {
+            mash(&mut v, 1.0);
+        }
+        // 5 kg × 309 × 0,75 / 20 L ≈ 58 puntos sobre el agua.
+        let target = WATER_DENSITY + 5.0 * MALT_POTENTIAL * MASH_EFFICIENCY / 20.0;
+        assert!((v.density - target).abs() < 0.5, "{}", v.density);
+        assert!(v.grist_kg < 1e-6);
     }
 }

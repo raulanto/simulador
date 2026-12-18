@@ -1,6 +1,7 @@
 //! Una vista por componente de la interfaz.
 
 mod alerts;
+mod batches;
 mod board;
 mod canvas;
 mod catalog;
@@ -9,14 +10,18 @@ mod design;
 mod dock;
 mod inspector;
 mod layers;
+mod materials;
 mod pins;
 pub(crate) mod readout;
+mod requests;
 mod sequences;
 mod side_panel;
 mod sim_bar;
 mod stage_bar;
+pub mod store_text;
 mod toolbar;
 mod trend;
+mod users;
 
 pub use alerts::alerts;
 pub use canvas::{controls as canvas_controls, plant_canvas};
@@ -28,12 +33,18 @@ use sim_bar::sim_controls;
 pub use stage_bar::stage_bar;
 pub use toolbar::toolbar;
 
+use batches::batches;
+pub(crate) use batches::kpi_cards;
 use board::board;
 use catalog::catalog;
 use design::design;
 use layers::layers;
+use materials::materials;
 use pins::{constraints, pipe_style};
+use requests::requests;
+pub(crate) use requests::requests as request_list;
 use sequences::sequences;
+use users::users;
 
 use gpui::{App, ClickEvent, Entity, Window};
 
@@ -48,6 +59,20 @@ pub fn act(
     move |_, _, cx| {
         this.update(cx, |w, cx| {
             f(w);
+            cx.notify();
+        })
+    }
+}
+
+/// Como `act`, para acciones que leen campos de texto o los vacían (necesitan el contexto).
+pub fn act_cx(
+    this: &Entity<PlantWindow>,
+    f: impl Fn(&mut PlantWindow, &mut gpui::Context<PlantWindow>) + 'static,
+) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+    let this = this.clone();
+    move |_, _, cx| {
+        this.update(cx, |w, cx| {
+            f(w, cx);
             cx.notify();
         })
     }

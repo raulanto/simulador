@@ -4,7 +4,9 @@
 
 use thiserror::Error;
 
-use crate::{Command, ElementId, Project, Stage};
+mod store;
+
+use crate::{Command, ElementId, Project, Stage, UserId};
 
 /// Lo que pide una línea de la consola.
 #[derive(Debug, Clone, PartialEq)]
@@ -24,6 +26,16 @@ pub enum Request {
     Help,
     /// Vacía la vista de la consola; la bitácora no se toca.
     Clear,
+    /// Existencias de un material o de todos, con sus avisos.
+    Stock(Option<ElementId>),
+    /// Lote de producción abierto y sus reservas.
+    Batch,
+    /// Trazabilidad de un lote interno, del proveedor o de producción.
+    Trace(String),
+    /// Usuario activo; con id, cambia a ese usuario (lo hace la interfaz).
+    User(Option<UserId>),
+    /// Solicitudes de autorización pendientes.
+    Requests,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,10 +58,12 @@ pub enum ConsoleError {
     UnknownSequence(String),
     #[error("valor no válido «{0}»")]
     Invalid(String),
+    #[error("no hay ninguna receta «{0}»")]
+    UnknownRecipe(String),
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 14] = [
+pub const HELP: [(&str, &str); 23] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -65,11 +79,32 @@ pub const HELP: [(&str, &str); 14] = [
     ("sim iniciar", "también pausar y «sim velocidad 10»"),
     ("paro", "paro de emergencia; «paro restablecer» lo quita"),
     ("deshacer", "también rehacer"),
+    ("stock", "existencias; «stock MAL-001» de un material"),
+    (
+        "recibir MAT CANT LOTE DOC",
+        "recepción; opcional «caduca AAAA-MM-DD» y «en UBICACIÓN»",
+    ),
+    (
+        "inspeccionar L-0001 aprobar",
+        "también cuarentena o rechazar, y notas",
+    ),
+    (
+        "ajustar L-0001 -0,5 MOTIVO",
+        "ajuste con motivo obligatorio",
+    ),
+    ("devolver L-0001 2 MOTIVO", "devolución al proveedor"),
+    (
+        "lote",
+        "lote abierto; «lote crear», «lote cerrar», «lote cancelar»",
+    ),
+    ("traza LOTE", "de dónde vino o a dónde fue un lote"),
+    ("usuario", "usuario activo; «usuario supervisor» cambia"),
+    ("autorizar", "solicitudes; «autorizar S-001» o «… rechazar»"),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 16] = [
+const WORDS: [&str; 25] = [
     "encender",
     "apagar",
     "estado",
@@ -86,6 +121,15 @@ const WORDS: [&str; 16] = [
     "limpiar",
     "ayuda",
     "forzar",
+    "stock",
+    "recibir",
+    "inspeccionar",
+    "ajustar",
+    "devolver",
+    "lote",
+    "traza",
+    "usuario",
+    "autorizar",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -105,7 +149,11 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
             .ok_or_else(|| ConsoleError::UnknownTag(tag.into()))
     };
     let run = |c| Ok(Request::Run(c));
-    match verb.to_lowercase().as_str() {
+    let verb = verb.to_lowercase();
+    if let Some(r) = store::parse(&verb, &rest, project) {
+        return r;
+    }
+    match verb.as_str() {
         "encender" => run(Command::TurnOn {
             equipment_id: equipment("el equipo")?,
         }),
@@ -219,85 +267,4 @@ pub fn complete(line: &str, project: &Project) -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::Sequence;
-    use crate::test_support::project;
-
-    #[test]
-    fn turns_equipment_on_by_tag_in_any_case() {
-        let p = project();
-        let Ok(Request::Run(Command::TurnOn { equipment_id })) = parse("Encender tk-101", &p)
-        else {
-            panic!("debió encender");
-        };
-        assert_eq!(
-            p.equipment(&equipment_id).map(|e| e.tag.as_str()),
-            Some("TK-101")
-        );
-    }
-
-    #[test]
-    fn reports_unknown_tags_and_orders() {
-        let p = project();
-        assert_eq!(
-            parse("apagar XX-9", &p),
-            Err(ConsoleError::UnknownTag("XX-9".into()))
-        );
-        assert_eq!(
-            parse("volar", &p),
-            Err(ConsoleError::Unknown("volar".into()))
-        );
-        assert_eq!(
-            parse("encender", &p),
-            Err(ConsoleError::Missing("el equipo"))
-        );
-    }
-
-    #[test]
-    fn parses_stage_sim_and_stop() {
-        let p = project();
-        assert_eq!(
-            parse("etapa forzar e3", &p),
-            Ok(Request::Run(Command::ForceStage {
-                stage: Stage::E3Lautering
-            }))
-        );
-        assert_eq!(
-            parse("sim velocidad x10", &p),
-            Ok(Request::Sim(SimRequest::Speed(10)))
-        );
-        assert!(parse("sim velocidad 7", &p).is_err());
-        assert_eq!(parse("paro", &p), Ok(Request::Run(Command::EmergencyStop)));
-    }
-
-    #[test]
-    fn starts_a_sequence_by_its_full_name() {
-        let mut p = project();
-        p.sequences.push(Sequence {
-            id: ElementId::new("coccion"),
-            name: "Cocción completa".into(),
-            steps: vec![],
-        });
-        let seq = &p.sequences[0];
-        let line = format!("secuencia iniciar {}", seq.name.to_uppercase());
-        assert_eq!(
-            parse(&line, &p),
-            Ok(Request::Run(Command::StartSequence {
-                sequence_id: seq.id.clone()
-            }))
-        );
-    }
-
-    #[test]
-    fn completes_orders_and_tags() {
-        let p = project();
-        assert_eq!(complete("enc", &p).as_deref(), Some("encender "));
-        assert_eq!(
-            complete("encender tk-10", &p),
-            None,
-            "dos ollas empiezan así"
-        );
-        assert_eq!(complete("leer tt", &p).as_deref(), Some("leer TT-101 "));
-    }
-}
+mod tests;

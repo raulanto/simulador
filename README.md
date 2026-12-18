@@ -108,6 +108,14 @@ Cada movimiento es un registro **inmutable** (entrada, salida, reserva, ajuste) 
 - *Hacia atrás*: ¿qué lotes de malta, lúpulo y levadura lleva este lote de cerveza?
 - *Hacia adelante*: ¿en qué lotes de cerveza se usó este lote de lúpulo del proveedor?
 
+### Cómo quedó en la fase 1d
+
+- **Dónde vive**: almacén, recetas, lotes de producción, roles y usuarios van dentro del mismo `.brew.json` (esquema 4), no en un `.brewdata.json` aparte. Un solo archivo se guarda de una vez y no puede quedar con un plano de una versión y un almacén de otra; la trazabilidad apunta a ids del plano (la olla donde entra la malta) y viaja con él. Si el historial crece mucho, separarlo es una migración más.
+- **Movimientos**: `Receipt`, `Reservation`, `Release`, `Consumption`, `Adjustment` (con signo) y `Return`. Las existencias, lo reservado y lo disponible se calculan de ellos; no hay un saldo guardado que pueda desviarse. Un ajuste no puede dejar el lote bajo cero ni bajo lo reservado.
+- **Lote de producción**: se crea en E0 y reserva toda la receta por FEFO (todo o nada; los lotes caducados o sin aprobar no cuentan). Sin lote, la planta no sale de E0 cuando el proyecto tiene recetas. Al entrar a cada etapa se consume lo que la receta pide ahí; la malta consumida entra como grano a la olla indicada y el macerado solo convierte si hay grano. Se cierra en E9 con sus KPIs y lo no usado se libera.
+- **Permisos**: Operador, Supervisor y Administrador, con 12 permisos editables por rol. Todo `Command` se valida en `brew-core`. Encender un equipo marcado `requires_authorization` (EH-101 y EH-103 en la plantilla) sin «Autorizar equipo crítico» lo deja *esperando autorización* con una solicitud que un supervisor aprueba o rechaza. Arrancar una secuencia que enciende equipo crítico pide ese permiso, porque la secuencia lo enciende sin preguntar.
+- **KPIs** (`brew-core/src/kpi`), calculados de los eventos del lote: tiempo por etapa, rendimiento (litros de LT-301 contra los de la receta), eficiencia aproximada del macerado (densidad de DT-201 al entrar a E6 contra el potencial de la malta consumida), energía en kWh, consumo contra receta, alertas y disponibilidad de cada equipo.
+
 ---
 
 ## 5. Dependencias y requisitos
@@ -146,7 +154,7 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 4. **Unidades del SI en el dominio** (°C, L, kg, Pa, mm, s). Las conversiones solo se hacen en la interfaz. El canvas guarda posiciones en milímetros, no en píxeles.
 5. **Todo cambio es un evento.** Las bitácoras, los KPIs y la trazabilidad salen del mismo flujo de eventos, así nunca se contradicen.
 6. **Archivos de proyecto con versión** (`"schema": 1`) y migraciones desde el inicio.
-7. **Envasado como módulo enchufable**: definir ya el `trait ProcessModule` (etapas, equipos y consumos de material que aporta) e implementar la cocción con él. En la fase 2, el envasado se agrega como otro módulo que consume el lote de BT-301 y los materiales botella, tapa y etiqueta, sin cambiar el núcleo.
+7. **Envasado como módulo enchufable**: definir ya el `trait ProcessModule` (etapas, equipos y consumos de material que aporta) e implementar la cocción con él. En la fase 2, el envasado se agrega como otro módulo que consume el lote de BT-301 y los materiales botella, tapa y etiqueta, sin cambiar el núcleo. Hecho en la 1d: `brew-core/src/module.rs` define `ProcessModule` (`name`, `stages`, `equipment`, `consumption(receta, etapa)`) y `Brewing` lo implementa con E0–E7 y E9. Para la fase 2: un `Packaging` que declare la etapa E8 y los tipos de equipo de envasado, se agrega a `MODULES`, sus líneas de receta (botella, tapa, etiqueta en E8) se consumen por el mismo camino que la malta, y su producto sale del lote de BT-301; el núcleo no cambia.
 8. **Seguridad en el modo real**: el software no sustituye el paro de emergencia físico ni las protecciones eléctricas. Los interbloqueos críticos deben repetirse en el hardware.
 
 ---
@@ -159,6 +167,6 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 | **1a** | Workspace, compilación base con Ely, `brew-core` con equipos, sensores, eventos y bitácoras, archivo de proyecto |
 | **1b** | Canvas 2D a escala: catálogo, arrastrar, conectar, medir, panel del elemento con su bitácora |
 | **1c** | Motor de simulación, tablero (encender, apagar, secuencias en cadena), interbloqueos, alertas y etapas |
-| **1d** | Materiales: recepción, inspección, almacén, consumo y trazabilidad; roles y permisos; KPIs |
+| **1d** | Materiales: recepción, inspección, almacén, consumo y trazabilidad; roles y permisos; KPIs *(hecha)* |
 | **2** | Módulo de envasado |
 | **3** | Driver real (MQTT o Modbus) con hardware de prueba |

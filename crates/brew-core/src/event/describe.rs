@@ -79,6 +79,9 @@ impl EventKind {
             Self::SequenceFinished => "Secuencia terminada".into(),
             Self::SequenceFailed { reason } => format!("Secuencia detenida: {reason}"),
             Self::SequenceAborted { reason } => format!("Secuencia abortada: {reason}"),
+            Self::Material(m) => m.describe(source),
+            Self::Batch(b) => b.describe(source),
+            Self::Access(a) => a.describe(source),
         }
     }
 }

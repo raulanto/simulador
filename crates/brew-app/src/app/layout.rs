@@ -22,6 +22,7 @@ const STRIP: f32 = 36.0;
 impl Render for PlantWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.ensure_fields(window, cx);
+        self.ensure_store_form(window, cx);
         let (keys, focus) = (cx.entity(), self.focus.clone());
         // Atajos del plano, solo con el foco en la ventana (no en un campo de texto).
         div()

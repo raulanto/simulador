@@ -129,6 +129,7 @@ pub fn new_equipment(project: &Project, kind: EquipmentKind, position: PositionM
         mounted_on: None,
         style: Default::default(),
         constraints: None,
+        requires_authorization: false,
     }
 }
 

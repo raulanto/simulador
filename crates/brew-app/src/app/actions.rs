@@ -1,19 +1,16 @@
 //! Lo que hacen los gestos y botones. Toda modificación del proyecto pasa por un `Command`.
 
-use brew_core::{Command, EditCommand, ElementId, EquipmentKind, PortRef, SizeMm, UserId, measure};
+use brew_core::{Command, EditCommand, ElementId, EquipmentKind, PortRef, SizeMm, measure};
 use ely_gpui_component::canvas::{Frame, Viewport};
 use jiff::Timestamp;
 
 use super::{Gesture, PlantWindow, Tool};
 use crate::scale::{self, format_length};
 
-/// Usuario de la sesión hasta que existan los roles (fase 1d).
-const USER: &str = "operador";
-
 impl PlantWindow {
     pub fn run(&mut self, command: Command) {
         let Ok(plant) = &mut self.plant else { return };
-        let result = plant.execute(command, UserId(USER.into()), Timestamp::now());
+        let result = plant.execute(command, self.user.clone(), Timestamp::now());
         self.status = result.err().map(|e| e.to_string());
         // Lo seleccionado pudo desaparecer al quitar o deshacer.
         if let Some(id) = &self.selected

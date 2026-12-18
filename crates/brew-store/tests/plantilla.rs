@@ -90,3 +90,19 @@ fn version_2_file_loads_with_default_styles() {
     }));
     assert!(p.is_some_and(|p| !p.sequences.is_empty()));
 }
+
+#[test]
+fn version_3_file_gets_base_roles_and_an_empty_store() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/plantilla-v3.brew.json");
+    let json = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(json.contains("\"schema\": 3"));
+    let project = brew_store::from_str(&json);
+    assert!(project.is_ok(), "{project:?}");
+    let Ok(p) = project else { return };
+    assert_eq!(p.schema, brew_core::SCHEMA_VERSION);
+    let roles: Vec<&str> = p.roles.iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(roles, ["Operador", "Supervisor", "Administrador"]);
+    assert_eq!(p.users.len(), 3);
+    assert!(p.inventory.lots.is_empty() && p.recipes.is_empty() && p.batches.is_empty());
+}

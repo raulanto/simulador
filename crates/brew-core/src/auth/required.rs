@@ -1,0 +1,34 @@
+//! Qué permiso pide cada orden. `None`: cualquiera puede (el paro de emergencia, por ejemplo).
+
+use super::{AuthCommand, Permission};
+use crate::command::{Command, EditCommand};
+use crate::materials::InventoryCommand;
+
+pub fn required(command: &Command) -> Option<Permission> {
+    use Permission::*;
+    Some(match command {
+        Command::TurnOn { .. }
+        | Command::TurnOff { .. }
+        | Command::StartSequence { .. }
+        | Command::PauseSequence
+        | Command::ResumeSequence
+        | Command::ContinueSequence
+        | Command::AbortSequence
+        | Command::InjectFault { .. }
+        | Command::ResetFault { .. } => OperateEquipment,
+        Command::Edit(EditCommand::SetSequence { .. }) | Command::SetMode { .. } => EditRules,
+        Command::Edit(_) | Command::Undo | Command::Redo => EditPlan,
+        Command::AcknowledgeAlert { .. } => AcknowledgeAlerts,
+        Command::ForceStage { .. } => ForceStage,
+        Command::ResetEmergency => ResetEmergency,
+        Command::EmergencyStop | Command::ResetSimulation => return None,
+        Command::Inventory(i) => match i {
+            InventoryCommand::Receive { .. } => ReceiveMaterial,
+            InventoryCommand::Inspect { .. } => InspectMaterial,
+            InventoryCommand::Adjust { .. } | InventoryCommand::Return { .. } => AdjustInventory,
+        },
+        Command::Batch(_) => ManageBatches,
+        Command::Auth(AuthCommand::Resolve { .. }) => AuthorizeCritical,
+        Command::Auth(_) => ManageUsers,
+    })
+}

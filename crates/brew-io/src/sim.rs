@@ -1,4 +1,5 @@
-use brew_core::{ElementId, EquipmentState, Project, Readings};
+use brew_core::event::{Event, EventKind, MaterialEvent};
+use brew_core::{ElementId, EquipmentState, MaterialKind, Project, Readings};
 use brew_sim::Simulation;
 
 use crate::error::IoError;
@@ -11,6 +12,8 @@ pub struct SimDriver {
     sim: Simulation,
     /// Copia del plano con los estados que escribieron los actuadores.
     plant: Project,
+    /// Primer evento que `absorb` no ha visto.
+    seen: u64,
 }
 
 impl SimDriver {
@@ -18,6 +21,7 @@ impl SimDriver {
         Self {
             sim: Simulation::new(project, seed, dt_s),
             plant: project.clone(),
+            seen: 0,
         }
     }
 
@@ -35,6 +39,31 @@ impl SimDriver {
             self.sim.sync_vessels(project);
         }
         self.plant.clone_from(project);
+    }
+
+    /// Lleva al motor lo que el dominio echó en los recipientes: la malta que consumió un lote
+    /// entra como grano en la olla de su línea de receta. Llamar después de `mirror`.
+    pub fn absorb(&mut self, events: &[Event]) {
+        let from = self.seen;
+        for e in events.iter().filter(|e| e.seq >= from) {
+            self.seen = e.seq + 1;
+            let EventKind::Material(MaterialEvent::Consumed {
+                quantity,
+                into: Some(into),
+                ..
+            }) = &e.kind
+            else {
+                continue;
+            };
+            let inv = &self.plant.inventory;
+            let malt = inv
+                .lot(&e.source_id)
+                .and_then(|l| inv.material(&l.material_id))
+                .is_some_and(|m| m.kind == MaterialKind::Malt);
+            if let (true, Some(v)) = (malt, self.sim.vessel_mut(into)) {
+                v.grist_kg += quantity;
+            }
+        }
     }
 
     /// Un paso de simulación con lo último que escribieron los actuadores.

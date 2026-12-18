@@ -3,9 +3,12 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::auth::AuthCommand;
 use crate::connection::PortRef;
 use crate::equipment::EquipmentKind;
 use crate::id::ElementId;
+use crate::materials::{InventoryCommand, MaterialError};
+use crate::production::BatchCommand;
 use crate::project::Mode;
 use crate::sequence::Sequence;
 use crate::stage::Stage;
@@ -53,6 +56,10 @@ pub enum Command {
     },
     /// Vuelve a E0 con todo apagado y sin alertas; la bitácora se conserva.
     ResetSimulation,
+    // Fase 1d.
+    Inventory(InventoryCommand),
+    Batch(BatchCommand),
+    Auth(AuthCommand),
 }
 
 /// Edición del plano. Posiciones y tamaños en mm; se ajustan a la cuadrícula.
@@ -133,6 +140,8 @@ impl Command {
             | Self::ResetFault { equipment_id } => Some(equipment_id),
             Self::StartSequence { sequence_id } => Some(sequence_id),
             Self::Edit(edit) => edit.subject(),
+            Self::Inventory(i) => i.subject(),
+            Self::Batch(b) => b.subject(),
             _ => None,
         }
     }
@@ -216,4 +225,32 @@ pub enum CommandError {
     InvalidFrame,
     #[error("no hay cambios que aplicar")]
     EmptyBatch,
+    // Fase 1d.
+    #[error("usuario desconocido: {0}")]
+    UnknownUser(String),
+    #[error("{user} no tiene permiso para «{permission}»")]
+    Denied {
+        user: String,
+        permission: &'static str,
+    },
+    #[error(transparent)]
+    Material(#[from] MaterialError),
+    #[error("receta inexistente: {0}")]
+    UnknownRecipe(ElementId),
+    #[error("lote de producción inexistente: {0}")]
+    UnknownBatch(ElementId),
+    #[error("ya hay un lote abierto: {0}")]
+    BatchOpen(String),
+    #[error("el lote {0} no está abierto")]
+    BatchNotOpen(String),
+    #[error("solo se puede {0}")]
+    WrongStage(&'static str),
+    #[error("solicitud inexistente o ya resuelta: {0}")]
+    UnknownRequest(ElementId),
+    #[error("rol inexistente: {0}")]
+    UnknownRole(ElementId),
+    #[error("el usuario {0} ya existe o su nombre está vacío")]
+    InvalidUser(String),
+    #[error("sin al menos un rol con «Gestionar usuarios» nadie podría administrar")]
+    LastAdmin,
 }

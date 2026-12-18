@@ -1,6 +1,11 @@
 //! Eventos: todo cambio de estado deja uno.
 
+mod access;
 mod describe;
+mod material;
+
+pub use access::AccessEvent;
+pub use material::{BatchEvent, MaterialEvent};
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -147,6 +152,10 @@ pub enum EventKind {
     SequenceAborted {
         reason: String,
     },
+    // Fase 1d: almacén, lotes de producción y accesos.
+    Material(MaterialEvent),
+    Batch(BatchEvent),
+    Access(AccessEvent),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

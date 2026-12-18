@@ -1,7 +1,8 @@
 //! Escenarios de semilla fija sobre la plantilla HERMS: planta y motor juntos, paso a paso.
 
 use brew_core::{
-    Command, ElementId, EquipmentState, EventKind, Plant, RunStatus, Severity, Stage, UserId,
+    BatchCommand, Command, ElementId, EquipmentState, EventKind, Plant, RunStatus, Severity, Stage,
+    UserId,
 };
 use brew_io::SimDriver;
 use jiff::Timestamp;
@@ -29,12 +30,13 @@ fn start(seed: u64) -> (Plant, SimDriver) {
 
 fn step(plant: &mut Plant, driver: &mut SimDriver) {
     driver.mirror(&plant.project);
+    driver.absorb(plant.log().all());
     let readings = driver.step();
     plant.tick(1.0, readings, T0);
 }
 
 fn execute(plant: &mut Plant, command: Command) {
-    if let Err(e) = plant.execute(command, UserId("operador".into()), T0) {
+    if let Err(e) = plant.execute(command, UserId("supervisor".into()), T0) {
         panic!("comando rechazado: {e}");
     }
 }
@@ -46,6 +48,12 @@ fn brew(
 ) -> (Plant, SimDriver) {
     let (mut plant, mut driver) = start(seed);
     step(&mut plant, &mut driver);
+    execute(
+        &mut plant,
+        Command::Batch(BatchCommand::Create {
+            recipe_id: ElementId::new("pale-ale-20"),
+        }),
+    );
     execute(
         &mut plant,
         Command::StartSequence {
@@ -91,13 +99,20 @@ fn full_batch_without_faults() {
         "mosto en el fermentador: {volume} L"
     );
     assert!(
-        fv.is_some_and(|v| v.density > 1040.0),
-        "el macerado convirtió: {fv:?}"
+        // 5 kg de malta en los 40 L del HLT, al 75 %: unos 29 puntos.
+        fv.is_some_and(|v| v.density > 1020.0),
+        "el macerado convirtió la malta del lote: {fv:?}"
     );
     assert!(
         fv.is_some_and(|v| v.temp_c < 22.0),
         "el intercambiador enfrió: {fv:?}"
     );
+    let batch = plant.project.open_batch().map(|b| b.id.clone());
+    let traced = batch
+        .map(|b| plant.project.inventory.trace_back(&b))
+        .unwrap_or_default();
+    let lots: Vec<&str> = traced.iter().map(|t| t.supplier_lot.as_str()).collect();
+    assert_eq!(lots, ["RED-2026-12", "MB-4471", "CAS-23-118", "US05-7731"]);
 }
 
 #[test]

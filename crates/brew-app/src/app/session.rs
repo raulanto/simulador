@@ -49,6 +49,7 @@ impl SimSession {
         self.credit -= steps;
         for _ in 0..steps as u32 {
             self.driver.mirror(&plant.project);
+            self.driver.absorb(plant.log().all());
             let readings = self.driver.step();
             for (id, v) in &readings {
                 let trend = self.trends.entry(id.clone()).or_default();

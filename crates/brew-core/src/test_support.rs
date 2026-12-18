@@ -37,6 +37,7 @@ pub fn equipment(
         mounted_on: None,
         style: Default::default(),
         constraints: None,
+        requires_authorization: false,
     }
 }
 
@@ -92,4 +93,114 @@ pub fn project() -> Project {
         style: Default::default(),
     });
     p
+}
+
+/// La planta de `project()` con roles base, un proveedor, tres materiales y una receta de
+/// 20 L: 5 kg de malta en E2 (en TK-101), 0,06 kg de lúpulo en E4 y 1 sobre de levadura en E5.
+pub fn store_project() -> Project {
+    use crate::auth::{default_roles, default_users};
+    use crate::materials::{Material, MaterialKind, MaterialUnit, Supplier};
+    use crate::production::{Recipe, RecipeLine};
+    use crate::stage::Stage;
+    let mut p = project();
+    p.roles = default_roles();
+    p.users = default_users();
+    p.inventory.suppliers.push(Supplier {
+        id: ElementId::new("prov-1"),
+        name: "Maltería del Norte".into(),
+    });
+    let material = |id: &str, name: &str, kind, unit, reorder_point| Material {
+        id: ElementId::new(id),
+        code: id.to_uppercase(),
+        name: name.into(),
+        kind,
+        unit,
+        reorder_point,
+        supplier_id: Some(ElementId::new("prov-1")),
+    };
+    p.inventory.materials = vec![
+        material(
+            "malta",
+            "Malta pale",
+            MaterialKind::Malt,
+            MaterialUnit::Kilogram,
+            2.0,
+        ),
+        material(
+            "lupulo",
+            "Lúpulo Cascade",
+            MaterialKind::Hops,
+            MaterialUnit::Kilogram,
+            0.05,
+        ),
+        material(
+            "levadura",
+            "Levadura US-05",
+            MaterialKind::Yeast,
+            MaterialUnit::Piece,
+            1.0,
+        ),
+    ];
+    let line = |m: &str, quantity, stage, into: Option<&str>| RecipeLine {
+        material_id: ElementId::new(m),
+        quantity,
+        stage,
+        into: into.map(ElementId::new),
+    };
+    p.recipes.push(Recipe {
+        id: ElementId::new("pale-ale"),
+        name: "Pale ale 20 L".into(),
+        volume_l: 20.0,
+        lines: vec![
+            line("malta", 5.0, Stage::E2Mashing, Some("tk-101")),
+            line("lupulo", 0.06, Stage::E4Boil, None),
+            line("levadura", 1.0, Stage::E5CoolingPitching, None),
+        ],
+    });
+    p
+}
+
+pub fn user(id: &str) -> crate::event::UserId {
+    crate::event::UserId(id.into())
+}
+
+/// Recibe y aprueba un lote como supervisor; devuelve su lote interno.
+pub fn stock(
+    plant: &mut crate::plant::Plant,
+    material: &str,
+    quantity: f64,
+    expires: Option<jiff::civil::Date>,
+    supplier_lot: &str,
+) -> ElementId {
+    use crate::command::Command;
+    use crate::materials::{Inspection, InventoryCommand};
+    let at = jiff::Timestamp::UNIX_EPOCH;
+    let received = plant.execute(
+        Command::Inventory(InventoryCommand::Receive {
+            material_id: ElementId::new(material),
+            supplier_id: ElementId::new("prov-1"),
+            document: "F-100".into(),
+            supplier_lot: supplier_lot.into(),
+            quantity,
+            expires,
+            location: "Bodega A".into(),
+            order: None,
+        }),
+        user("operador"),
+        at,
+    );
+    let lot = received
+        .map(|e| e.source_id.clone())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let inspected = plant.execute(
+        Command::Inventory(InventoryCommand::Inspect {
+            lot_id: lot.clone(),
+            result: Inspection::Approved,
+            notes: String::new(),
+        }),
+        user("supervisor"),
+        at,
+    );
+    assert!(inspected.is_ok(), "{inspected:?}");
+    lot
 }

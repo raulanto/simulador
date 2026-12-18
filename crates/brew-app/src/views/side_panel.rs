@@ -1,5 +1,6 @@
 //! Barra de actividad (iconos fijos a la izquierda) y el panel de la sección elegida:
-//! tablero, secuencias, catálogo o capas. Pulsar el icono activo cierra el panel.
+//! tablero, secuencias, catálogo, capas, materiales, lotes, usuarios o solicitudes. Pulsar el
+//! icono activo cierra el panel.
 
 use brew_core::Plant;
 use ely_gpui_component::{
@@ -10,10 +11,10 @@ use ely_gpui_component::{
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
-use super::{act, board, catalog, layers, sequences};
+use super::{act, batches, board, catalog, layers, materials, requests, sequences, users};
 use crate::app::{PlantWindow, Side};
 
-const SECTIONS: [(Side, &str, IconName, &str); 4] = [
+const SECTIONS: [(Side, &str, IconName, &str); 8] = [
     (Side::Board, "tablero", IconName::LayoutDashboard, "Tablero"),
     (
         Side::Sequences,
@@ -23,13 +24,35 @@ const SECTIONS: [(Side, &str, IconName, &str); 4] = [
     ),
     (Side::Catalog, "catalogo", IconName::Package, "Catálogo"),
     (Side::Layers, "capas", IconName::Layers, "Capas"),
+    (Side::Materials, "materiales", IconName::Box, "Materiales"),
+    (Side::Batches, "lotes", IconName::ClipboardCheck, "Lotes"),
+    (Side::Users, "usuarios", IconName::Users, "Usuarios y roles"),
+    (
+        Side::Requests,
+        "solicitudes",
+        IconName::Inbox,
+        "Solicitudes",
+    ),
 ];
 
 pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
     let open = plant.alerts().open().count() as u32;
     let bar = SECTIONS.iter().fold(
         ActivityBar::new("actividad"),
-        |bar, (_, id, icon, label)| bar.item(ActivityItem::new(*id, *icon, *label)),
+        |bar, (side, id, icon, label)| {
+            let item = ActivityItem::new(*id, *icon, *label);
+            // Pendientes de autorizar y avisos de almacén, a la vista sin abrir el panel.
+            let count = match side {
+                Side::Requests => plant.requests().len(),
+                Side::Materials => plant.project.inventory.warnings(plant.today()).len(),
+                _ => 0,
+            };
+            bar.item(if count > 0 {
+                item.badge(count as u32)
+            } else {
+                item
+            })
+        },
     );
     let bar =
         bar.footer(ActivityItem::new("alertas", IconName::Bell, "Alertas y bitácora").badge(open));
@@ -65,6 +88,10 @@ pub fn side_panel(
         Side::Sequences => sequences(w, plant, this.clone(), cx).into_any_element(),
         Side::Catalog => catalog(this.clone()).into_any_element(),
         Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
+        Side::Materials => materials(w, plant, this.clone(), cx).into_any_element(),
+        Side::Batches => batches(w, plant, this.clone(), cx).into_any_element(),
+        Side::Users => users(w, plant, this.clone(), cx).into_any_element(),
+        Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
     };
     let title = SECTIONS.iter().find(|s| s.0 == w.side).map_or("", |s| s.3);
     div()

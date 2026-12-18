@@ -4,6 +4,7 @@ use brew_core::{Command, Mode, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant, IconButton},
     data_display::{Badge, Tone},
+    menus::{DropdownMenu, Menu, MenuItem},
     primitives::IconName,
     theme::ActiveTheme,
 };
@@ -29,6 +30,30 @@ fn panel_toggle(
         })
         .tooltip(tip)
         .on_click(act(this, flip))
+}
+
+/// Usuario activo: quien firma las órdenes. Sin contraseña; los permisos los decide el dominio.
+fn user_menu(w: &PlantWindow, plant: &Plant, this: &Entity<PlantWindow>) -> DropdownMenu {
+    let menu = plant.project.users.iter().fold(Menu::new(), |m, u| {
+        let role = plant
+            .project
+            .role(&u.role)
+            .map_or("sin rol", |r| r.name.as_str());
+        let (this, id) = (this.clone(), u.id.clone());
+        m.item(
+            MenuItem::new(format!("{} · {role}", u.name))
+                .icon(IconName::User)
+                .on_click(move |_, cx| {
+                    this.update(cx, |w, cx| {
+                        w.user = id.clone();
+                        cx.notify();
+                    })
+                }),
+        )
+    });
+    DropdownMenu::new("usuario", w.user_line(), menu)
+        .icon(IconName::User)
+        .variant(ButtonVariant::Ghost)
 }
 
 fn separator(cx: &App) -> impl IntoElement {
@@ -107,6 +132,8 @@ pub fn toolbar(
         .child(separator(cx))
         .child(sim_controls(w, plant, this.clone()))
         .child(div().flex_1())
+        .child(user_menu(w, plant, &this))
+        .child(separator(cx))
         .child(
             IconButton::new("modo", IconName::Cpu)
                 .variant(ButtonVariant::Ghost)

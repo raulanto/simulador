@@ -17,6 +17,7 @@ impl Project {
             });
         }
         self.validate_unique()?;
+        self.validate_references()?;
         for e in &self.equipment {
             if !(e.size.width > 0.0 && e.size.height > 0.0) {
                 return Err(ProjectError::InvalidSize(e.id.clone()));

@@ -19,6 +19,8 @@ pub struct Vessel {
     pub density: f64,
     /// Presión manométrica en Pa.
     pub pressure_pa: f64,
+    /// Malta molida sin convertir, en kg. La pone el lote al consumirla en E2.
+    pub grist_kg: f64,
 }
 
 impl Vessel {
@@ -29,6 +31,7 @@ impl Vessel {
             temp_c: AMBIENT_C,
             density: WATER_DENSITY,
             pressure_pa: 0.0,
+            grist_kg: 0.0,
         }
     }
 
