@@ -1,0 +1,110 @@
+//! Texto de cada evento para la bitácora, en español.
+
+use super::EventKind;
+use crate::connection::PortRef;
+use crate::id::ElementId;
+
+impl EventKind {
+    pub fn describe(&self, source: &ElementId) -> String {
+        let end = |p: &PortRef| format!("{}.{}", p.element_id, p.port_id);
+        match self {
+            Self::ProjectLoaded { name } => format!("Proyecto «{name}» cargado"),
+            Self::EquipmentStateChanged { from, to } => {
+                format!("{source}: {} → {}", from.label(), to.label())
+            }
+            Self::CommandRejected { reason } => format!("Comando rechazado: {reason}"),
+            Self::EquipmentAdded { tag } => format!("{tag} agregado al plano"),
+            Self::EquipmentRemoved { tag } => format!("{tag} quitado del plano"),
+            Self::EquipmentMoved { to, .. } => {
+                format!("{source} movido a ({:.0}, {:.0}) mm", to.x, to.y)
+            }
+            Self::EquipmentResized { to, .. } => {
+                format!("{source} ahora mide {:.0} × {:.0} mm", to.width, to.height)
+            }
+            Self::Connected { from, to } => format!("Conexión {} → {}", end(from), end(to)),
+            Self::Disconnected { from, to } => {
+                format!("Desconexión {} → {}", end(from), end(to))
+            }
+            Self::SequenceSaved { name } => format!("Secuencia «{name}» guardada"),
+            Self::EquipmentFramed {
+                position: p,
+                size: s,
+            } => format!(
+                "{source} en ({:.1}, {:.1}) mm, {:.1} × {:.1} mm",
+                p.x, p.y, s.width, s.height
+            ),
+            Self::StyleChanged => format!("{source}: aspecto cambiado"),
+            Self::SensorChanged { tag } => format!("{tag}: parámetros del sensor cambiados"),
+            Self::PowerChanged { from, to } => {
+                let w =
+                    |p: &Option<f64>| p.map_or("sin potencia".to_string(), |w| format!("{w:.0} W"));
+                format!("{source}: potencia {} → {}", w(from), w(to))
+            }
+            Self::SequenceRemoved { name } => format!("Secuencia «{name}» borrada"),
+            Self::ProjectInfoChanged { name } => {
+                format!("Configuración del proyecto «{name}» guardada")
+            }
+            Self::ComponentTypeSaved { name } => format!("Tipo de catálogo «{name}» guardado"),
+            Self::ComponentTypeRemoved { name } => format!("Tipo de catálogo «{name}» borrado"),
+            Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
+            Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
+            Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),
+            Self::Restacked => "Orden de las capas cambiado".into(),
+            Self::Grouped { label, count } => format!("{label} ({count} cambios)"),
+            Self::Undone(inner) => format!("Deshecho: {}", inner.describe(source)),
+            Self::Redone(inner) => format!("Rehecho: {}", inner.describe(source)),
+            Self::AlertRaised {
+                alert_id,
+                severity,
+                value,
+                threshold,
+            } => format!(
+                "Alerta {alert_id} ({}) en {source}: {value:.1} cruzó {threshold}",
+                severity.label()
+            ),
+            Self::AlertAcknowledged { alert_id } => format!("Alerta {alert_id} reconocida"),
+            Self::AlertResolved { alert_id } => format!("Alerta {alert_id} resuelta"),
+            Self::InterlockTripped { reason } => format!("{source} bloqueado: {reason}"),
+            Self::InterlockCleared => format!("{source}: interbloqueo despejado"),
+            Self::EmergencyStop => "PARO DE EMERGENCIA: todos los equipos apagados".into(),
+            Self::EmergencyReset => "Paro de emergencia restablecido".into(),
+            Self::FaultInjected => format!("{source}: falla simulada"),
+            Self::FaultReset => format!("{source}: falla restablecida"),
+            Self::ModeChanged { mode } => format!("Modo {}", mode.label()),
+            Self::SimulationReset => "Simulación reiniciada: todo apagado, etapa E0".into(),
+            Self::StageChanged { from, to, forced } => format!(
+                "Etapa {} {} → {} {}{}",
+                from.code(),
+                from.label(),
+                to.code(),
+                to.label(),
+                if *forced { " (forzada)" } else { "" }
+            ),
+            Self::SequenceStarted { name } => format!("Secuencia «{name}» iniciada"),
+            Self::StepStarted { index, label } => format!("Paso {}: {label}", index + 1),
+            Self::StepSkipped { index, reason } => {
+                format!("Paso {} saltado: {reason}", index + 1)
+            }
+            Self::StepBranched { index, reason } => {
+                format!("Paso {} por la rama «No»: {reason}", index + 1)
+            }
+            Self::NodeNote { index, text } => format!("Nodo {}: {text}", index + 1),
+            Self::StepRetried {
+                index,
+                attempt,
+                reason,
+            } => {
+                format!("Paso {}: reintento {attempt}: {reason}", index + 1)
+            }
+            Self::SequenceWaiting { reason } => format!("Secuencia en espera: {reason}"),
+            Self::SequencePaused => "Secuencia en pausa".into(),
+            Self::SequenceResumed => "Secuencia reanudada".into(),
+            Self::SequenceFinished => "Secuencia terminada".into(),
+            Self::SequenceFailed { reason } => format!("Secuencia detenida: {reason}"),
+            Self::SequenceAborted { reason } => format!("Secuencia abortada: {reason}"),
+            Self::Material(m) => m.describe(source),
+            Self::Batch(b) => b.describe(source),
+            Self::Access(a) => a.describe(source),
+        }
+    }
+}

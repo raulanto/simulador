@@ -1,0 +1,178 @@
+//! Campos de los formularios de almacén y usuarios. Se crean al pintar (necesitan la ventana) y
+//! al enviar se arma el `Command`; la validación es del dominio.
+
+use brew_core::auth::AuthCommand;
+use brew_core::materials::InventoryCommand;
+use brew_core::{Command, ElementId, UserId};
+use ely_gpui_component::forms::TextInput;
+use gpui::{App, AppContext, Context, Entity, Window};
+
+use super::PlantWindow;
+
+/// Campos con su texto de ayuda, en el orden del formulario.
+pub const RECEIVE: [(&str, &str); 6] = [
+    ("cantidad", "Cantidad, en la unidad del material"),
+    ("lote", "Lote del proveedor"),
+    ("documento", "Factura o remisión"),
+    ("orden", "Orden de compra (opcional)"),
+    ("caduca", "Caducidad AAAA-MM-DD (opcional)"),
+    ("ubicacion", "Ubicación, por ejemplo «Bodega A · R1»"),
+];
+pub const ADJUST: [(&str, &str); 3] = [
+    ("ajuste-lote", "Lote interno, por ejemplo L-0002"),
+    ("ajuste-cantidad", "Cantidad (con signo para ajustar)"),
+    ("ajuste-motivo", "Motivo (obligatorio)"),
+];
+pub const NEW_USER: (&str, &str) = ("nuevo-usuario", "Nombre del usuario nuevo");
+pub const PROJECT_NAME: (&str, &str) = ("proyecto-nombre", "Nombre (opcional)");
+/// Editor de un tipo del catálogo de componentes.
+pub const COMPONENT: [(&str, &str); 8] = [
+    ("tipo-nombre", "Nombre, por ejemplo «Tanque de cloración»"),
+    ("tipo-categoria", "Categoría, por ejemplo «Recipientes»"),
+    ("tipo-prefijo", "Prefijo de la etiqueta, por ejemplo TC"),
+    ("tipo-ancho", "Ancho en mm"),
+    ("tipo-alto", "Alto en mm"),
+    ("tipo-potencia", "Potencia en W (vacío si no consume)"),
+    ("tipo-entradas", "Puertos de entrada, separados por coma"),
+    ("tipo-salidas", "Puertos de salida, separados por coma"),
+];
+
+#[derive(Default)]
+pub struct StoreForm {
+    pub fields: Vec<(&'static str, Entity<TextInput>)>,
+    /// Material elegido para recibir.
+    pub material: Option<ElementId>,
+    /// Tipo del catálogo en edición (`None`: uno nuevo) y su modelo de simulación.
+    pub component: Option<ElementId>,
+    pub model: Option<brew_core::EquipmentKind>,
+}
+
+impl StoreForm {
+    pub fn field(&self, key: &str) -> Option<&Entity<TextInput>> {
+        self.fields.iter().find(|(k, _)| *k == key).map(|(_, f)| f)
+    }
+
+    pub(crate) fn text(&self, key: &str, cx: &App) -> String {
+        self.field(key)
+            .map(|f| f.read(cx).text().trim().to_string())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn clear(&self, keys: &[&str], cx: &mut Context<PlantWindow>) {
+        for k in keys {
+            if let Some(f) = self.field(k) {
+                f.update(cx, |f, cx| f.set_text("", cx));
+            }
+        }
+    }
+}
+
+pub(crate) fn number(text: &str) -> f64 {
+    text.replace(',', ".").parse().unwrap_or(f64::NAN)
+}
+
+impl PlantWindow {
+    pub fn ensure_store_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.form.fields.is_empty() {
+            return;
+        }
+        for (key, hint) in RECEIVE
+            .iter()
+            .chain(&ADJUST)
+            .chain([&NEW_USER, &PROJECT_NAME])
+            .chain(&COMPONENT)
+            .chain(&super::setup::FIELDS)
+            .chain(&super::home::FIELDS)
+        {
+            let f = cx.new(|cx| TextInput::new(window, cx).placeholder(*hint));
+            self.form.fields.push((key, f));
+        }
+    }
+
+    pub fn receive(&mut self, cx: &mut Context<Self>) {
+        let Some(material_id) = self.form.material.clone() else {
+            self.status = Some("Elige el material que llega.".into());
+            return;
+        };
+        let Ok(plant) = &self.plant else { return };
+        let inv = &plant.project.inventory;
+        let supplier = inv
+            .material(&material_id)
+            .and_then(|m| m.supplier_id.clone());
+        let Some(supplier_id) = supplier.or_else(|| inv.suppliers.first().map(|s| s.id.clone()))
+        else {
+            self.status = Some("No hay proveedores en el catálogo.".into());
+            return;
+        };
+        let f = &self.form;
+        let expires = f.text("caduca", cx);
+        let expires = match expires.as_str() {
+            "" => None,
+            d => match d.parse() {
+                Ok(d) => Some(d),
+                Err(_) => {
+                    self.status = Some(format!("Fecha no válida «{d}»; usa AAAA-MM-DD."));
+                    return;
+                }
+            },
+        };
+        let order = Some(f.text("orden", cx)).filter(|o| !o.is_empty());
+        let command = Command::Inventory(InventoryCommand::Receive {
+            material_id,
+            supplier_id,
+            document: f.text("documento", cx),
+            supplier_lot: f.text("lote", cx),
+            quantity: number(&f.text("cantidad", cx)),
+            expires,
+            location: f.text("ubicacion", cx),
+            order,
+        });
+        self.run(command);
+        if self.status.is_none() {
+            let keys: Vec<&str> = RECEIVE.iter().map(|(k, _)| *k).collect();
+            self.form.clear(&keys, cx);
+        }
+    }
+
+    /// `give_back`: devolución al proveedor en vez de ajuste.
+    pub fn adjust(&mut self, give_back: bool, cx: &mut Context<Self>) {
+        let f = &self.form;
+        let lot_id = ElementId::new(f.text("ajuste-lote", cx).to_uppercase());
+        let quantity = number(&f.text("ajuste-cantidad", cx));
+        let reason = f.text("ajuste-motivo", cx);
+        self.run(Command::Inventory(if give_back {
+            InventoryCommand::Return {
+                lot_id,
+                quantity,
+                reason,
+            }
+        } else {
+            InventoryCommand::Adjust {
+                lot_id,
+                delta: quantity,
+                reason,
+            }
+        }));
+        if self.status.is_none() {
+            self.form.clear(&["ajuste-cantidad", "ajuste-motivo"], cx);
+        }
+    }
+
+    pub fn add_user(&mut self, cx: &mut Context<Self>) {
+        let name = self.form.text(NEW_USER.0, cx);
+        let id = UserId(
+            name.to_lowercase()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join("-"),
+        );
+        self.run(Command::Auth(AuthCommand::AddUser {
+            id,
+            name,
+            role: ElementId::new("operador"),
+        }));
+        if self.status.is_none() {
+            self.form.clear(&[NEW_USER.0], cx);
+        }
+    }
+}

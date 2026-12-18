@@ -1,0 +1,194 @@
+//! Cambios reversibles del plano. Cada comando de edición se convierte en un `Edit`,
+//! que sabe aplicarse, invertirse y describirse como evento.
+
+mod apply;
+mod event;
+mod history;
+mod params;
+mod plan;
+mod style;
+
+pub use history::History;
+pub(crate) use plan::plan;
+
+use crate::connection::Connection;
+use crate::equipment::Equipment;
+use crate::id::ElementId;
+use crate::sensor::Sensor;
+use crate::sequence::Sequence;
+use crate::style::{Constraints, PipeStyle, Style};
+use crate::units::{PositionMm, SizeMm};
+
+/// Un equipo con lo que cuelga de él, y dónde estaba cada cosa, para poder restituirlo igual.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    pub index: usize,
+    pub equipment: Equipment,
+    pub sensors: Vec<(usize, Sensor)>,
+    pub connections: Vec<(usize, Connection)>,
+}
+
+/// Posición y tamaño de un equipo, en mm.
+pub type Frame = (PositionMm, SizeMm);
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Edit {
+    Add(Placed),
+    Remove(Placed),
+    Move {
+        id: ElementId,
+        from: PositionMm,
+        to: PositionMm,
+    },
+    Resize {
+        id: ElementId,
+        from: SizeMm,
+        to: SizeMm,
+    },
+    Frame {
+        id: ElementId,
+        from: Frame,
+        to: Frame,
+    },
+    Connect {
+        index: usize,
+        connection: Connection,
+    },
+    Disconnect {
+        index: usize,
+        connection: Connection,
+    },
+    /// Crear (`before` vacío), reemplazar o borrar (`after` vacío) una secuencia.
+    Sequence {
+        index: usize,
+        before: Option<Sequence>,
+        after: Option<Sequence>,
+    },
+    Style {
+        id: ElementId,
+        from: Box<Style>,
+        to: Box<Style>,
+    },
+    Rename {
+        id: ElementId,
+        from: String,
+        to: String,
+    },
+    Constraints {
+        id: ElementId,
+        from: Option<Constraints>,
+        to: Option<Constraints>,
+    },
+    PipeStyle {
+        id: ElementId,
+        from: PipeStyle,
+        to: PipeStyle,
+    },
+    /// Parámetros de un sensor (el id no cambia).
+    Sensor {
+        from: Box<Sensor>,
+        to: Box<Sensor>,
+    },
+    Power {
+        id: ElementId,
+        from: Option<f64>,
+        to: Option<f64>,
+    },
+    /// Crear (`from` vacío), reemplazar o borrar (`to` vacío) un tipo del catálogo.
+    Component {
+        index: usize,
+        from: Option<Box<crate::catalog::ComponentType>>,
+        to: Option<Box<crate::catalog::ComponentType>>,
+    },
+    /// Nombre y configuración del proyecto.
+    Info {
+        from: Box<(String, crate::settings::Settings)>,
+        to: Box<(String, crate::settings::Settings)>,
+    },
+    /// Orden de los equipos, del fondo al frente.
+    Restack {
+        from: Vec<ElementId>,
+        to: Vec<ElementId>,
+    },
+    /// Cambios que van juntos; se aplican en orden y se deshacen al revés.
+    Batch {
+        label: String,
+        edits: Vec<Edit>,
+    },
+}
+
+fn swap<T>(from: T, to: T) -> (T, T) {
+    (to, from)
+}
+
+impl Edit {
+    pub fn inverse(&self) -> Edit {
+        match self.clone() {
+            Self::Add(p) => Self::Remove(p),
+            Self::Remove(p) => Self::Add(p),
+            Self::Move { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Move { id, from, to }
+            }
+            Self::Resize { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Resize { id, from, to }
+            }
+            Self::Frame { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Frame { id, from, to }
+            }
+            Self::Connect { index, connection } => Self::Disconnect { index, connection },
+            Self::Disconnect { index, connection } => Self::Connect { index, connection },
+            Self::Sequence {
+                index,
+                before,
+                after,
+            } => Self::Sequence {
+                index,
+                before: after,
+                after: before,
+            },
+            Self::Style { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Style { id, from, to }
+            }
+            Self::Sensor { from, to } => Self::Sensor { from: to, to: from },
+            Self::Power { id, from, to } => Self::Power {
+                id,
+                from: to,
+                to: from,
+            },
+            Self::Rename { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Rename { id, from, to }
+            }
+            Self::Constraints { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Constraints { id, from, to }
+            }
+            Self::PipeStyle { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::PipeStyle { id, from, to }
+            }
+            Self::Restack { from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Restack { from, to }
+            }
+            Self::Info { from, to } => Self::Info { from: to, to: from },
+            Self::Component { index, from, to } => Self::Component {
+                index,
+                from: to,
+                to: from,
+            },
+            Self::Batch { label, edits } => Self::Batch {
+                label,
+                edits: edits.iter().rev().map(Edit::inverse).collect(),
+            },
+        }
+    }
+}
+
+pub(crate) fn touches(c: &Connection, id: &ElementId) -> bool {
+    &c.from.element_id == id || &c.to.element_id == id
+}

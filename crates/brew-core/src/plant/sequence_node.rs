@@ -1,0 +1,220 @@
+//! Lo que hace cada clase de nodo con la entidad que entra: acciones, esperas, decisiones por
+//! probabilidad, atributos, registros, llamadas a otra secuencia y el recurso de un Process
+//! (cola, enciende su equipo mientras atiende). Lo que toca el almacén está en
+//! `sequence_material.rs`.
+
+use super::Plant;
+use super::sequence_step::Entry;
+use crate::equipment::EquipmentState;
+use crate::event::Severity;
+use crate::sequence::{RunStatus, Sequence, Step, StepKind};
+
+impl Plant {
+    pub(super) fn enter(&mut self, seq: &Sequence, i: usize, step: &Step) -> Entry {
+        let p = &step.params;
+        // Cualquier nodo puede accionar equipos al entrar (un retardo que apaga la bomba).
+        if !step.kind.acts()
+            && let Err(e) = self.apply_actions(step)
+        {
+            return Entry::Fail(e);
+        }
+        if let (Some(d), Some(r)) = (p.duration, self.run.as_mut())
+            && matches!(step.kind, StepKind::Delay)
+        {
+            r.entity.delay_s = d.sample(&mut r.rng);
+        }
+        match step.kind {
+            StepKind::Process | StepKind::Preparation => match self.apply_actions(step) {
+                Ok(()) => Entry::Stay,
+                Err(e) => Entry::Fail(e),
+            },
+            StepKind::Authorization => Entry::Wait(
+                RunStatus::WaitingAuthorization,
+                format!("«{}» espera la autorización de un supervisor", step.label),
+            ),
+            StepKind::ManualInput => {
+                let fields = if p.fields.is_empty() {
+                    "datos".into()
+                } else {
+                    p.fields.join(", ")
+                };
+                Entry::Wait(
+                    RunStatus::WaitingOperator,
+                    format!("«{}»: captura {fields} y continúa", step.label),
+                )
+            }
+            StepKind::Document => {
+                let note = if step.note.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {}", step.note)
+                };
+                self.note(i, format!("Registro «{}»{note}", step.label));
+                Entry::Next
+            }
+            StepKind::OffPage => {
+                self.note(i, format!("Sigue en «{}»", step.label));
+                Entry::Next
+            }
+            StepKind::Connector => Entry::Next,
+            StepKind::Predefined => self.call(seq, i, step),
+            StepKind::Storage => self.store(i, step),
+            StepKind::Create => self.create(i, step),
+            StepKind::Decide => match p.chance {
+                Some(chance) => {
+                    let roll = self.run.as_mut().map_or(1.0, |r| r.rng.unit());
+                    if roll < chance {
+                        Entry::Next
+                    } else {
+                        Entry::Branch(
+                            seq.fail_index(i),
+                            format!("{:.0} % de «Sí» no salió", chance * 100.0),
+                        )
+                    }
+                }
+                None => Entry::Stay,
+            },
+            StepKind::Assign => {
+                if let Some(r) = &mut self.run {
+                    for a in &p.assign {
+                        r.entity.attrs.retain(|(k, _)| k != &a.key);
+                        r.entity.attrs.push((a.key.clone(), a.value.clone()));
+                    }
+                }
+                Entry::Next
+            }
+            StepKind::Record => {
+                let n = self.run.as_mut().map_or(0.0, |r| {
+                    let s = r.stat(i);
+                    s.record += 1.0;
+                    s.record
+                });
+                self.note(i, format!("«{}»: {n:.0}", step.label));
+                Entry::Next
+            }
+            StepKind::Separate => {
+                if let Some(r) = &mut self.run {
+                    let (to, entity) = (seq.next_index(i).unwrap_or(usize::MAX), r.entity.clone());
+                    for _ in 1..p.count.max(1) {
+                        r.spawn(to, entity.clone());
+                    }
+                }
+                Entry::Next
+            }
+            StepKind::Dispose => self.dispose(step),
+            StepKind::Decision
+            | StepKind::Data
+            | StepKind::Delay
+            | StepKind::Module
+            | StepKind::Batch => Entry::Stay,
+        }
+    }
+
+    /// ¿Puede la entidad empezar a contar su tiempo? Process espera su turno en el recurso y
+    /// Batch a juntar sus entidades.
+    pub(super) fn ready(&mut self, seq: &Sequence, i: usize, step: &Step) -> bool {
+        match step.kind {
+            StepKind::Module => self.seize(i, step),
+            StepKind::Batch => self.group(seq, i, step),
+            _ => true,
+        }
+    }
+
+    fn seize(&mut self, i: usize, step: &Step) -> bool {
+        let Some(r) = &mut self.run else { return false };
+        if r.entity.seized {
+            return true;
+        }
+        let (busy, _) = r.at(i);
+        if busy >= step.params.capacity.max(1) {
+            return false;
+        }
+        r.entity.seized = true;
+        r.entity.delay_s = step.params.duration.map_or(0.0, |d| d.sample(&mut r.rng));
+        if let Some(e) = step.params.resource.clone()
+            && self
+                .project
+                .equipment(&e)
+                .is_some_and(|q| q.state == EquipmentState::Off)
+            && let Ok((source, kind)) = self.operate(&e, EquipmentState::On)
+        {
+            self.emit(source, Severity::Info, kind);
+            if let Some(r) = &mut self.run {
+                r.turned_on.push(e);
+            }
+        }
+        true
+    }
+
+    /// Al salir de un Process suelta el recurso; si nadie más lo usa, apaga su equipo.
+    pub(super) fn leave(&mut self, step: &Step, i: usize) {
+        if step.kind != StepKind::Module {
+            return;
+        }
+        let Some(r) = &mut self.run else { return };
+        r.entity.seized = false;
+        let still = r.at(i).0 > 0;
+        if let Some(e) = step.params.resource.clone()
+            && !still
+            && self
+                .project
+                .equipment(&e)
+                .is_some_and(|q| q.state == EquipmentState::On)
+            && let Ok((source, kind)) = self.operate(&e, EquipmentState::Off)
+        {
+            self.emit(source, Severity::Info, kind);
+        }
+    }
+
+    /// Proceso predefinido: entra a la secuencia llamada y vuelve al terminarla.
+    fn call(&mut self, seq: &Sequence, i: usize, step: &Step) -> Entry {
+        let Some(id) = step.params.call.clone() else {
+            return Entry::Fail(format!("«{}» no dice qué secuencia ejecutar", step.label));
+        };
+        let Some(start) = self.project.sequence(&id).map(|s| s.start_index()) else {
+            return Entry::Fail(format!("la secuencia {id} no existe"));
+        };
+        let Some(r) = &mut self.run else {
+            return Entry::Moved;
+        };
+        if id == seq.id || r.stack.iter().any(|(s, ..)| s == &id) || !r.others.is_empty() {
+            return Entry::Fail(format!(
+                "«{}» no puede llamar a {id} ahora (se llamaría a sí misma o hay entidades en curso)",
+                step.label
+            ));
+        }
+        let done = std::mem::take(&mut r.done);
+        r.stack.push((seq.id.clone(), i, seq.next_index(i), done));
+        r.sequence_id = id;
+        r.step = start.unwrap_or(usize::MAX);
+        r.restart();
+        Entry::Moved
+    }
+
+    pub(super) fn apply_actions(&mut self, step: &Step) -> Result<(), String> {
+        for a in &step.actions {
+            let to = if a.turn_on {
+                EquipmentState::On
+            } else {
+                EquipmentState::Off
+            };
+            let current = self.project.equipment(&a.equipment_id).map(|e| e.state);
+            // Apagar algo que ya no está encendido (bloqueado, en falla) no es un error del paso.
+            let done = current == Some(to)
+                || (!a.turn_on && current.is_some_and(|s| s != EquipmentState::On));
+            if done {
+                continue;
+            }
+            let (source, kind) = self
+                .operate(&a.equipment_id, to)
+                .map_err(|e| e.to_string())?;
+            self.emit(source, Severity::Info, kind);
+            if a.turn_on
+                && let Some(r) = &mut self.run
+            {
+                r.turned_on.push(a.equipment_id.clone());
+            }
+        }
+        Ok(())
+    }
+}

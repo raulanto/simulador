@@ -1,0 +1,123 @@
+//! Aplica un cambio ya validado al proyecto.
+
+use super::Edit;
+use super::touches;
+use crate::project::Project;
+
+fn insert_at<T>(v: &mut Vec<T>, index: usize, item: T) {
+    v.insert(index.min(v.len()), item);
+}
+
+impl Edit {
+    /// Aplica el cambio. Ya fue validado al planearlo.
+    pub(crate) fn apply(&self, project: &mut Project) {
+        match self {
+            Self::Add(p) => {
+                insert_at(&mut project.equipment, p.index, p.equipment.clone());
+                for (i, s) in &p.sensors {
+                    insert_at(&mut project.sensors, *i, s.clone());
+                }
+                for (i, c) in &p.connections {
+                    insert_at(&mut project.connections, *i, c.clone());
+                }
+            }
+            Self::Remove(p) => {
+                let id = &p.equipment.id;
+                project.connections.retain(|c| !touches(c, id));
+                project.sensors.retain(|s| &s.equipment_id != id);
+                project.equipment.retain(|e| &e.id != id);
+            }
+            Self::Move { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.position = *to;
+                }
+            }
+            Self::Resize { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.size = *to;
+                }
+            }
+            Self::Frame { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    (e.position, e.size) = *to;
+                }
+            }
+            Self::Connect { index, connection } => {
+                insert_at(&mut project.connections, *index, connection.clone());
+            }
+            Self::Disconnect { connection, .. } => {
+                project.connections.retain(|c| c.id != connection.id);
+            }
+            Self::Sequence {
+                index,
+                before,
+                after,
+            } => {
+                if let Some(id) = before.as_ref().or(after.as_ref()).map(|s| &s.id) {
+                    project.sequences.retain(|s| &s.id != id);
+                }
+                if let Some(s) = after {
+                    insert_at(&mut project.sequences, *index, s.clone());
+                }
+            }
+            Self::Style { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.style = (**to).clone();
+                }
+            }
+            Self::Rename { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.tag = to.clone();
+                }
+            }
+            Self::Constraints { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.constraints = *to;
+                }
+            }
+            Self::PipeStyle { id, to, .. } => {
+                if let Some(c) = project.connections.iter_mut().find(|c| &c.id == id) {
+                    c.style = to.clone();
+                }
+            }
+            Self::Sensor { to, .. } => {
+                if let Some(s) = project.sensors.iter_mut().find(|s| s.id == to.id) {
+                    *s = (**to).clone();
+                }
+            }
+            Self::Power { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.power_w = *to;
+                }
+            }
+            Self::Component { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.catalog.iter().position(|t| t.id == f.id));
+                match (at, to) {
+                    (Some(i), Some(t)) => project.catalog[i] = (**t).clone(),
+                    (Some(i), None) => {
+                        project.catalog.remove(i);
+                    }
+                    (None, Some(t)) => insert_at(&mut project.catalog, *index, (**t).clone()),
+                    (None, None) => {}
+                }
+            }
+            Self::Info { to, .. } => {
+                project.name = to.0.clone();
+                project.settings = to.1.clone();
+            }
+            Self::Restack { to, .. } => {
+                let rank = |id: &crate::id::ElementId| {
+                    to.iter().position(|x| x == id).unwrap_or(usize::MAX)
+                };
+                project.equipment.sort_by_key(|e| rank(&e.id));
+            }
+            Self::Batch { edits, .. } => {
+                for edit in edits {
+                    edit.apply(project);
+                }
+            }
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta cervecera casera: equipos, sensores y materiales sobre un canvas 2D a escala, con un tablero que enciende, apaga y arranca equipos en cadena, alertas, bitácoras por elemento y trazabilidad de materiales.
 
-> **Estado: fase 0, definición.** Aún no hay código. Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
+> **Estado: fase 1c terminada** (simulación determinista, tablero, secuencias, interbloqueos, alertas y etapas sobre el plano a escala de la 1b). Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
 
 ---
 
@@ -45,9 +45,12 @@ cerveceria/
 │  ├─ brew-sim/               # motor de simulación determinista (paso fijo, semilla)
 │  ├─ brew-io/                # trait SignalSource / ActuatorSink; driver Sim y driver Real (vacío)
 │  ├─ brew-store/             # guardar y cargar proyectos, bitácoras y movimientos (JSON + migraciones)
+│  ├─ brew-db/                # espacio de trabajo en SQLite: proyectos, plantillas y bitácora (ADR 0001)
 │  └─ brew-app/               # aplicación GPUI con Ely: canvas, tablero, paneles
 ├─ projects/
-│  └─ plantilla-herms.brew.json
+│  ├─ plantilla-herms.brew.json   # cervecería casera (plantilla base)
+│  ├─ plantilla-agua.brew.json    # planta de agua simple, con su propio catálogo
+│  └─ plantilla-vacia.brew.json   # proyecto vacío
 └─ docs/adr/                  # decisiones de arquitectura
 ```
 
@@ -59,7 +62,7 @@ cerveceria/
 |---|---|
 | Plano 2D con reglas, cuadrícula, guías y zoom | `canvas::InfiniteCanvas`, `Viewport`, `Frame`, `Guide`, `ZoomControls`, `MiniMap` |
 | Equipos conectados por puertos | `canvas::NodeGraph`, `Node`, `Port`, `Edge` |
-| Editor de secuencias en cadena | `canvas::FlowChart`, `Step`, `StepKind` |
+| Editor de secuencias (ventana propia, diagrama de flujo ISO 5807 y módulos estilo Arena, salidas «Sí» y «No») | `canvas::InfiniteCanvas` para las flechas, `MiniMap`, `ZoomControls`; las formas ISO se pintan con `PathBuilder` porque Ely solo trae rectángulo, rombo y terminal |
 | Panel de parámetros del elemento | `canvas::InspectorPanel`, `LayerPanel`, `HistoryPanel` (deshacer) |
 | Alertas e incidentes | `dashboard::AlertList`, `MonitorAlert`, `AlertState`, `Incident` |
 | Bitácora en vivo | `dashboard::EventStream`, `StreamEvent` |
@@ -108,6 +111,15 @@ Cada movimiento es un registro **inmutable** (entrada, salida, reserva, ajuste) 
 - *Hacia atrás*: ¿qué lotes de malta, lúpulo y levadura lleva este lote de cerveza?
 - *Hacia adelante*: ¿en qué lotes de cerveza se usó este lote de lúpulo del proveedor?
 
+### Cómo quedó en la fase 1d
+
+- **Base de datos (esquema 8, ADR 0001)**: los proyectos viven en una base SQLite del espacio de trabajo (`%APPDATA%\brew-sim\workspace.db` o `BREW_DB`), cada uno como su documento completo y con la bitácora aparte, de solo agregar. El `.brew.json` queda para importar y exportar, y todas las versiones de esquema siguen cargando. Cada proyecto trae su catálogo de componentes (tipos con modelo de simulación); hay plantillas «Proyecto vacío», «Cervecería casera HERMS (base)» y «Planta de agua simple», y cualquier proyecto se guarda como plantilla. Al abrir sin argumento se ve la pantalla de inicio: proyectos recientes y todos (buscar, filtrar, ordenar, tarjetas o tabla, abrir, duplicar, renombrar, configurar, exportar, archivar y borrar escribiendo el nombre), plantillas con vista previa y el asistente «Nuevo proyecto» en nueve pasos (general, plantilla y qué copiar, simulación, plano, catálogo, almacén y lotes, usuarios y roles, alertas y resumen). La misma configuración se edita después por pestañas desde el engrane de la barra.
+- **Dónde vive**: almacén, recetas, lotes de producción, roles y usuarios van dentro del mismo `.brew.json` (esquema 4; el 5 pasa las secuencias a grafo y el 6 les da formas ISO y módulos estilo Arena), no en un `.brewdata.json` aparte. Un solo archivo se guarda de una vez y no puede quedar con un plano de una versión y un almacén de otra; la trazabilidad apunta a ids del plano (la olla donde entra la malta) y viaja con él. Si el historial crece mucho, separarlo es una migración más.
+- **Movimientos**: `Receipt`, `Reservation`, `Release`, `Consumption`, `Adjustment` (con signo) y `Return`. Las existencias, lo reservado y lo disponible se calculan de ellos; no hay un saldo guardado que pueda desviarse. Un ajuste no puede dejar el lote bajo cero ni bajo lo reservado.
+- **Lote de producción**: se crea en E0 y reserva toda la receta por FEFO (todo o nada; los lotes caducados o sin aprobar no cuentan). Sin lote, la planta no sale de E0 cuando el proyecto tiene recetas. Al entrar a cada etapa se consume lo que la receta pide ahí; la malta consumida entra como grano a la olla indicada y el macerado solo convierte si hay grano. Se cierra en E9 con sus KPIs y lo no usado se libera.
+- **Permisos**: Operador, Supervisor y Administrador, con 12 permisos editables por rol. Todo `Command` se valida en `brew-core`. Encender un equipo marcado `requires_authorization` (EH-101 y EH-103 en la plantilla) sin «Autorizar equipo crítico» lo deja *esperando autorización* con una solicitud que un supervisor aprueba o rechaza. Arrancar una secuencia que enciende equipo crítico pide ese permiso, porque la secuencia lo enciende sin preguntar. Seguir más allá de un nodo «Autorización» de una secuencia también lo pide.
+- **KPIs** (`brew-core/src/kpi`), calculados de los eventos del lote: tiempo por etapa, rendimiento (litros de LT-301 contra los de la receta), eficiencia aproximada del macerado (densidad de DT-201 al entrar a E6 contra el potencial de la malta consumida), energía en kWh, consumo contra receta, alertas y disponibilidad de cada equipo.
+
 ---
 
 ## 5. Dependencias y requisitos
@@ -134,7 +146,7 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 - **Windows**: MSVC y el SDK de Windows.
 - Ely parcha `pulldown-cmark` con una copia propia, y ese parche no llega a quien lo usa como dependencia. Si la primera compilación falla en `ely-documents`, agrega el mismo parche apuntando a esa revisión de Ely.
 
-*Todavía no se ha hecho una compilación completa con estas versiones. Es la primera tarea de la fase 1.*
+*Compilación completa verificada el 2026-12-17 con Rust 1.100.1 en Windows (MSVC). No hizo falta el parche de `pulldown-cmark`.*
 
 ---
 
@@ -146,7 +158,7 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 4. **Unidades del SI en el dominio** (°C, L, kg, Pa, mm, s). Las conversiones solo se hacen en la interfaz. El canvas guarda posiciones en milímetros, no en píxeles.
 5. **Todo cambio es un evento.** Las bitácoras, los KPIs y la trazabilidad salen del mismo flujo de eventos, así nunca se contradicen.
 6. **Archivos de proyecto con versión** (`"schema": 1`) y migraciones desde el inicio.
-7. **Envasado como módulo enchufable**: definir ya el `trait ProcessModule` (etapas, equipos y consumos de material que aporta) e implementar la cocción con él. En la fase 2, el envasado se agrega como otro módulo que consume el lote de BT-301 y los materiales botella, tapa y etiqueta, sin cambiar el núcleo.
+7. **Envasado como módulo enchufable**: definir ya el `trait ProcessModule` (etapas, equipos y consumos de material que aporta) e implementar la cocción con él. En la fase 2, el envasado se agrega como otro módulo que consume el lote de BT-301 y los materiales botella, tapa y etiqueta, sin cambiar el núcleo. Hecho en la 1d: `brew-core/src/module.rs` define `ProcessModule` (`name`, `stages`, `equipment`, `consumption(receta, etapa)`) y `Brewing` lo implementa con E0–E7 y E9. Para la fase 2: un `Packaging` que declare la etapa E8 y los tipos de equipo de envasado, se agrega a `MODULES`, sus líneas de receta (botella, tapa, etiqueta en E8) se consumen por el mismo camino que la malta, y su producto sale del lote de BT-301; el núcleo no cambia.
 8. **Seguridad en el modo real**: el software no sustituye el paro de emergencia físico ni las protecciones eléctricas. Los interbloqueos críticos deben repetirse en el hardware.
 
 ---
@@ -159,6 +171,8 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 | **1a** | Workspace, compilación base con Ely, `brew-core` con equipos, sensores, eventos y bitácoras, archivo de proyecto |
 | **1b** | Canvas 2D a escala: catálogo, arrastrar, conectar, medir, panel del elemento con su bitácora |
 | **1c** | Motor de simulación, tablero (encender, apagar, secuencias en cadena), interbloqueos, alertas y etapas |
-| **1d** | Materiales: recepción, inspección, almacén, consumo y trazabilidad; roles y permisos; KPIs |
+| **1d** | Materiales: recepción, inspección, almacén, consumo y trazabilidad; roles y permisos; KPIs *(hecha)* |
+| **1d+** | Diagrama de flujo con formas ISO 5807 y módulos de simulación estilo Arena (entidades, colas, recursos, distribuciones sembradas) conectados al almacén y a los lotes; plantillas «Recepción de materiales» y «Proceso completo» *(hecha)* |
+| **1e** | Plataforma genérica: base de datos SQLite del espacio de trabajo, catálogo de componentes por proyecto, plantillas (vacío, cervecería, agua) y «Guardar como plantilla» *(primera ronda hecha, más pantalla de inicio, asistente y configuración por proyecto; faltan etapas, almacenes y reglas de lote configurables)* |
 | **2** | Módulo de envasado |
 | **3** | Driver real (MQTT o Modbus) con hardware de prueba |

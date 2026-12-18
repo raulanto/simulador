@@ -1,0 +1,9 @@
+[package]
+name = "brew-sim"
+description = "Motor de simulación determinista: temperatura, nivel, transferencias, glicol y fermentación"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+brew-core.workspace = true
+rand_chacha.workspace = true

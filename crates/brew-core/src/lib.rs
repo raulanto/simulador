@@ -1,0 +1,67 @@
+//! Dominio de la planta cervecera. Sin dependencias de interfaz.
+
+pub mod alert;
+pub mod auth;
+pub mod catalog;
+pub mod command;
+pub mod condition;
+pub mod connection;
+pub mod console;
+pub mod edit;
+pub mod equipment;
+pub mod error;
+pub mod event;
+pub mod id;
+pub mod interlock;
+pub mod kpi;
+pub mod layout;
+pub mod log;
+pub mod materials;
+pub mod module;
+pub mod plant;
+pub mod production;
+pub mod project;
+pub mod readings;
+pub mod sensor;
+pub mod sequence;
+pub mod settings;
+pub mod setup;
+pub mod stage;
+pub mod style;
+pub mod units;
+
+#[cfg(test)]
+mod test_support;
+
+pub use alert::{Alert, AlertBook, AlertState};
+pub use auth::{Permission, Role, User};
+pub use catalog::ComponentType;
+pub use command::{Command, CommandError, EditCommand};
+pub use condition::Condition;
+pub use connection::{Connection, Port, PortDirection, PortKind, PortRef};
+pub use edit::History;
+pub use equipment::{Equipment, EquipmentKind, EquipmentState};
+pub use error::ProjectError;
+pub use event::{Event, EventKind, Severity, UserId};
+pub use id::ElementId;
+pub use interlock::Interlock;
+pub use kpi::Kpis;
+pub use layout::{CATALOG, CatalogEntry, Grid, Measurement, measure};
+pub use log::Log;
+pub use materials::{
+    Inventory, InventoryCommand, Lot, LotStatus, Material, MaterialKind, Movement, MovementKind,
+};
+pub use module::{Brewing, ProcessModule};
+pub use plant::{PLANT_SOURCE, Plant};
+pub use production::{Batch, BatchCommand, BatchStatus, Recipe, RecipeLine};
+pub use project::{Mode, Project, SCHEMA_VERSION};
+pub use readings::Readings;
+pub use sensor::{Comparison, Sensor, SensorKind, Threshold};
+pub use sequence::{
+    Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,
+    RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepParams, Token,
+};
+pub use settings::{PickPolicy, Settings};
+pub use stage::{Stage, StageRule};
+pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};
+pub use units::{PositionMm, Range, SizeMm, Unit};

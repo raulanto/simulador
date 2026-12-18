@@ -1,0 +1,136 @@
+//! Panel de secuencias: elegir, ejecutar, pausar, continuar o autorizar y abortar, el estado y
+//! el paso en curso. La edición está en el editor de diagrama (su propia ventana).
+
+use brew_core::{Command, Plant, RunStatus};
+use ely_gpui_component::{
+    buttons::{Button, ButtonVariant},
+    primitives::IconName,
+    theme::ActiveTheme,
+    typography::Heading,
+};
+use gpui::{
+    App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, div,
+};
+
+use super::{act, act_cx};
+use crate::app::PlantWindow;
+
+pub fn sequences(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> impl IntoElement {
+    let colors = &cx.theme().colors;
+    let run = plant.run();
+    let busy = run.is_some_and(|r| !r.status.is_over());
+    let current = w.current_sequence();
+    let picker = plant.project.sequences.iter().map(|s| {
+        let id = s.id.clone();
+        let chosen = current.is_some_and(|c| c.id == s.id);
+        Button::new(format!("elegir-{}", s.id), s.name.clone())
+            .variant(if chosen {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Secondary
+            })
+            .on_click(act(&this, move |w| w.pick_sequence(id.clone())))
+    });
+    let open_id = current.map(|s| s.id.clone());
+    let panel = div()
+        .id("secuencias")
+        .flex()
+        .flex_col()
+        .gap_2()
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .child(
+            Button::new("abrir-editor", "Abrir editor de secuencias")
+                .icon(IconName::Workflow)
+                .variant(ButtonVariant::Outline)
+                .on_click(act_cx(&this, move |w, cx| {
+                    w.open_sequence_editor(open_id.clone(), cx)
+                })),
+        )
+        .child(div().flex().flex_wrap().gap_1().children(picker));
+    let Some(seq) = current else {
+        return panel.child(
+            div()
+                .text_sm()
+                .text_color(colors.fg_muted)
+                .child("El proyecto no tiene secuencias. Créalas en el editor."),
+        );
+    };
+    let running_here = run.filter(|r| r.sequence_id == seq.id);
+    let status = running_here.map_or("Detenida".to_string(), |r| {
+        format!(
+            "{} · paso {} de {} · {:.0} s",
+            r.status.label(),
+            (r.step + 1).min(seq.steps.len()),
+            seq.steps.len(),
+            r.step_elapsed_s
+        )
+    });
+    let start_id = seq.id.clone();
+    let status_of = running_here.map(|r| r.status);
+    let authorize = status_of == Some(RunStatus::WaitingAuthorization);
+    let controls = div()
+        .flex()
+        .flex_wrap()
+        .gap_1()
+        .child(
+            Button::new("ejecutar", "Ejecutar")
+                .variant(ButtonVariant::Primary)
+                .disabled(busy)
+                .on_click(act(&this, move |w| {
+                    w.run(Command::StartSequence {
+                        sequence_id: start_id.clone(),
+                    })
+                })),
+        )
+        .child(match status_of {
+            Some(RunStatus::Paused) => Button::new("pausar", "Reanudar")
+                .on_click(act(&this, |w| w.run(Command::ResumeSequence))),
+            _ => Button::new("pausar", "Pausar")
+                .disabled(status_of != Some(RunStatus::Running))
+                .on_click(act(&this, |w| w.run(Command::PauseSequence))),
+        })
+        .child(
+            Button::new(
+                "continuar",
+                if authorize { "Autorizar" } else { "Continuar" },
+            )
+            .disabled(!authorize && status_of != Some(RunStatus::WaitingOperator))
+            .on_click(act(&this, |w| w.run(Command::ContinueSequence))),
+        )
+        .child(
+            Button::new("abortar", "Abortar")
+                .variant(ButtonVariant::Danger)
+                .disabled(!busy)
+                .on_click(act(&this, |w| w.run(Command::AbortSequence))),
+        );
+    // Pasos en el orden del grafo, con el actual resaltado (solo lectura).
+    let active = running_here.filter(|r| !r.status.is_over()).map(|r| r.step);
+    let order: Vec<usize> = std::iter::successors(seq.start_index(), |i| seq.next_index(*i))
+        .take(seq.steps.len())
+        .collect();
+    let steps = order.into_iter().map(|i| {
+        let s = &seq.steps[i];
+        let now = active == Some(i);
+        div()
+            .text_sm()
+            .px_2()
+            .py_1()
+            .rounded_sm()
+            .border_1()
+            .border_color(if now { colors.accent } else { colors.border })
+            .child(format!("{} · {}", s.kind.label(), s.label))
+    });
+    panel
+        .child(Heading::h4(seq.name.clone()))
+        .child(div().text_sm().child(status))
+        .child(controls)
+        .children(steps)
+}

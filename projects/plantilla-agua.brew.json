@@ -1,0 +1,618 @@
+{
+  "schema": 8,
+  "name": "Planta de agua simple",
+  "mode": "Test",
+  "equipment": [
+    {
+      "id": "tr-101",
+      "tag": "TR-101",
+      "kind": "Valve",
+      "component": "tipo-toma",
+      "position": {
+        "x": 100.0,
+        "y": 300.0
+      },
+      "size": {
+        "width": 150.0,
+        "height": 150.0
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ],
+      "mounted_on": null,
+      "style": {
+        "shape": "Auto",
+        "radius_mm": 0.0,
+        "fill": null,
+        "stroke": null,
+        "stroke_mm": 0.0,
+        "line": "Solid",
+        "opacity": 1.0,
+        "hidden": false,
+        "locked": false
+      }
+    },
+    {
+      "id": "ci-101",
+      "tag": "CI-101",
+      "kind": "Tank",
+      "component": "tipo-cisterna",
+      "position": {
+        "x": 500.0,
+        "y": 200.0
+      },
+      "size": {
+        "width": 800.0,
+        "height": 700.0
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ],
+      "mounted_on": null,
+      "style": {
+        "shape": "Auto",
+        "radius_mm": 0.0,
+        "fill": null,
+        "stroke": null,
+        "stroke_mm": 0.0,
+        "line": "Solid",
+        "opacity": 1.0,
+        "hidden": false,
+        "locked": false
+      }
+    },
+    {
+      "id": "ba-101",
+      "tag": "BA-101",
+      "kind": "Pump",
+      "component": "tipo-bomba-agua",
+      "position": {
+        "x": 1500.0,
+        "y": 800.0
+      },
+      "size": {
+        "width": 220.0,
+        "height": 160.0
+      },
+      "state": "Off",
+      "power_w": 750.0,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ],
+      "mounted_on": null,
+      "style": {
+        "shape": "Auto",
+        "radius_mm": 0.0,
+        "fill": null,
+        "stroke": null,
+        "stroke_mm": 0.0,
+        "line": "Solid",
+        "opacity": 1.0,
+        "hidden": false,
+        "locked": false
+      }
+    },
+    {
+      "id": "tc-101",
+      "tag": "TC-101",
+      "kind": "Tank",
+      "component": "tipo-cloracion",
+      "position": {
+        "x": 2000.0,
+        "y": 250.0
+      },
+      "size": {
+        "width": 600.0,
+        "height": 800.0
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [
+        {
+          "id": "in",
+          "kind": "Fluid",
+          "direction": "In"
+        },
+        {
+          "id": "out",
+          "kind": "Fluid",
+          "direction": "Out"
+        }
+      ],
+      "mounted_on": null,
+      "style": {
+        "shape": "Auto",
+        "radius_mm": 0.0,
+        "fill": null,
+        "stroke": null,
+        "stroke_mm": 0.0,
+        "line": "Solid",
+        "opacity": 1.0,
+        "hidden": false,
+        "locked": false
+      }
+    }
+  ],
+  "sensors": [
+    {
+      "id": "lt-101",
+      "tag": "LT-101",
+      "kind": "Level",
+      "unit": "Liter",
+      "equipment_id": "ci-101",
+      "range": {
+        "min": 0.0,
+        "max": 1000.0
+      },
+      "resolution": 0.5,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
+      "noise": 0.2,
+      "thresholds": [
+        {
+          "severity": "Warning",
+          "comparison": "Below",
+          "value": 20.0
+        }
+      ]
+    },
+    {
+      "id": "lt-102",
+      "tag": "LT-102",
+      "kind": "Level",
+      "unit": "Liter",
+      "equipment_id": "tc-101",
+      "range": {
+        "min": 0.0,
+        "max": 800.0
+      },
+      "resolution": 0.5,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
+      "noise": 0.2,
+      "thresholds": [
+        {
+          "severity": "Critical",
+          "comparison": "Above",
+          "value": 780.0
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "l-001",
+      "from": {
+        "element_id": "tr-101",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "ci-101",
+        "port_id": "in"
+      },
+      "style": {
+        "color": null,
+        "width_mm": 0.0,
+        "line": "Solid",
+        "hidden": false
+      }
+    },
+    {
+      "id": "l-002",
+      "from": {
+        "element_id": "ci-101",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "ba-101",
+        "port_id": "in"
+      },
+      "style": {
+        "color": null,
+        "width_mm": 0.0,
+        "line": "Solid",
+        "hidden": false
+      }
+    },
+    {
+      "id": "l-003",
+      "from": {
+        "element_id": "ba-101",
+        "port_id": "out"
+      },
+      "to": {
+        "element_id": "tc-101",
+        "port_id": "in"
+      },
+      "style": {
+        "color": null,
+        "width_mm": 0.0,
+        "line": "Solid",
+        "hidden": false
+      }
+    }
+  ],
+  "interlocks": [
+    {
+      "equipment_id": "ba-101",
+      "description": "La bomba no trabaja en seco",
+      "conditions": [
+        {
+          "SensorAtLeast": {
+            "sensor_id": "lt-101",
+            "value": 5.0
+          }
+        }
+      ]
+    }
+  ],
+  "stages": [],
+  "sequences": [
+    {
+      "id": "sq-llenado",
+      "name": "Llenar y clorar",
+      "steps": [
+        {
+          "id": "p1",
+          "kind": "Process",
+          "label": "Llenar la cisterna con 30 L",
+          "actions": [
+            {
+              "equipment_id": "tr-101",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtLeast": {
+                "sensor_id": "lt-101",
+                "value": 30.0
+              }
+            }
+          ],
+          "timeout_s": 600.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "p2"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 160.0
+          }
+        },
+        {
+          "id": "p2",
+          "kind": "Process",
+          "label": "Pasar 20 L al tanque de cloración",
+          "actions": [
+            {
+              "equipment_id": "tr-101",
+              "turn_on": false
+            },
+            {
+              "equipment_id": "ba-101",
+              "turn_on": true
+            }
+          ],
+          "advance": [
+            {
+              "SensorAtLeast": {
+                "sensor_id": "lt-102",
+                "value": 20.0
+              }
+            }
+          ],
+          "timeout_s": 600.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "p3"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 320.0
+          }
+        },
+        {
+          "id": "p3",
+          "kind": "Delay",
+          "label": "Contacto con cloro 10 min",
+          "actions": [
+            {
+              "equipment_id": "ba-101",
+              "turn_on": false
+            }
+          ],
+          "advance": [
+            {
+              "ElapsedAtLeast": {
+                "seconds": 600.0
+              }
+            }
+          ],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 0.0,
+            "y": 480.0
+          }
+        }
+      ],
+      "start": "p1"
+    }
+  ],
+  "roles": [
+    {
+      "id": "operador",
+      "name": "Operador",
+      "permissions": [
+        "OperateEquipment",
+        "ReceiveMaterial",
+        "AcknowledgeAlerts"
+      ]
+    },
+    {
+      "id": "supervisor",
+      "name": "Supervisor",
+      "permissions": [
+        "OperateEquipment",
+        "AuthorizeCritical",
+        "ForceStage",
+        "EditRules",
+        "ReceiveMaterial",
+        "InspectMaterial",
+        "AdjustInventory",
+        "ManageBatches",
+        "AcknowledgeAlerts",
+        "ResetEmergency"
+      ]
+    },
+    {
+      "id": "administrador",
+      "name": "Administrador",
+      "permissions": [
+        "OperateEquipment",
+        "AuthorizeCritical",
+        "ForceStage",
+        "EditPlan",
+        "EditRules",
+        "ReceiveMaterial",
+        "InspectMaterial",
+        "AdjustInventory",
+        "ManageBatches",
+        "AcknowledgeAlerts",
+        "ManageUsers",
+        "ResetEmergency"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "operador",
+      "name": "Operador",
+      "role": "operador"
+    },
+    {
+      "id": "supervisor",
+      "name": "Supervisor",
+      "role": "supervisor"
+    },
+    {
+      "id": "admin",
+      "name": "Administrador",
+      "role": "administrador"
+    }
+  ],
+  "inventory": {
+    "suppliers": [
+      {
+        "id": "prov-red",
+        "name": "Red municipal"
+      },
+      {
+        "id": "prov-quimicos",
+        "name": "Químicos del Centro"
+      }
+    ],
+    "materials": [
+      {
+        "id": "agua-cruda",
+        "code": "AGC-001",
+        "name": "Agua cruda",
+        "kind": "Water",
+        "unit": "Liter",
+        "reorder_point": 200.0,
+        "supplier_id": "prov-red"
+      },
+      {
+        "id": "hipoclorito",
+        "code": "HIP-001",
+        "name": "Hipoclorito de sodio",
+        "kind": "Sanitizer",
+        "unit": "Liter",
+        "reorder_point": 5.0,
+        "supplier_id": "prov-quimicos"
+      }
+    ],
+    "lots": [],
+    "movements": []
+  },
+  "recipes": [],
+  "batches": [],
+  "catalog": [
+    {
+      "id": "tipo-toma",
+      "name": "Toma de red",
+      "category": "Entradas",
+      "model": "Valve",
+      "prefix": "TR",
+      "size": {
+        "width": 150.0,
+        "height": 150.0
+      },
+      "power_w": null,
+      "inputs": [],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-cisterna",
+      "name": "Cisterna",
+      "category": "Recipientes",
+      "model": "Tank",
+      "prefix": "CI",
+      "size": {
+        "width": 800.0,
+        "height": 700.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-bomba-agua",
+      "name": "Bomba de agua",
+      "category": "Movimiento",
+      "model": "Pump",
+      "prefix": "BA",
+      "size": {
+        "width": 220.0,
+        "height": 160.0
+      },
+      "power_w": 750.0,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-filtro",
+      "name": "Filtro de arena",
+      "category": "Tratamiento",
+      "model": "HeatExchanger",
+      "prefix": "FA",
+      "size": {
+        "width": 260.0,
+        "height": 420.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-cloracion",
+      "name": "Tanque de cloración",
+      "category": "Tratamiento",
+      "model": "Tank",
+      "prefix": "TC",
+      "size": {
+        "width": 600.0,
+        "height": 800.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "tipo-valvula",
+      "name": "Válvula de servicio",
+      "category": "Movimiento",
+      "model": "Valve",
+      "prefix": "XV",
+      "size": {
+        "width": 120.0,
+        "height": 120.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    }
+  ],
+  "settings": {
+    "general": {
+      "code": "",
+      "description": "",
+      "industry": "",
+      "owner": "",
+      "location": "",
+      "timezone": "America/Mexico_City",
+      "language": "es-ES",
+      "decimals": 1,
+      "date_format": "AAAA-MM-DD"
+    },
+    "simulation": {
+      "dt_s": 1.0,
+      "seed": 42,
+      "speed": 1,
+      "ambient_c": 18.0
+    },
+    "plan": {
+      "width_mm": 8000.0,
+      "height_mm": 4000.0,
+      "grid_mm": 50.0,
+      "snap": true
+    },
+    "store": {
+      "warehouse": "Almacén principal",
+      "lot_prefix": "L",
+      "lot_format": "{prefijo}-{n}",
+      "expiry_alert_days": 30,
+      "policy": "Fefo",
+      "inspection_required": true
+    },
+    "alerts": {
+      "delay_s": 5.0,
+      "hysteresis": 0.5
+    }
+  }
+}

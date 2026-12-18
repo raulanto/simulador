@@ -1,0 +1,13 @@
+[package]
+name = "brew-core"
+description = "Dominio de la planta cervecera: equipos, sensores, etapas, comandos, eventos y bitácoras"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+jiff.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

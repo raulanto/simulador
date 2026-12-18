@@ -1,0 +1,126 @@
+//! Barra de actividad (iconos fijos a la izquierda) y el panel de la sección elegida:
+//! tablero, secuencias, catálogo, capas, materiales, lotes, usuarios o solicitudes. Pulsar el
+//! icono activo cierra el panel.
+
+use brew_core::Plant;
+use ely_gpui_component::{
+    buttons::{ButtonVariant, IconButton},
+    primitives::IconName,
+    shell::{ActivityBar, ActivityItem},
+    typography::Heading,
+};
+use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
+
+use super::{
+    act, batches, board, catalog, layers, materials, projects, requests, sequences, users,
+};
+use crate::app::{PlantWindow, Side};
+
+const SECTIONS: [(Side, &str, IconName, &str); 9] = [
+    (
+        Side::Projects,
+        "proyectos",
+        IconName::FolderOpen,
+        "Proyectos y plantillas",
+    ),
+    (Side::Board, "tablero", IconName::LayoutDashboard, "Tablero"),
+    (
+        Side::Sequences,
+        "secuencias",
+        IconName::ListOrdered,
+        "Secuencias",
+    ),
+    (Side::Catalog, "catalogo", IconName::Package, "Catálogo"),
+    (Side::Layers, "capas", IconName::Layers, "Capas"),
+    (Side::Materials, "materiales", IconName::Box, "Materiales"),
+    (Side::Batches, "lotes", IconName::ClipboardCheck, "Lotes"),
+    (Side::Users, "usuarios", IconName::Users, "Usuarios y roles"),
+    (
+        Side::Requests,
+        "solicitudes",
+        IconName::Inbox,
+        "Solicitudes",
+    ),
+];
+
+pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
+    let open = plant.alerts().open().count() as u32;
+    let bar = SECTIONS.iter().fold(
+        ActivityBar::new("actividad"),
+        |bar, (side, id, icon, label)| {
+            let item = ActivityItem::new(*id, *icon, *label);
+            // Pendientes de autorizar y avisos de almacén, a la vista sin abrir el panel.
+            let count = match side {
+                Side::Requests => plant.requests().len(),
+                Side::Materials => plant.project.inventory.warnings(plant.today()).len(),
+                _ => 0,
+            };
+            bar.item(if count > 0 {
+                item.badge(count as u32)
+            } else {
+                item
+            })
+        },
+    );
+    let bar =
+        bar.footer(ActivityItem::new("alertas", IconName::Bell, "Alertas y bitácora").badge(open));
+    let bar = match SECTIONS.iter().find(|s| s.0 == w.side) {
+        Some(s) if w.show_side => bar.selected(s.1),
+        _ => bar,
+    };
+    bar.on_select(move |id, _, cx| {
+        let picked = SECTIONS.iter().find(|s| s.1 == id.as_ref()).map(|s| s.0);
+        this.update(cx, |w, cx| {
+            match picked {
+                // El icono activo cierra su panel; otro lo cambia.
+                Some(side) if w.show_side && w.side == side => w.show_side = false,
+                Some(side) => {
+                    w.side = side;
+                    w.show_side = true;
+                }
+                None => w.show_bottom = !w.show_bottom,
+            }
+            cx.notify();
+        })
+    })
+}
+
+pub fn side_panel(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> impl IntoElement {
+    let panel: AnyElement = match w.side {
+        Side::Board => board(plant, this.clone(), cx).into_any_element(),
+        Side::Sequences => sequences(w, plant, this.clone(), cx).into_any_element(),
+        Side::Catalog => catalog(w, plant, this.clone(), cx).into_any_element(),
+        Side::Projects => projects(w, this.clone(), cx).into_any_element(),
+        Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
+        Side::Materials => materials(w, plant, this.clone(), cx).into_any_element(),
+        Side::Batches => batches(w, plant, this.clone(), cx).into_any_element(),
+        Side::Users => users(w, plant, this.clone(), cx).into_any_element(),
+        Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
+    };
+    let title = SECTIONS.iter().find(|s| s.0 == w.side).map_or("", |s| s.3);
+    div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h_0()
+        .gap_2()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .child(div().flex_1().child(Heading::h4(title)))
+                .child(
+                    IconButton::new("cerrar-izq", IconName::X)
+                        .variant(ButtonVariant::Ghost)
+                        .tooltip("Ocultar este panel")
+                        .on_click(act(&this, |w| w.show_side = false)),
+                ),
+        )
+        .child(div().flex().flex_col().flex_1().min_h_0().child(panel))
+}

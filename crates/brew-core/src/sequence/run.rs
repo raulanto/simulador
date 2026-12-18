@@ -1,0 +1,221 @@
+use super::Rng;
+use crate::id::ElementId;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunStatus {
+    Running,
+    Paused,
+    WaitingOperator,
+    /// Un nodo de autorización espera a un supervisor.
+    WaitingAuthorization,
+    Finished,
+    Aborted,
+    Failed,
+}
+
+impl RunStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Running => "En marcha",
+            Self::Paused => "En pausa",
+            Self::WaitingOperator => "Espera al operador",
+            Self::WaitingAuthorization => "Espera autorización",
+            Self::Finished => "Terminada",
+            Self::Aborted => "Abortada",
+            Self::Failed => "Falló",
+        }
+    }
+
+    /// Ya no avanza: se puede iniciar otra.
+    pub fn is_over(self) -> bool {
+        matches!(self, Self::Finished | Self::Aborted | Self::Failed)
+    }
+}
+
+/// Una ejecución de secuencia. El reloj del paso solo corre en marcha.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SequenceRun {
+    pub sequence_id: ElementId,
+    pub step: usize,
+    pub step_elapsed_s: f64,
+    pub status: RunStatus,
+    /// Intentos repetidos del paso actual (`OnFail::Retry`).
+    pub attempts: u32,
+    /// Pasos ya completados, en orden; el diagrama los marca.
+    pub done: Vec<usize>,
+    /// Paso donde falló, si falló.
+    pub failed: Option<usize>,
+    /// Si ya se aplicaron las acciones del paso actual.
+    pub(crate) entered: bool,
+    /// Lo que encendió la secuencia, para apagarlo si se detiene o se aborta.
+    pub(crate) turned_on: Vec<ElementId>,
+    /// La entidad que lleva el paso de arriba (la de referencia).
+    pub entity: Entity,
+    /// Las demás entidades en el diagrama (módulos estilo Arena).
+    pub others: Vec<Token>,
+    /// Contadores por nodo, por índice de paso.
+    pub stats: Vec<NodeStats>,
+    /// s en marcha, para la utilización.
+    pub time_s: f64,
+    pub(crate) rng: Rng,
+    pub(crate) arrivals: Vec<Arrival>,
+    /// Llamadas a procesos predefinidos: secuencia, nodo que llamó, a dónde volver y sus pasos hechos.
+    pub(crate) stack: Vec<(ElementId, usize, Option<usize>, Vec<usize>)>,
+    pub(crate) next_entity: u32,
+}
+
+/// Lo que lleva una entidad: su lote, sus atributos y cómo va en el nodo actual.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Entity {
+    pub id: u32,
+    pub lot: Option<ElementId>,
+    pub attrs: Vec<(String, String)>,
+    pub quantity: f64,
+    /// De qué nodo viene (para dibujarla recorriendo la flecha).
+    pub from: Option<usize>,
+    /// Tiempo que debe pasar en el nodo, ya muestreado.
+    pub(crate) delay_s: f64,
+    /// Está usando el recurso del nodo (no en su cola).
+    pub seized: bool,
+    /// Agrupa a otras (Batch): cuántas lleva.
+    pub grouped: u32,
+}
+
+/// Una entidad más y dónde va.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Token {
+    pub step: usize,
+    pub step_elapsed_s: f64,
+    pub(crate) attempts: u32,
+    pub(crate) entered: bool,
+    pub entity: Entity,
+}
+
+/// Lo que cuenta cada nodo, como los contadores de Arena.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct NodeStats {
+    pub entered: u32,
+    /// s·recurso ocupados.
+    pub busy_s: f64,
+    /// Suma de Record.
+    pub record: f64,
+}
+
+/// Llegadas pendientes de un Create.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Arrival {
+    pub step: usize,
+    pub left: u32,
+    pub every_s: f64,
+    pub wait_s: f64,
+}
+
+impl SequenceRun {
+    pub(crate) fn new(sequence_id: ElementId, start: usize) -> Self {
+        Self {
+            sequence_id: sequence_id.clone(),
+            step: start,
+            step_elapsed_s: 0.0,
+            status: RunStatus::Running,
+            attempts: 0,
+            done: Vec::new(),
+            failed: None,
+            entered: false,
+            turned_on: Vec::new(),
+            entity: Entity {
+                id: 1,
+                ..Entity::default()
+            },
+            others: Vec::new(),
+            stats: Vec::new(),
+            time_s: 0.0,
+            rng: Rng::seeded(&sequence_id.0),
+            arrivals: Vec::new(),
+            stack: Vec::new(),
+            next_entity: 2,
+        }
+    }
+
+    /// Pasa al paso `to`; `None` (fin) deja el índice fuera de la lista.
+    pub(crate) fn jump(&mut self, to: Option<usize>) {
+        self.done.push(self.step);
+        self.entity.from = Some(self.step);
+        self.entity.seized = false;
+        self.entity.delay_s = 0.0;
+        self.step = to.unwrap_or(usize::MAX);
+        self.attempts = 0;
+        self.restart();
+    }
+
+    /// Vuelve a entrar al paso actual.
+    pub(crate) fn restart(&mut self) {
+        self.step_elapsed_s = 0.0;
+        self.entered = false;
+    }
+}
+
+impl SequenceRun {
+    /// Cambia la entidad de referencia por la `k` de `others`.
+    pub(crate) fn swap(&mut self, k: usize) {
+        let Some(t) = self.others.get_mut(k) else {
+            return;
+        };
+        std::mem::swap(&mut self.step, &mut t.step);
+        std::mem::swap(&mut self.step_elapsed_s, &mut t.step_elapsed_s);
+        std::mem::swap(&mut self.attempts, &mut t.attempts);
+        std::mem::swap(&mut self.entered, &mut t.entered);
+        std::mem::swap(&mut self.entity, &mut t.entity);
+    }
+
+    pub(crate) fn stat(&mut self, i: usize) -> &mut NodeStats {
+        if self.stats.len() <= i {
+            self.stats.resize(i + 1, NodeStats::default());
+        }
+        &mut self.stats[i]
+    }
+
+    /// Una entidad nueva en el paso `step`, sin entrar todavía.
+    pub(crate) fn spawn(&mut self, step: usize, entity: Entity) {
+        let id = self.next_entity;
+        self.next_entity += 1;
+        self.others.push(Token {
+            step,
+            step_elapsed_s: 0.0,
+            attempts: 0,
+            entered: false,
+            entity: Entity { id, ..entity },
+        });
+    }
+
+    /// Entidades en el paso `i`: (usando el recurso, en cola).
+    pub fn at(&self, i: usize) -> (u32, u32) {
+        let lead = (self.step == i).then_some(self.entity.seized);
+        let all = self
+            .others
+            .iter()
+            .filter(|t| t.step == i)
+            .map(|t| t.entity.seized)
+            .chain(lead);
+        all.fold(
+            (0, 0),
+            |(s, q), seized| if seized { (s + 1, q) } else { (s, q + 1) },
+        )
+    }
+
+    /// Todas las entidades vivas con su paso, la de referencia primero.
+    pub fn entities(&self) -> impl Iterator<Item = (usize, &Entity)> {
+        std::iter::once((self.step, &self.entity))
+            .chain(self.others.iter().map(|t| (t.step, &t.entity)))
+            .filter(|(s, _)| *s != usize::MAX)
+    }
+}
+
+impl SequenceRun {
+    /// Nodo de `seq` que espera a un proceso predefinido en marcha, si `seq` llamó a otra.
+    pub fn calling(&self, seq: &ElementId) -> Option<usize> {
+        self.stack
+            .iter()
+            .find(|(s, ..)| s == seq)
+            .map(|(_, i, ..)| *i)
+    }
+}
