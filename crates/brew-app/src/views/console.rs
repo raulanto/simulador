@@ -8,10 +8,13 @@ use brew_core::{ElementId, Event, Plant, Severity};
 use ely_gpui_component::{
     buttons::{ButtonVariant, IconButton, ToggleGroup, ToggleItem},
     data_display::Badge,
-    primitives::IconName,
+    primitives::{IconName, Tooltip},
     theme::ActiveTheme,
 };
-use gpui::{App, Entity, IntoElement, ParentElement, SharedString, Styled, div, px, uniform_list};
+use gpui::{
+    App, ClipboardItem, Entity, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, div, px, uniform_list,
+};
 use jiff::tz::TimeZone;
 
 use crate::app::PlantWindow;
@@ -21,11 +24,11 @@ use crate::theme::severity_tone;
 /// Alto de cada línea, igual para todas: lo exige la lista virtual.
 const ROW_H: f32 = 26.0;
 
-/// Qué bitácora es: la general o la de un elemento.
+/// Qué bitácora es: la de un elemento o la de una pestaña del panel inferior.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Which {
-    General,
     Element,
+    Tab(u32),
 }
 
 /// Estado de una bitácora en la ventana: severidad mínima y, en pausa, el último evento mostrado.
@@ -61,10 +64,10 @@ fn source_tag(plant: &Plant, id: &ElementId) -> String {
         .unwrap_or_else(|| id.0.clone())
 }
 
-fn view_mut(w: &mut PlantWindow, which: Which) -> &mut LogView {
+fn view_mut(w: &mut PlantWindow, which: Which) -> Option<&mut LogView> {
     match which {
-        Which::General => &mut w.general_log,
-        Which::Element => &mut w.element_log,
+        Which::Element => Some(&mut w.element_log),
+        Which::Tab(id) => w.dock.find(id).map(|t| &mut t.log),
     }
 }
 
@@ -76,7 +79,7 @@ const FILTERS: [(Severity, &str); 3] = [
 
 pub fn console<'a>(
     which: Which,
-    title: SharedString,
+    title: impl IntoElement,
     view: LogView,
     plant: &Plant,
     events: impl Iterator<Item = &'a Event>,
@@ -107,8 +110,8 @@ pub fn console<'a>(
     );
     let last_seq = plant.log().all().last().map_or(0, |e| e.seq);
     let id = match which {
-        Which::General => "bitacora-general",
-        Which::Element => "bitacora-elemento",
+        Which::Element => "bitacora-elemento".to_string(),
+        Which::Tab(n) => format!("bitacora-{n}"),
     };
     let set_min = this.clone();
     let filter = FILTERS
@@ -129,7 +132,9 @@ pub fn console<'a>(
             };
             let min = min.0;
             set_min.update(cx, |w, cx| {
-                view_mut(w, which).min = min;
+                if let Some(v) = view_mut(w, which) {
+                    v.min = min;
+                }
                 cx.notify();
             })
         });
@@ -154,12 +159,13 @@ pub fn console<'a>(
     })
     .on_click(move |_, _, cx| {
         this.update(cx, |w, cx| {
-            let v = view_mut(w, which);
-            v.frozen_at = if v.frozen_at.is_some() {
-                None
-            } else {
-                Some(last_seq)
-            };
+            if let Some(v) = view_mut(w, which) {
+                v.frozen_at = if v.frozen_at.is_some() {
+                    None
+                } else {
+                    Some(last_seq)
+                };
+            }
             cx.notify();
         })
     });
@@ -168,9 +174,22 @@ pub fn console<'a>(
     let muted = colors.fg_muted;
     let list = uniform_list(format!("{id}-lista"), count, move |range, _, _| {
         range
-            .filter_map(|i| rows.get(i))
-            .map(|l| {
+            .filter_map(|i| rows.get(i).map(|l| (i, l)))
+            .map(|(i, l)| {
+                // Filas de alto fijo: el texto completo va en el tooltip.
                 div()
+                    .id(i)
+                    .tooltip(Tooltip::text(format!(
+                        "{} · {} (clic para copiar)",
+                        l.source, l.text
+                    )))
+                    .on_click({
+                        let copy =
+                            format!("{} {} {} {}", l.wall, l.severity.label(), l.source, l.text);
+                        move |_, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))
+                        }
+                    })
                     .h(px(ROW_H))
                     .flex()
                     .items_center()
@@ -216,8 +235,10 @@ pub fn console<'a>(
                 .items_center()
                 .gap_2()
                 .child(
+                    // El título (o el buscador) se encoge hasta su mínimo antes de partir la fila.
                     div()
                         .flex_1()
+                        .min_w(px(160.0))
                         .whitespace_nowrap()
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child(title),

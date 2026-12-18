@@ -1,4 +1,5 @@
-//! Atajos del plano: Ctrl+Z / Ctrl+Y, Ctrl+D, Ctrl+C / Ctrl+V, Supr y flechas (1 mm, o 10 mm
+//! Atajos: Ctrl+Z / Ctrl+Y, Ctrl+D, Ctrl+C / Ctrl+V, Supr, Ctrl+J (panel inferior), Ctrl+Mayús+5
+//! (dividirlo) y flechas (1 mm, o 10 mm
 //! con Mayús). Solo cuando el foco está en la ventana y no en un campo de texto.
 
 use brew_core::Command;
@@ -17,6 +18,10 @@ pub enum Shortcut {
     Delete,
     Nudge(f64, f64),
     Escape,
+    /// Muestra u oculta el panel inferior.
+    TogglePanel,
+    /// Divide el panel inferior.
+    Split,
 }
 
 pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
@@ -27,6 +32,8 @@ pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
         (true, "z") if m.shift => Shortcut::Redo,
         (true, "z") => Shortcut::Undo,
         (true, "y") => Shortcut::Redo,
+        (true, "5" | "%") if m.shift => Shortcut::Split,
+        (true, "j") => Shortcut::TogglePanel,
         (true, "d") => Shortcut::Duplicate,
         (true, "c") => Shortcut::Copy,
         (true, "v") => Shortcut::Paste,
@@ -52,6 +59,11 @@ impl PlantWindow {
             Shortcut::Paste => self.paste(),
             Shortcut::Delete => self.delete_selection(),
             Shortcut::Nudge(dx, dy) => self.nudge(dx, dy),
+            Shortcut::TogglePanel => self.show_bottom = !self.show_bottom,
+            Shortcut::Split => {
+                self.show_bottom = true;
+                self.dock.split_active();
+            }
             Shortcut::Escape => {
                 self.picked.clear();
                 self.selected = None;
@@ -78,6 +90,8 @@ mod tests {
         assert_eq!(key("ctrl-y"), Some(Shortcut::Redo));
         assert_eq!(key("ctrl-d"), Some(Shortcut::Duplicate));
         assert_eq!(key("delete"), Some(Shortcut::Delete));
+        assert_eq!(key("ctrl-shift-5"), Some(Shortcut::Split));
+        assert_eq!(key("ctrl-j"), Some(Shortcut::TogglePanel));
         assert_eq!(key("left"), Some(Shortcut::Nudge(-1.0, 0.0)));
         assert_eq!(key("shift-down"), Some(Shortcut::Nudge(0.0, 10.0)));
         assert_eq!(key("a"), None);

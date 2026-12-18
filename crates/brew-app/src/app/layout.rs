@@ -14,13 +14,14 @@ use gpui::{
 
 use super::PlantWindow;
 use super::resize::{self, Panel};
-use crate::views::{self, Which, act};
+use crate::views::{self, act};
 
 /// Ancho o alto de la franja de un panel cerrado.
 const STRIP: f32 = 36.0;
 
 impl Render for PlantWindow {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.ensure_fields(window, cx);
         let (keys, focus) = (cx.entity(), self.focus.clone());
         // Atajos del plano, solo con el foco en la ventana (no en un campo de texto).
         div()
@@ -91,22 +92,20 @@ impl PlantWindow {
                             .on_click(act(&this, open)),
                     )
             };
-        let left = if self.show_side {
+        // La barra de actividad queda siempre; el panel solo con una sección abierta.
+        let rail = div()
+            .flex_none()
+            .border_r_1()
+            .border_color(colors.border)
+            .child(views::activity_bar(self, plant, this.clone()));
+        let left = self.show_side.then(|| {
             side(resize::size(self, Panel::Side)).child(views::side_panel(
                 self,
                 plant,
                 this.clone(),
                 cx,
             ))
-        } else {
-            strip(
-                "abrir-izq",
-                IconName::PanelLeft,
-                "Mostrar el tablero, las secuencias y el catálogo",
-                |w| w.show_side = true,
-            )
-            .border_r_1()
-        };
+        });
         let right = if self.show_inspector {
             side(resize::size(self, Panel::Inspector)).child(views::inspector(
                 self,
@@ -125,6 +124,7 @@ impl PlantWindow {
         };
         let (show_side, show_inspector, show_bottom) =
             (self.show_side, self.show_inspector, self.show_bottom);
+        let full = self.dock.max;
         root.child(views::toolbar(self, plant, this.clone(), cx))
             .child(views::stage_bar(plant, this.clone(), cx))
             .child(
@@ -141,9 +141,11 @@ impl PlantWindow {
                             .flex()
                             .flex_1()
                             .min_h_0()
+                            .when(show_bottom && full, |d| d.hidden())
                             .border_t_1()
                             .border_color(colors.border)
-                            .child(left)
+                            .child(rail)
+                            .children(left)
                             .when(show_side, |row| {
                                 row.child(resize::handle(Panel::Side, self, cx))
                             })
@@ -166,7 +168,7 @@ impl PlantWindow {
                             })
                             .child(right),
                     )
-                    .when(show_bottom, |col| {
+                    .when(show_bottom && !full, |col| {
                         col.child(resize::handle(Panel::Bottom, self, cx))
                     })
                     .child(self.bottom(plant, this, cx)),
@@ -202,47 +204,11 @@ impl PlantWindow {
                 )))
                 .into_any_element();
         }
-        let column = || {
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_w_0()
-                .min_h_0()
-                .p_3()
-                .gap_2()
-        };
-        bar.h(resize::size(self, Panel::Bottom))
-            .child(
-                column()
-                    .border_r_1()
-                    .border_color(colors.border)
-                    .child(views::alerts(plant, this.clone(), cx)),
-            )
-            .child(
-                column().child(
-                    div()
-                        .flex()
-                        .flex_1()
-                        .min_h_0()
-                        .gap_2()
-                        .child(views::console(
-                            Which::General,
-                            "Bitácora general".into(),
-                            self.general_log,
-                            plant,
-                            plant.log().all().iter(),
-                            this.clone(),
-                            cx,
-                        ))
-                        .child(
-                            IconButton::new("cerrar-abajo", IconName::X)
-                                .variant(ButtonVariant::Ghost)
-                                .tooltip("Ocultar alertas y bitácora")
-                                .on_click(act(&this, |w| w.show_bottom = false)),
-                        ),
-                ),
-            )
+        let full = self.dock.max;
+        bar.when(!full, |b| b.h(resize::size(self, Panel::Bottom)))
+            .when(full, |b| b.flex_1())
+            .min_h_0()
+            .child(views::dock(self, plant, this, cx))
             .into_any_element()
     }
 }

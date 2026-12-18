@@ -2,6 +2,7 @@
 
 mod actions;
 mod design;
+pub mod dock;
 mod drag;
 mod keys;
 mod layout;
@@ -9,6 +10,7 @@ mod operate;
 mod resize;
 pub mod session;
 mod snap;
+mod terminal;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -56,6 +58,17 @@ pub enum Gesture {
     },
 }
 
+/// Sección visible del inspector; se conserva al cambiar de elemento.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InspectorTab {
+    General,
+    Design,
+    Constraints,
+    Connections,
+    Sensors,
+    Log,
+}
+
 /// Panel de la izquierda.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -85,9 +98,11 @@ pub struct PlantWindow {
     pub show_inspector: bool,
     pub show_bottom: bool,
     pub show_map: bool,
+    pub inspector_tab: InspectorTab,
     /// Medidas de los paneles en px, ajustables con su asa.
     pub panels: resize::PanelSizes,
-    pub general_log: crate::views::LogView,
+    /// Panel inferior: grupos y pestañas (bitácora, alertas, sensores, consola).
+    pub dock: dock::Dock,
     pub element_log: crate::views::LogView,
     /// Sensor de la gráfica en vivo.
     pub chart: Option<ElementId>,
@@ -145,8 +160,9 @@ impl PlantWindow {
             show_inspector: true,
             show_bottom: true,
             show_map: true,
+            inspector_tab: InspectorTab::General,
             panels: Default::default(),
-            general_log: Default::default(),
+            dock: Default::default(),
             element_log: Default::default(),
             chart: None,
             sequence: None,

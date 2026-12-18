@@ -4,6 +4,7 @@ pub mod alert;
 pub mod command;
 pub mod condition;
 pub mod connection;
+pub mod console;
 pub mod edit;
 pub mod equipment;
 pub mod error;

@@ -2,18 +2,16 @@
 //! visible, bloqueado y restricciones respecto del recipiente. También el aspecto de cada
 //! tubería. Usa `NumberInput`, `Select`, `Switch`, `color_well` y `ConstraintsEditor` de Ely.
 
-use brew_core::{Equipment, Line, Plant, Shape};
+use brew_core::{Equipment, Line, Shape};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     canvas::color_well,
     forms::{Choice, NumberInput, Select, Switch},
     theme::ActiveTheme,
-    typography::Heading,
 };
 use gpui::{App, Entity, Hsla, IntoElement, ParentElement, Styled, div};
 
 use super::act;
-use super::pins::constraints;
 use crate::app::PlantWindow;
 use crate::theme::{from_hsla, user_color};
 
@@ -52,12 +50,7 @@ fn mm(
     )
 }
 
-pub fn design(
-    e: &Equipment,
-    plant: &Plant,
-    this: &Entity<PlantWindow>,
-    cx: &App,
-) -> impl IntoElement {
+pub fn design(e: &Equipment, this: &Entity<PlantWindow>, cx: &App) -> impl IntoElement {
     let colors = &cx.theme().colors;
     let id = e.id.clone();
     let field = |name: &str| format!("{name}-{}", e.id);
@@ -140,10 +133,6 @@ pub fn design(
         .flex()
         .flex_col()
         .gap_2()
-        .pt_2()
-        .border_t_1()
-        .border_color(colors.border)
-        .child(Heading::h4("Diseño"))
         .child(line("X", cx).child(frame("x", e.position.x, |p, _, v| p.x = v)))
         .child(line("Y", cx).child(frame("y", e.position.y, |p, _, v| p.y = v)))
         .child(line("Ancho", cx).child(frame("ancho", e.size.width, |_, s, v| s.width = v)))
@@ -200,5 +189,4 @@ pub fn design(
                 .child(switch("Visible", !s.hidden, |s, v| s.hidden = !v))
                 .child(switch("Bloqueado", s.locked, |s, v| s.locked = v)),
         )
-        .children(constraints(e, plant, this, cx))
 }

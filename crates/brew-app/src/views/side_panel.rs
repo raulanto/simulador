@@ -1,16 +1,58 @@
-//! Panel izquierdo en pestañas: tablero, secuencias, catálogo y capas.
+//! Barra de actividad (iconos fijos a la izquierda) y el panel de la sección elegida:
+//! tablero, secuencias, catálogo o capas. Pulsar el icono activo cierra el panel.
 
 use brew_core::Plant;
 use ely_gpui_component::{
     buttons::{ButtonVariant, IconButton},
-    forms::Choice,
-    navigation::Tabs,
     primitives::IconName,
+    shell::{ActivityBar, ActivityItem},
+    typography::Heading,
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use super::{act, board, catalog, layers, sequences};
 use crate::app::{PlantWindow, Side};
+
+const SECTIONS: [(Side, &str, IconName, &str); 4] = [
+    (Side::Board, "tablero", IconName::LayoutDashboard, "Tablero"),
+    (
+        Side::Sequences,
+        "secuencias",
+        IconName::ListOrdered,
+        "Secuencias",
+    ),
+    (Side::Catalog, "catalogo", IconName::Package, "Catálogo"),
+    (Side::Layers, "capas", IconName::Layers, "Capas"),
+];
+
+pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
+    let open = plant.alerts().open().count() as u32;
+    let bar = SECTIONS.iter().fold(
+        ActivityBar::new("actividad"),
+        |bar, (_, id, icon, label)| bar.item(ActivityItem::new(*id, *icon, *label)),
+    );
+    let bar =
+        bar.footer(ActivityItem::new("alertas", IconName::Bell, "Alertas y bitácora").badge(open));
+    let bar = match SECTIONS.iter().find(|s| s.0 == w.side) {
+        Some(s) if w.show_side => bar.selected(s.1),
+        _ => bar,
+    };
+    bar.on_select(move |id, _, cx| {
+        let picked = SECTIONS.iter().find(|s| s.1 == id.as_ref()).map(|s| s.0);
+        this.update(cx, |w, cx| {
+            match picked {
+                // El icono activo cierra su panel; otro lo cambia.
+                Some(side) if w.show_side && w.side == side => w.show_side = false,
+                Some(side) => {
+                    w.side = side;
+                    w.show_side = true;
+                }
+                None => w.show_bottom = !w.show_bottom,
+            }
+            cx.notify();
+        })
+    })
+}
 
 pub fn side_panel(
     w: &PlantWindow,
@@ -18,26 +60,13 @@ pub fn side_panel(
     this: Entity<PlantWindow>,
     cx: &App,
 ) -> impl IntoElement {
-    let (selected, panel): (&str, AnyElement) = match w.side {
-        Side::Board => ("tablero", board(plant, this.clone(), cx).into_any_element()),
-        Side::Sequences => (
-            "secuencias",
-            sequences(w, plant, this.clone(), cx).into_any_element(),
-        ),
-        Side::Catalog => ("catalogo", catalog(this.clone()).into_any_element()),
-        Side::Layers => (
-            "capas",
-            layers(w, plant, this.clone(), cx).into_any_element(),
-        ),
+    let panel: AnyElement = match w.side {
+        Side::Board => board(plant, this.clone(), cx).into_any_element(),
+        Side::Sequences => sequences(w, plant, this.clone(), cx).into_any_element(),
+        Side::Catalog => catalog(this.clone()).into_any_element(),
+        Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
     };
-    let tabs = [
-        Choice::new("tablero", "Tablero"),
-        Choice::new("secuencias", "Secuencias"),
-        Choice::new("catalogo", "Catálogo"),
-        Choice::new("capas", "Capas"),
-    ];
-    let close = this.clone();
-    // Solo la tira de pestañas: el panel va aparte para que su alto quede limitado y se desplace.
+    let title = SECTIONS.iter().find(|s| s.0 == w.side).map_or("", |s| s.3);
     div()
         .flex()
         .flex_col()
@@ -47,27 +76,14 @@ pub fn side_panel(
         .child(
             div()
                 .flex()
-                .items_start()
+                .items_center()
                 .gap_1()
-                .child(div().flex_1().min_w_0().child(
-                    Tabs::new("panel-izquierdo", tabs, selected).on_change(move |value, _, cx| {
-                        let side = match value.as_ref() {
-                            "secuencias" => Side::Sequences,
-                            "catalogo" => Side::Catalog,
-                            "capas" => Side::Layers,
-                            _ => Side::Board,
-                        };
-                        this.update(cx, |w, cx| {
-                            w.side = side;
-                            cx.notify();
-                        })
-                    }),
-                ))
+                .child(div().flex_1().child(Heading::h4(title)))
                 .child(
                     IconButton::new("cerrar-izq", IconName::X)
                         .variant(ButtonVariant::Ghost)
                         .tooltip("Ocultar este panel")
-                        .on_click(act(&close, |w| w.show_side = false)),
+                        .on_click(act(&this, |w| w.show_side = false)),
                 ),
         )
         .child(div().flex().flex_col().flex_1().min_h_0().child(panel))
