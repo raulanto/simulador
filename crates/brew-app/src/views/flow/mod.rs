@@ -3,15 +3,23 @@
 //! derecha.
 
 mod actions;
+pub mod arena;
+mod card;
+mod clock;
 mod condition;
 mod diagram;
+mod distribution;
+mod entities;
 mod exits;
+mod fields;
 mod floating;
 pub mod layout;
 mod node;
+mod palette;
 mod params;
+pub mod shapes;
 
-use brew_core::{Command, Plant, RunStatus, Sequence, StepKind};
+use brew_core::{Command, Plant, RunStatus, Sequence};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant, IconButton},
     primitives::IconName,
@@ -22,6 +30,8 @@ use gpui::{
     App, ClickEvent, Context, Entity, IntoElement, ParentElement, Styled, Window, div,
     prelude::FluentBuilder,
 };
+
+pub use entities::Trails;
 
 use crate::app::sequence_window::SequenceWindow;
 
@@ -82,7 +92,7 @@ pub fn editor(w: &SequenceWindow, this: Entity<SequenceWindow>, cx: &App) -> imp
                 .flex()
                 .flex_1()
                 .min_h_0()
-                .child(palette(w, locked, &this, cx))
+                .child(palette::palette(w, locked, &this, cx))
                 .child(diagram::diagram(w, plant, seq, this.clone(), cx))
                 .child(node::inspector(w, plant, seq, locked, &this, cx)),
         )
@@ -233,6 +243,8 @@ fn top_bar(
         .child(separator(cx))
         .child(controls)
         .child(separator(cx))
+        .child(clock::clock(w, this, cx))
+        .child(separator(cx))
         .child(
             IconButton::new("deshacer", IconName::Undo2)
                 .tooltip("Deshacer (Ctrl+Z)")
@@ -247,48 +259,4 @@ fn top_bar(
         )
         .child(div().flex_1())
         .children(status.map(|s| div().text_sm().text_color(colors.danger).child(s)))
-}
-
-fn palette(
-    w: &SequenceWindow,
-    locked: bool,
-    this: &Entity<SequenceWindow>,
-    cx: &App,
-) -> impl IntoElement {
-    let colors = &cx.theme().colors;
-    let add = |kind: StepKind, icon: IconName, tip: &'static str| {
-        let _ = tip;
-        Button::new(format!("agregar-{kind:?}"), kind.label())
-            .icon(icon)
-            .variant(ButtonVariant::Secondary)
-            .disabled(locked)
-            .on_click(on(this, move |w, cx| w.add_node(kind, cx)))
-    };
-    let map = w.show_map;
-    div()
-        .flex()
-        .flex_col()
-        .flex_none()
-        .w_40()
-        .p_2()
-        .gap_2()
-        .border_r_1()
-        .border_color(colors.border)
-        .child(div().text_sm().font_weight(gpui::FontWeight::SEMIBOLD).child("Agregar nodo"))
-        .child(add(StepKind::Action, IconName::Power, "Enciende o apaga equipos"))
-        .child(add(StepKind::Wait, IconName::Hourglass, "Espera una condición o un tiempo"))
-        .child(add(StepKind::Decision, IconName::GitBranch, "Pregunta y sale por Sí o por No"))
-        .child(add(StepKind::Authorization, IconName::Lock, "Espera el visto bueno de un supervisor"))
-        .child(
-            div()
-                .text_xs()
-                .text_color(colors.fg_muted)
-                .child("Se agrega después del nodo elegido. Arrastra el punto verde (Sí) o el rojo (No) hasta otro nodo para conectarlos; suéltalo en Fin o en vacío para terminar ahí. Supr borra el nodo, Ctrl+Z deshace."),
-        )
-        .child(div().flex_1())
-        .child(
-            Button::new("ver-mapa", if map { "Ocultar minimapa" } else { "Mostrar minimapa" })
-                .variant(ButtonVariant::Ghost)
-                .on_click(on(this, |w, _| w.show_map = !w.show_map)),
-        )
 }

@@ -54,7 +54,8 @@ pub use project::{Mode, Project, SCHEMA_VERSION};
 pub use readings::Readings;
 pub use sensor::{Comparison, Sensor, SensorKind, Threshold};
 pub use sequence::{
-    DiagramPoint, Next, OnFail, RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind,
+    Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,
+    RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepParams, Token,
 };
 pub use stage::{Stage, StageRule};
 pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};

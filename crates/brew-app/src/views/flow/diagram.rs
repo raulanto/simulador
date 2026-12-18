@@ -1,16 +1,12 @@
-//! Diagrama de la secuencia: el `InfiniteCanvas` de Ely dibuja los nodos con las figuras de
-//! `FlowChart` (`Step`) y las flechas; encima, una capa propia para elegir, arrastrar, conectar
-//! desde los puertos «Sí» y «No», marcar el estado en vivo y los avisos de cada nodo.
+//! Diagrama de la secuencia: el `InfiniteCanvas` de Ely dibuja las flechas (y figuras simples
+//! debajo); encima, una capa propia pinta las formas ISO o Arena de cada nodo y las entidades,
+//! y deja elegir, arrastrar y conectar desde los puertos «Sí» y «No».
 
 use brew_core::{Plant, Sequence};
-use ely_gpui_component::{
-    canvas::InfiniteCanvas,
-    data_display::{Badge, Tone},
-    theme::ActiveTheme,
-};
+use ely_gpui_component::{canvas::InfiniteCanvas, theme::ActiveTheme};
 use gpui::{
-    AnyElement, App, Entity, InteractiveElement, IntoElement, MouseButton, MouseMoveEvent,
-    ParentElement, PathBuilder, Styled, canvas, div, point, prelude::FluentBuilder, px,
+    App, Entity, InteractiveElement, IntoElement, MouseButton, MouseMoveEvent, ParentElement,
+    PathBuilder, Styled, canvas, div, point, px,
 };
 
 use super::layout::{self, Node};
@@ -59,7 +55,13 @@ fn overlay(
 ) -> impl IntoElement {
     let (size, origin) = (w.canvas_size.clone(), w.canvas_origin.clone());
     let wire = wire(w, nodes);
-    let color = cx.theme().colors.accent;
+    let colors = &cx.theme().colors;
+    let color = colors.accent;
+    let still = cx.theme().reduced_motion;
+    let figures = figures(w, plant, seq, nodes, cx);
+    let (dots, travelling) = super::entities::dots(w, plant, seq, nodes, still);
+    let zoom = w.viewport.zoom;
+    let (busy, queued, edge) = (colors.accent, colors.fg_muted, colors.bg);
     let (moving, up, out) = (this.clone(), this.clone(), this.clone());
     let end = |this: Entity<SequenceWindow>| {
         move |_: &gpui::MouseUpEvent, _: &mut gpui::Window, cx: &mut App| {
@@ -94,6 +96,13 @@ fn overlay(
                     }
                 },
                 move |bounds, _, window, _| {
+                    for (fig, ink, width) in &figures {
+                        super::shapes::paint(fig, bounds, edge, *ink, *width, window);
+                    }
+                    super::entities::paint(&dots, zoom, bounds, busy, queued, edge, window);
+                    if travelling {
+                        window.request_animation_frame();
+                    }
                     // Cable que se arrastra desde un puerto hasta el puntero.
                     let Some((from, to)) = wire else { return };
                     let at = |(x, y): (f32, f32)| {
@@ -113,7 +122,7 @@ fn overlay(
         .children(
             nodes
                 .iter()
-                .map(|n| node(w, plant, seq, n, locked, this.clone(), cx)),
+                .map(|n| super::card::node(w, plant, seq, n, locked, this.clone(), cx)),
         )
 }
 
@@ -132,154 +141,8 @@ fn wire(w: &SequenceWindow, nodes: &[Node]) -> Option<((f32, f32), (f32, f32))> 
     Some((port, *now))
 }
 
-fn node(
-    w: &SequenceWindow,
-    plant: &Plant,
-    seq: &Sequence,
-    n: &Node,
-    locked: bool,
-    this: Entity<SequenceWindow>,
-    cx: &App,
-) -> AnyElement {
-    let colors = &cx.theme().colors;
-    let view = w.viewport;
-    let (x, y) = view.to_view((n.frame.x, n.frame.y));
-    let (bw, bh) = (n.frame.w * view.zoom, n.frame.h * view.zoom);
-    let body = div().absolute().left(px(x)).top(px(y)).w(px(bw)).h(px(bh));
-    let Some(i) = n.step else {
-        // «Fin» recibe cables: soltar ahí termina la rama.
-        let drop = this.clone();
-        return body
-            .on_mouse_up(MouseButton::Left, move |_, _, cx| {
-                cx.stop_propagation();
-                drop.update(cx, |w, cx| {
-                    w.release(None, cx);
-                    cx.notify();
-                })
-            })
-            .into_any_element();
-    };
-    let step = &seq.steps[i];
-    let id = step.id.clone();
-    let run = plant.run().filter(|r| r.sequence_id == seq.id);
-    let active = run.is_some_and(|r| !r.status.is_over() && r.step == i);
-    let failed = run.is_some_and(|r| r.failed == Some(i));
-    let done = run.is_some_and(|r| r.done.contains(&i));
-    let chosen = w.node.as_ref() == Some(&id);
-    let issues = seq.step_issues(i, &plant.project);
-    let border = if failed {
-        colors.danger
-    } else if active || chosen {
-        colors.accent
-    } else if done {
-        colors.success
-    } else {
-        gpui::transparent_black()
-    };
-    let (press, drop) = (this.clone(), this.clone());
-    let mut badges = Vec::new();
-    if active {
-        badges.push(
-            Badge::new(run.map_or(String::new(), |r| r.status.label().to_string()))
-                .tone(Tone::Info)
-                .dot(),
-        );
-    } else if failed {
-        badges.push(Badge::new("Falló").tone(Tone::Danger).dot());
-    } else if done {
-        badges.push(Badge::new("Hecho").tone(Tone::Success).dot());
-    }
-    if !issues.is_empty() {
-        badges.push(Badge::new(format!("⚠ {}", issues.len())).tone(Tone::Warning));
-    }
-    let live = active.then(|| live_text(plant, seq, i)).flatten();
-    let below = layout::on_fail_text(seq, i)
-        .into_iter()
-        .chain(live)
-        .chain(issues.first().cloned());
-    body.id(format!("nodo-{}", id))
-        .rounded_md()
-        .border_2()
-        .border_color(border)
-        .when(!locked, |b| b.cursor_grab())
-        .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
-            cx.stop_propagation();
-            press.update(cx, |w, cx| {
-                window.focus(&w.focus, cx);
-                // En marcha solo se elige, para ver el nodo; no se mueve.
-                if locked {
-                    w.node = Some(id.clone());
-                } else {
-                    w.press_node(id.clone(), xy(ev.position));
-                }
-                cx.notify();
-            })
-        })
-        .on_mouse_up(MouseButton::Left, {
-            let id = step.id.clone();
-            move |_, _, cx| {
-                cx.stop_propagation();
-                drop.update(cx, |w, cx| {
-                    w.release(Some(id.clone()), cx);
-                    cx.notify();
-                })
-            }
-        })
-        .child(
-            div()
-                .absolute()
-                .right_0()
-                .top(px(-22.0))
-                .flex()
-                .gap_1()
-                .children(badges),
-        )
-        .child(
-            div()
-                .absolute()
-                // A la izquierda del nodo: abajo pasa la flecha y a la derecha sale «No».
-                .right(px(bw + 10.0))
-                .top_0()
-                .flex()
-                .flex_col()
-                .items_end()
-                .text_xs()
-                .whitespace_nowrap()
-                .text_color(colors.fg_muted)
-                .children(below.map(|t| div().child(t))),
-        )
-        .when(!locked, |b| {
-            b.child(port(step.id.clone(), Branch::Yes, bw, bh, this.clone(), cx))
-                .child(port(step.id.clone(), Branch::No, bw, bh, this, cx))
-        })
-        .into_any_element()
-}
-
-/// Tiempo del paso contra su máximo y el valor actual de los sensores que espera.
-fn live_text(plant: &Plant, seq: &Sequence, i: usize) -> Option<String> {
-    let run = plant.run()?;
-    let step = seq.steps.get(i)?;
-    let time = if step.timeout_s > 0.0 {
-        format!("{:.0} / {:.0} s", run.step_elapsed_s, step.timeout_s)
-    } else {
-        format!("{:.0} s", run.step_elapsed_s)
-    };
-    let values = step
-        .advance
-        .iter()
-        .filter_map(|c| c.sensor())
-        .filter_map(|id| plant.project.sensor(id))
-        .map(|s| crate::views::readout::reading(plant, s));
-    Some(
-        std::iter::once(time)
-            .chain(values)
-            .collect::<Vec<_>>()
-            .join(" · "),
-    )
-}
-
 /// Puerto de salida: abajo «Sí» (siguiente), a la derecha «No» (si falla o no se cumple).
-fn port(
+pub(super) fn port(
     id: brew_core::ElementId,
     branch: Branch,
     bw: f32,
@@ -310,4 +173,41 @@ fn port(
                 cx.notify();
             })
         })
+}
+
+/// Forma de cada nodo en px de la capa, con el tono de su clase o el color de su estado.
+fn figures(
+    w: &SequenceWindow,
+    plant: &Plant,
+    seq: &Sequence,
+    nodes: &[Node],
+    cx: &App,
+) -> Vec<(super::shapes::Figure, gpui::Hsla, f32)> {
+    let colors = &cx.theme().colors;
+    let view = w.viewport;
+    nodes
+        .iter()
+        .map(|n| {
+            let (x, y) = view.to_view((n.frame.x, n.frame.y));
+            let kind = n.step.map(|i| seq.steps[i].kind);
+            let fig =
+                super::shapes::figure(kind, x, y, n.frame.w * view.zoom, n.frame.h * view.zoom);
+            let hue = colors.hue(super::shapes::hue(kind), "nodo");
+            let chosen = n.step.is_some() && w.node.as_ref().is_some_and(|id| id.0 == n.key);
+            let s = n
+                .step
+                .map(|i| super::card::state(plant, seq, i))
+                .unwrap_or_default();
+            let (ink, width) = if s.failed {
+                (colors.danger, 3.0)
+            } else if s.active || chosen {
+                (colors.accent, 3.0)
+            } else if s.done {
+                (colors.success, 2.5)
+            } else {
+                (hue, 1.5)
+            };
+            (fig, ink, width)
+        })
+        .collect()
 }

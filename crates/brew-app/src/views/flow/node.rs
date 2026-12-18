@@ -125,12 +125,17 @@ pub fn inspector(
     let id = step.id.clone();
     let kind = Select::new(
         "clase",
-        StepKind::ALL.map(|k| Choice::new(format!("{k:?}"), k.label())),
+        StepKind::all()
+            .map(|k| Choice::new(format!("{k:?}"), k.label()))
+            .collect::<Vec<_>>(),
     )
     .selected(format!("{:?}", step.kind))
     .on_change(pick(this, &id, |s, v| {
-        if let Some(k) = StepKind::ALL.into_iter().find(|k| format!("{k:?}") == v) {
+        if let Some(k) = StepKind::all().find(|k| format!("{k:?}") == v) {
             s.kind = k;
+            if s.params == brew_core::StepParams::default() {
+                s.params = super::arena::defaults(k);
+            }
         }
     }));
     let remove = IconButton::new("quitar-nodo", IconName::Trash2)
@@ -140,7 +145,8 @@ pub fn inspector(
         .child(row().child(div().flex_1().child(kind)).child(remove))
         .child(w.label.clone())
         .children(issues(seq, i, plant, cx))
-        .when(step.kind == StepKind::Action, |p| {
+        .child(super::arena::fields(plant, seq, step, this, cx))
+        .when(step.kind.acts() || !step.actions.is_empty(), |p| {
             p.child(super::actions::actions(plant, step, this, cx))
         })
         .child(super::actions::conditions(plant, step, this, cx))

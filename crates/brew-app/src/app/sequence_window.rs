@@ -1,7 +1,7 @@
 //! Ventana del editor de secuencias. No guarda una copia de la planta: lee la de la ventana
 //! principal (`main`) y le manda los comandos, así que lo que pasa en una se ve en la otra.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use brew_core::{Command, ElementId, Plant, Sequence, Step};
@@ -29,7 +29,11 @@ pub struct SequenceWindow {
     /// Secuencia y tamaño de la vista con que se encajó; cambia cualquiera y se vuelve a encajar.
     fitted: Option<(ElementId, (f32, f32))>,
     pub show_map: bool,
+    /// La paleta explica cada forma.
+    pub show_legend: bool,
     pub gesture: FlowGesture,
+    /// Por dónde va cada entidad, para animarla por la flecha.
+    pub trails: RefCell<crate::views::flow::Trails>,
     pub name: Entity<TextInput>,
     pub label: Entity<TextInput>,
     pub note: Entity<TextInput>,
@@ -80,7 +84,9 @@ impl SequenceWindow {
             canvas_origin: Rc::default(),
             fitted: None,
             show_map: true,
+            show_legend: true,
             gesture: FlowGesture::Idle,
+            trails: RefCell::default(),
             name,
             label,
             note,

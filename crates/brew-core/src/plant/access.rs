@@ -45,6 +45,16 @@ impl Plant {
             .project
             .user(user)
             .ok_or_else(|| CommandError::UnknownUser(user.0.clone()))?;
+        if let Some(p) = self
+            .sequence_needs(command)
+            .into_iter()
+            .find(|p| !self.can(user, *p))
+        {
+            return Err(CommandError::Denied {
+                user: u.name.clone(),
+                permission: p.label(),
+            });
+        }
         match required(command) {
             _ if (self.starts_critical(command) || self.authorizes_step(command))
                 && !self.can(user, Permission::AuthorizeCritical) =>
@@ -71,19 +81,57 @@ impl Plant {
                 .is_some_and(|r| r.status == crate::sequence::RunStatus::WaitingAuthorization)
     }
 
+    /// Los nodos que tocan el almacén o los lotes piden, al arrancar, el permiso de esa orden.
+    fn sequence_needs(&self, command: &Command) -> Vec<Permission> {
+        use crate::sequence::{Disposal, StepKind};
+        let Command::StartSequence { sequence_id } = command else {
+            return Vec::new();
+        };
+        let Some(s) = self.project.sequence(sequence_id) else {
+            return Vec::new();
+        };
+        s.steps
+            .iter()
+            .filter_map(|st| match st.kind {
+                StepKind::Create if st.params.material_id.is_some() => {
+                    Some(Permission::ReceiveMaterial)
+                }
+                StepKind::Storage if st.params.inspection.is_some() => {
+                    Some(Permission::InspectMaterial)
+                }
+                StepKind::Dispose if st.params.disposal == Disposal::Rejected => {
+                    Some(Permission::InspectMaterial)
+                }
+                StepKind::Dispose if st.params.disposal == Disposal::Returned => {
+                    Some(Permission::AdjustInventory)
+                }
+                StepKind::Batch if st.params.recipe_id.is_some() => Some(Permission::ManageBatches),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// Una secuencia que enciende equipo crítico lo hace sin pedir: arrancarla ya es autorizarla.
     fn starts_critical(&self, command: &Command) -> bool {
         let Command::StartSequence { sequence_id } = command else {
             return false;
         };
+        let critical = |id: &ElementId| {
+            self.project
+                .equipment(id)
+                .is_some_and(|e| e.requires_authorization)
+        };
         self.project.sequence(sequence_id).is_some_and(|s| {
-            s.steps.iter().flat_map(|st| &st.actions).any(|a| {
-                a.turn_on
-                    && self
-                        .project
-                        .equipment(&a.equipment_id)
-                        .is_some_and(|e| e.requires_authorization)
-            })
+            let actions = s
+                .steps
+                .iter()
+                .flat_map(|st| &st.actions)
+                .filter(|a| a.turn_on);
+            let resources = s.steps.iter().filter_map(|st| st.params.resource.as_ref());
+            actions
+                .map(|a| &a.equipment_id)
+                .chain(resources)
+                .any(critical)
         })
     }
 

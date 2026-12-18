@@ -29,10 +29,33 @@ impl Sequence {
                 _ => {}
             }
         }
-        if s.kind == StepKind::Decision && s.advance.is_empty() {
+        let p = &s.params;
+        let decides =
+            s.kind == StepKind::Decision || (s.kind == StepKind::Decide && p.chance.is_none());
+        if decides && s.advance.is_empty() {
             out.push("La decisión no pregunta nada: siempre sale por «Sí»".into());
         }
-        if s.kind != StepKind::Decision && s.on_fail != OnFail::Stop && s.timeout_s <= 0.0 {
+        match s.kind {
+            StepKind::Create if p.material_id.is_none() => {
+                out.push("Sin material: solo genera entidades".into())
+            }
+            StepKind::Create if p.supplier_id.is_none() => out.push("Falta el proveedor".into()),
+            StepKind::Module if p.duration.is_none() => {
+                out.push("Sin tiempo de proceso: atiende al instante".into())
+            }
+            StepKind::Delay if p.duration.is_none() && s.advance.is_empty() => {
+                out.push("Retardo sin tiempo".into())
+            }
+            StepKind::Predefined if p.call.is_none() => {
+                out.push("No dice qué secuencia ejecuta".into())
+            }
+            StepKind::Separate if p.count < 2 => {
+                out.push("Separar en menos de 2 no cambia nada".into())
+            }
+            StepKind::Assign if p.assign.is_empty() => out.push("No asigna ningún atributo".into()),
+            _ => {}
+        }
+        if !s.kind.branches() && s.on_fail != OnFail::Stop && s.timeout_s <= 0.0 && s.kind.acts() {
             out.push("Sin tiempo máximo el paso nunca falla".into());
         }
         if s.on_fail == OnFail::Goto && s.fail_to.is_none() {
@@ -41,7 +64,7 @@ impl Sequence {
         if s.on_fail == OnFail::Retry && s.retries == 0 {
             out.push("Reintentar 0 veces es detener".into());
         }
-        if s.next == Next::Following && i + 1 == self.steps.len() && s.kind == StepKind::Decision {
+        if s.next == Next::Following && i + 1 == self.steps.len() && s.kind.branches() {
             out.push("La rama «Sí» termina la secuencia".into());
         }
         out
@@ -56,7 +79,7 @@ mod tests {
 
     #[test]
     fn issues_name_missing_equipment_and_dead_options() {
-        let mut s = Step::new("p1", StepKind::Action, "Encender");
+        let mut s = Step::new("p1", StepKind::Process, "Encender");
         s.actions.push(StepAction {
             equipment_id: ElementId::new("fantasma"),
             turn_on: true,

@@ -129,3 +129,58 @@ fn version_4_sequences_become_an_explicit_chain() {
         std::iter::successors(seq.start_index(), |i| seq.next_index(*i)).collect();
     assert_eq!(order, (0..seq.steps.len()).collect::<Vec<_>>());
 }
+
+#[test]
+fn version_5_steps_take_flowchart_shapes() {
+    use brew_core::StepKind;
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/plantilla-v5.brew.json");
+    let json = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(json.contains("\"schema\": 5") && json.contains("\"kind\": \"Action\""));
+    let project = brew_store::from_str(&json);
+    assert!(project.is_ok(), "{project:?}");
+    let Ok(p) = project else { return };
+    let seq = &p.sequences[0];
+    assert!(seq.steps.iter().all(|s| s.kind == StepKind::Process));
+    assert_eq!(seq.steps.len(), 9);
+}
+
+#[test]
+fn reception_template_receives_inspects_and_files_real_lots() {
+    use brew_core::{Command, ElementId, Plant, RunStatus, UserId};
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../projects/plantilla-herms.brew.json");
+    let Ok(project) = brew_store::load(path) else {
+        panic!("plantilla")
+    };
+    let before = project.inventory.lots.len();
+    let t0 = jiff::Timestamp::UNIX_EPOCH;
+    let Ok(mut plant) = Plant::new(project, t0) else {
+        panic!("planta")
+    };
+    let sup = UserId("supervisor".into());
+    let start = Command::StartSequence {
+        sequence_id: ElementId::new("sq-recepcion"),
+    };
+    assert!(plant.execute(start, sup.clone(), t0).is_ok());
+    for _ in 0..4000 {
+        if plant
+            .run()
+            .is_some_and(|r| r.status == RunStatus::WaitingOperator)
+        {
+            assert!(
+                plant
+                    .execute(Command::ContinueSequence, sup.clone(), t0)
+                    .is_ok()
+            );
+        }
+        plant.tick(1.0, Default::default(), t0);
+    }
+    assert_eq!(plant.run().map(|r| r.status), Some(RunStatus::Finished));
+    let lots = &plant.project.inventory.lots[before..];
+    assert_eq!(lots.len(), 3);
+    let record = plant
+        .run()
+        .map_or(0.0, |r| r.stats.iter().map(|s| s.record).sum());
+    assert!(record >= 1.0);
+}

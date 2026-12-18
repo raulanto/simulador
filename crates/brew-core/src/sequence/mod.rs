@@ -4,10 +4,15 @@
 
 mod check;
 mod graph;
+mod kind;
+mod params;
 mod run;
 
 pub use graph::ROW;
-pub use run::{RunStatus, SequenceRun};
+pub use kind::StepKind;
+pub use params::{Attribute, Disposal, Distribution, Rng, StepParams};
+pub(crate) use run::Arrival;
+pub use run::{Entity, NodeStats, RunStatus, SequenceRun, Token};
 
 use serde::{Deserialize, Serialize};
 
@@ -52,44 +57,19 @@ pub struct Step {
     pub at: Option<DiagramPoint>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
+    /// Lo que la clase del nodo necesita (material, distribución, probabilidad…).
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub params: StepParams,
+}
+
+fn is_default(p: &StepParams) -> bool {
+    p == &StepParams::default()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct DiagramPoint {
     pub x: f64,
     pub y: f64,
-}
-
-/// Qué es el nodo; cambia cómo se ejecuta y cómo se dibuja.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub enum StepKind {
-    /// Acciona equipos y espera su condición.
-    #[default]
-    Action,
-    /// Solo espera la condición (sensor, tiempo).
-    Wait,
-    /// Evalúa la condición una vez: «Sí» → `next`, «No» → `fail_to`.
-    Decision,
-    /// Espera a que alguien con «Autorizar equipo crítico» continúe.
-    Authorization,
-}
-
-impl StepKind {
-    pub const ALL: [StepKind; 4] = [
-        Self::Action,
-        Self::Wait,
-        Self::Decision,
-        Self::Authorization,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Action => "Paso",
-            Self::Wait => "Espera",
-            Self::Decision => "Decisión",
-            Self::Authorization => "Autorización",
-        }
-    }
 }
 
 /// A dónde sigue un paso que se cumplió.
@@ -158,11 +138,12 @@ impl Step {
             fail_to: None,
             at: None,
             note: String::new(),
+            params: StepParams::default(),
         }
     }
 
     /// Si dibuja la salida «No».
     pub fn has_no_branch(&self) -> bool {
-        self.kind == StepKind::Decision || self.on_fail == OnFail::Goto
+        self.kind.branches() || self.on_fail == OnFail::Goto
     }
 }

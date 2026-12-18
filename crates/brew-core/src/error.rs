@@ -43,7 +43,7 @@ pub enum ProjectError {
         min: f64,
         max: f64,
     },
-    #[error("el paso «{0}» tiene un tiempo máximo inválido")]
+    #[error("el paso «{0}» tiene un tiempo o un parámetro inválido")]
     InvalidStep(String),
     #[error("la secuencia «{0}» repite el id de paso {1}")]
     DuplicateStep(String, ElementId),

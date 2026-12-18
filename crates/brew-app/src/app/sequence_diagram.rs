@@ -65,6 +65,7 @@ impl SequenceWindow {
                     }
                 }
             }
+            step.params = crate::views::flow::arena::defaults(kind);
             if kind == StepKind::Authorization {
                 step.on_fail = OnFail::Stop;
             }

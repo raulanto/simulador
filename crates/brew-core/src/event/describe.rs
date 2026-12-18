@@ -83,6 +83,7 @@ impl EventKind {
             Self::StepBranched { index, reason } => {
                 format!("Paso {} por la rama «No»: {reason}", index + 1)
             }
+            Self::NodeNote { index, text } => format!("Nodo {}: {text}", index + 1),
             Self::StepRetried {
                 index,
                 attempt,

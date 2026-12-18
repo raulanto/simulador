@@ -9,6 +9,8 @@ mod inventory;
 mod operate;
 mod safety;
 mod sequence;
+mod sequence_material;
+mod sequence_node;
 mod sequence_step;
 mod stage;
 mod tick;
@@ -17,6 +19,8 @@ pub use access::AuthorizationRequest;
 
 #[cfg(test)]
 mod access_tests;
+#[cfg(test)]
+mod arena_tests;
 #[cfg(test)]
 mod arrange_tests;
 #[cfg(test)]

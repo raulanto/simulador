@@ -17,27 +17,9 @@ pub struct Node {
     pub shape: Step,
 }
 
-fn size(kind: Option<StepKind>) -> (f32, f32) {
-    match kind {
-        None => (140.0, 48.0),
-        Some(StepKind::Decision) => (200.0, 110.0),
-        Some(_) => (200.0, 72.0),
-    }
-}
-
-/// Color de cada clase de nodo, de la paleta de figuras de Ely (no es un color de estado).
-fn hue(kind: StepKind) -> usize {
-    match kind {
-        StepKind::Action => 0,
-        StepKind::Wait => 3,
-        StepKind::Decision => 2,
-        StepKind::Authorization => 4,
-    }
-}
-
 /// Marco centrado en `x` con el borde de arriba en `y`.
 fn frame_at(x: f64, y: f64, kind: Option<StepKind>) -> Frame {
-    let (w, h) = size(kind);
+    let (w, h) = super::shapes::size(kind);
     Frame::new(x as f32 - w / 2.0, y as f32, w, h)
 }
 
@@ -71,7 +53,8 @@ pub fn nodes_with(seq: &Sequence, offset: impl Fn(&ElementId) -> (f64, f64)) -> 
     for (i, s) in seq.steps.iter().enumerate() {
         let (x, y) = points[i];
         let frame = frame_at(x, y, Some(s.kind));
-        let shape = if s.kind == StepKind::Decision {
+        // Ely engancha las flechas al rombo por sus vértices; las demás, al rectángulo.
+        let shape = if s.kind.branches() || s.kind == StepKind::Authorization {
             Shape::Decision
         } else {
             Shape::Process
@@ -89,11 +72,16 @@ pub fn nodes_with(seq: &Sequence, offset: impl Fn(&ElementId) -> (f64, f64)) -> 
 
 /// Figura de Ely de un nodo, con el color de su clase.
 pub fn shape(seq: &Sequence, n: &Node) -> ely_gpui_component::canvas::Shape {
-    let s = n.shape.shape();
-    match n.step.map(|i| seq.steps[i].kind) {
-        Some(kind) => s.hue(hue(kind)),
-        None => s,
-    }
+    use ely_gpui_component::canvas::{Shape as Figure, ShapeKind};
+    // Texto vacío: Ely no pinta nada (la forma la pinta `shapes.rs`), pero engancha las flechas.
+    let name = n.shape.text.clone();
+    Figure::new(
+        n.key.clone(),
+        name,
+        ShapeKind::Text(Default::default()),
+        n.frame,
+    )
+    .hue(super::shapes::hue(n.step.map(|i| seq.steps[i].kind)))
 }
 
 fn key(seq: &Sequence, i: Option<usize>) -> String {
@@ -106,7 +94,7 @@ pub fn links(seq: &Sequence) -> Vec<Link> {
     for (i, s) in seq.steps.iter().enumerate() {
         let from = s.id.0.clone();
         let yes = key(seq, seq.next_index(i));
-        let decision = s.kind == StepKind::Decision;
+        let decision = s.kind.branches();
         if yes != from {
             let link = Link::new(format!("{from}-si"), from.clone(), yes).elbow();
             out.push(if decision { link.label("Sí") } else { link });
@@ -137,7 +125,8 @@ pub fn fit(frames: &[Frame], size: (f32, f32)) -> Viewport {
 /// Texto de lo que hace un paso si falla, para su etiqueta bajo el nodo.
 pub fn on_fail_text(seq: &Sequence, i: usize) -> Option<String> {
     let s = seq.steps.get(i)?;
-    if s.kind == StepKind::Decision {
+    // Sin tiempo máximo y deteniéndose, el nodo no falla por tiempo: no hace falta decirlo.
+    if s.kind.branches() || (s.timeout_s <= 0.0 && s.on_fail == OnFail::Stop) {
         return None;
     }
     Some(match s.on_fail {
@@ -164,7 +153,7 @@ mod tests {
         let seq = Sequence {
             id: ElementId::new("s"),
             name: "s".into(),
-            steps: vec![d, Paso::new("a", StepKind::Wait, "a")],
+            steps: vec![d, Paso::new("a", StepKind::Data, "a")],
             start: None,
         }
         .into_graph();

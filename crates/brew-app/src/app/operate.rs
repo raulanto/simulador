@@ -44,3 +44,14 @@ impl PlantWindow {
         self.chart = Some(sensor);
     }
 }
+
+impl PlantWindow {
+    /// Avanza la simulación un paso de `dt` con la simulación detenida.
+    pub fn step_once(&mut self) {
+        if let Ok(plant) = &mut self.plant
+            && plant.project.mode != brew_core::Mode::Real
+        {
+            self.sim.step(plant);
+        }
+    }
+}

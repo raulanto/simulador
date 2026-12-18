@@ -36,9 +36,9 @@ fn decision() -> Sequence {
     ask.advance = vec![at_least(60.0)];
     ask.next = Next::To(id("si"));
     ask.fail_to = Some(id("no"));
-    let mut hot = step("si", StepKind::Wait, "Caliente");
+    let mut hot = step("si", StepKind::Data, "Caliente");
     hot.next = Next::End;
-    let cold = step("no", StepKind::Wait, "Frío");
+    let cold = step("no", StepKind::Data, "Frío");
     seq(vec![ask, hot, cold])
 }
 
@@ -58,7 +58,7 @@ fn decision_follows_yes_or_no() {
 
 #[test]
 fn retry_repeats_the_step_then_stops() {
-    let mut s = step("a", StepKind::Wait, "Esperar 60 °C");
+    let mut s = step("a", StepKind::Data, "Esperar 60 °C");
     s.advance = vec![at_least(60.0)];
     s.timeout_s = 2.0;
     s.on_fail = OnFail::Retry;
@@ -80,14 +80,14 @@ fn retry_repeats_the_step_then_stops() {
 
 #[test]
 fn failing_with_goto_takes_the_no_branch() {
-    let mut s = step("a", StepKind::Wait, "Esperar 60 °C");
+    let mut s = step("a", StepKind::Data, "Esperar 60 °C");
     s.advance = vec![at_least(60.0)];
     s.timeout_s = 2.0;
     s.on_fail = OnFail::Goto;
     s.next = Next::End;
     s.fail_to = Some(id("b"));
     let mut p = plant_with(
-        vec![seq(vec![s, step("b", StepKind::Wait, "Avisar")])],
+        vec![seq(vec![s, step("b", StepKind::Data, "Avisar")])],
         vec![],
     );
     tick(&mut p, 20.0);
@@ -142,9 +142,9 @@ fn authorization_waits_for_someone_who_may_authorize() {
 #[test]
 fn removing_a_node_bridges_its_links_and_the_chain_keeps_its_order() {
     let mut s = seq(vec![
-        step("", StepKind::Wait, "a"),
-        step("", StepKind::Wait, "b"),
-        step("", StepKind::Wait, "c"),
+        step("", StepKind::Data, "a"),
+        step("", StepKind::Data, "b"),
+        step("", StepKind::Data, "c"),
     ])
     .into_graph();
     assert_eq!(s.steps[2].next, Next::End);

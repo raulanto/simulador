@@ -161,6 +161,11 @@ pub enum EventKind {
         attempt: u32,
         reason: String,
     },
+    /// Lo que deja un nodo en la bitácora (documento, registro, almacén, conector).
+    NodeNote {
+        index: usize,
+        text: String,
+    },
     SequenceWaiting {
         reason: String,
     },

@@ -52,6 +52,7 @@ impl Project {
                 if !(step.timeout_s.is_finite() && step.timeout_s >= 0.0) {
                     return Err(ProjectError::InvalidStep(step.label.clone()));
                 }
+                self.validate_params(step)?;
             }
             seq.validate_links()?;
         }
@@ -150,5 +151,49 @@ impl Project {
                 element: r.element_id.clone(),
                 port: r.port_id.clone(),
             })
+    }
+}
+
+impl Project {
+    /// Parámetros de un nodo: lo que nombra existe y los números tienen sentido.
+    fn validate_params(&self, step: &crate::sequence::Step) -> Result<(), ProjectError> {
+        let p = &step.params;
+        let owner = step.label.as_str();
+        let missing = |id: &crate::ElementId| ProjectError::UnknownReference {
+            owner: owner.into(),
+            id: id.clone(),
+        };
+        let inv = &self.inventory;
+        if let Some(m) = &p.material_id
+            && inv.material(m).is_none()
+        {
+            return Err(missing(m));
+        }
+        if let Some(s) = &p.supplier_id
+            && inv.supplier(s).is_none()
+        {
+            return Err(missing(s));
+        }
+        if let Some(r) = &p.recipe_id
+            && self.recipe(r).is_none()
+        {
+            return Err(missing(r));
+        }
+        if let Some(c) = &p.call
+            && self.sequence(c).is_none()
+        {
+            return Err(missing(c));
+        }
+        if let Some(e) = &p.resource {
+            self.require_equipment(owner, e)?;
+        }
+        let bad_number = !(p.quantity.is_finite() && p.quantity >= 0.0)
+            || !(p.interval_s.is_finite() && p.interval_s >= 0.0)
+            || p.chance.is_some_and(|c| !(0.0..=1.0).contains(&c))
+            || p.duration.is_some_and(|d| !d.is_valid());
+        if bad_number {
+            return Err(ProjectError::InvalidStep(step.label.clone()));
+        }
+        Ok(())
     }
 }

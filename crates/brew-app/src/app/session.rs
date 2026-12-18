@@ -48,20 +48,25 @@ impl SimSession {
         let steps = self.credit.floor();
         self.credit -= steps;
         for _ in 0..steps as u32 {
-            self.driver.mirror(&plant.project);
-            self.driver.absorb(plant.log().all());
-            let readings = self.driver.step();
-            for (id, v) in &readings {
-                let trend = self.trends.entry(id.clone()).or_default();
-                if trend.len() == TREND_LEN {
-                    trend.pop_front();
-                }
-                trend.push_back(*v);
-            }
-            self.pushed += 1;
-            plant.tick(DEFAULT_DT_S, readings, Timestamp::now());
+            self.step(plant);
         }
         steps > 0.0
+    }
+
+    /// Un paso de simulación, aunque esté detenida (botón «Un paso»).
+    pub fn step(&mut self, plant: &mut Plant) {
+        self.driver.mirror(&plant.project);
+        self.driver.absorb(plant.log().all());
+        let readings = self.driver.step();
+        for (id, v) in &readings {
+            let trend = self.trends.entry(id.clone()).or_default();
+            if trend.len() == TREND_LEN {
+                trend.pop_front();
+            }
+            trend.push_back(*v);
+        }
+        self.pushed += 1;
+        plant.tick(DEFAULT_DT_S, readings, Timestamp::now());
     }
 }
 

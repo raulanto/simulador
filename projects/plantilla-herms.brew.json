@@ -1,5 +1,5 @@
 {
-  "schema": 5,
+  "schema": 6,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -1528,7 +1528,7 @@
       "steps": [
         {
           "id": "p1",
-          "kind": "Action",
+          "kind": "Process",
           "label": "Llenar el HLT con 40 L",
           "actions": [
             {
@@ -1557,7 +1557,7 @@
         },
         {
           "id": "p2",
-          "kind": "Action",
+          "kind": "Preparation",
           "label": "Calentar el agua de macerado a 70 °C",
           "actions": [
             {
@@ -1590,7 +1590,7 @@
         },
         {
           "id": "p3",
-          "kind": "Action",
+          "kind": "Process",
           "label": "Trasvasar al macerador",
           "actions": [
             {
@@ -1623,7 +1623,7 @@
         },
         {
           "id": "p4",
-          "kind": "Action",
+          "kind": "Delay",
           "label": "Macerar 30 min",
           "actions": [
             {
@@ -1651,7 +1651,7 @@
         },
         {
           "id": "p5",
-          "kind": "Action",
+          "kind": "Process",
           "label": "Trasvasar a la olla de hervor",
           "actions": [
             {
@@ -1680,8 +1680,8 @@
         },
         {
           "id": "p6",
-          "kind": "Action",
-          "label": "Llevar a hervor",
+          "kind": "Process",
+          "label": "Encender el hervor",
           "actions": [
             {
               "equipment_id": "p-102",
@@ -1696,6 +1696,23 @@
               "turn_on": true
             }
           ],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "r1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 960.0
+          }
+        },
+        {
+          "id": "r1",
+          "kind": "Data",
+          "label": "Lectura TT-103 ≥ 99 °C",
+          "actions": [],
           "advance": [
             {
               "SensorAtLeast": {
@@ -1712,12 +1729,12 @@
           },
           "at": {
             "x": 0.0,
-            "y": 960.0
+            "y": 1120.0
           }
         },
         {
           "id": "p7",
-          "kind": "Action",
+          "kind": "Delay",
           "label": "Hervir 60 min",
           "actions": [],
           "advance": [
@@ -1735,12 +1752,12 @@
           },
           "at": {
             "x": 0.0,
-            "y": 1120.0
+            "y": 1280.0
           }
         },
         {
           "id": "p8",
-          "kind": "Action",
+          "kind": "Process",
           "label": "Enfriar y llenar el fermentador",
           "actions": [
             {
@@ -1769,19 +1786,72 @@
             }
           ],
           "timeout_s": 600.0,
+          "on_fail": "Skip",
+          "retries": 0,
+          "next": {
+            "To": "d1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 1440.0
+          }
+        },
+        {
+          "id": "d1",
+          "kind": "Decision",
+          "label": "¿Olla vacía?",
+          "actions": [],
+          "advance": [
+            {
+              "SensorAtMost": {
+                "sensor_id": "lt-103",
+                "value": 2.0
+              }
+            }
+          ],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "p9"
+          },
+          "fail_to": "m1",
+          "at": {
+            "x": 0.0,
+            "y": 1600.0
+          }
+        },
+        {
+          "id": "m1",
+          "kind": "ManualInput",
+          "label": "Revisar el trasvase",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
           "on_fail": "Stop",
           "retries": 0,
           "next": {
             "To": "p9"
           },
           "at": {
-            "x": 0.0,
-            "y": 1280.0
+            "x": 280.0,
+            "y": 1600.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "disposal": "Consumed",
+            "fields": [
+              "volumen que quedó (L)",
+              "observación"
+            ]
           }
         },
         {
           "id": "p9",
-          "kind": "Action",
+          "kind": "Process",
           "label": "Cerrar la línea",
           "actions": [
             {
@@ -1797,14 +1867,452 @@
           "timeout_s": 0.0,
           "on_fail": "Skip",
           "retries": 0,
+          "next": {
+            "To": "doc"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 1760.0
+          }
+        },
+        {
+          "id": "doc",
+          "kind": "Document",
+          "label": "Registro del cocimiento",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
           "next": "End",
           "at": {
             "x": 0.0,
-            "y": 1440.0
-          }
+            "y": 1920.0
+          },
+          "note": "temperaturas, tiempos y volúmenes del lote"
         }
       ],
       "start": "p1"
+    },
+    {
+      "id": "sq-recepcion",
+      "name": "Recepción de materiales",
+      "steps": [
+        {
+          "id": "c1",
+          "kind": "Create",
+          "label": "Llega malta del proveedor",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "m1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 160.0
+          },
+          "params": {
+            "material_id": "malta-pale",
+            "supplier_id": "prov-malteria",
+            "quantity": 25.0,
+            "count": 3,
+            "interval_s": 600.0,
+            "capacity": 0,
+            "disposal": "Consumed",
+            "location": "Andén de recepción"
+          }
+        },
+        {
+          "id": "m1",
+          "kind": "ManualInput",
+          "label": "Capturar factura y lote del proveedor",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "a1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 320.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "disposal": "Consumed",
+            "fields": [
+              "factura",
+              "lote del proveedor",
+              "caducidad"
+            ]
+          }
+        },
+        {
+          "id": "a1",
+          "kind": "Assign",
+          "label": "Asignar lote interno y caducidad",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "q1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 480.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "assign": [
+              {
+                "key": "estado",
+                "value": "cuarentena"
+              },
+              {
+                "key": "vida útil",
+                "value": "12 meses"
+              }
+            ],
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "q1",
+          "kind": "Module",
+          "label": "Inspección de calidad",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "d1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 640.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "duration": {
+              "Triangular": {
+                "min": 300.0,
+                "mode": 600.0,
+                "max": 900.0
+              }
+            },
+            "capacity": 1,
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "d1",
+          "kind": "Decide",
+          "label": "¿Aprobado?",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "s1"
+          },
+          "fail_to": "d2",
+          "at": {
+            "x": 0.0,
+            "y": 800.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "chance": 0.85,
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "d2",
+          "kind": "Decide",
+          "label": "¿Cuarentena?",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "s2"
+          },
+          "fail_to": "x1",
+          "at": {
+            "x": 300.0,
+            "y": 800.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "chance": 0.5,
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "s1",
+          "kind": "Storage",
+          "label": "Almacén de materia prima",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "k1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 960.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "inspection": "Approved",
+            "disposal": "Consumed",
+            "location": "Bodega A"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "Storage",
+          "label": "Cuarentena",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "k1"
+          },
+          "at": {
+            "x": 300.0,
+            "y": 960.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "inspection": "Quarantine",
+            "disposal": "Consumed",
+            "location": "Jaula de cuarentena"
+          }
+        },
+        {
+          "id": "x1",
+          "kind": "Dispose",
+          "label": "Devolución al proveedor",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 600.0,
+            "y": 960.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "disposal": "Returned"
+          }
+        },
+        {
+          "id": "k1",
+          "kind": "Record",
+          "label": "KPI de recepción",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 0.0,
+            "y": 1120.0
+          }
+        }
+      ],
+      "start": "c1"
+    },
+    {
+      "id": "sq-proceso",
+      "name": "Proceso completo",
+      "steps": [
+        {
+          "id": "i0",
+          "kind": "Predefined",
+          "label": "Recepción de materiales",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "b1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 160.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "call": "sq-recepcion",
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "b1",
+          "kind": "Batch",
+          "label": "Lote de producción (reserva la receta)",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "c0"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 320.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 1,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "recipe_id": "pale-ale-20",
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "c0",
+          "kind": "Predefined",
+          "label": "Cocción (E1–E5)",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "f1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 480.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "call": "sq-coccion",
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "f1",
+          "kind": "Delay",
+          "label": "Fermentación (E6)",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "f2"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 640.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "duration": {
+              "Fixed": 604800.0
+            },
+            "capacity": 0,
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "f2",
+          "kind": "Delay",
+          "label": "Madurado (E7)",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "e1"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 800.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "duration": {
+              "Fixed": 1209600.0
+            },
+            "capacity": 0,
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "e1",
+          "kind": "OffPage",
+          "label": "Envasado (fase 2)",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 0.0,
+            "y": 960.0
+          }
+        }
+      ],
+      "start": "i0"
     }
   ],
   "roles": [
