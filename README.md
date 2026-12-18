@@ -59,7 +59,7 @@ cerveceria/
 |---|---|
 | Plano 2D con reglas, cuadrícula, guías y zoom | `canvas::InfiniteCanvas`, `Viewport`, `Frame`, `Guide`, `ZoomControls`, `MiniMap` |
 | Equipos conectados por puertos | `canvas::NodeGraph`, `Node`, `Port`, `Edge` |
-| Editor de secuencias en cadena | `canvas::FlowChart`, `Step`, `StepKind` |
+| Editor de secuencias en cadena (ventana propia, diagrama de nodos «Sí» y «No») | `canvas::InfiniteCanvas` con las figuras `Step` y `StepKind` de `FlowChart`, `MiniMap`, `ZoomControls` |
 | Panel de parámetros del elemento | `canvas::InspectorPanel`, `LayerPanel`, `HistoryPanel` (deshacer) |
 | Alertas e incidentes | `dashboard::AlertList`, `MonitorAlert`, `AlertState`, `Incident` |
 | Bitácora en vivo | `dashboard::EventStream`, `StreamEvent` |
@@ -110,10 +110,10 @@ Cada movimiento es un registro **inmutable** (entrada, salida, reserva, ajuste) 
 
 ### Cómo quedó en la fase 1d
 
-- **Dónde vive**: almacén, recetas, lotes de producción, roles y usuarios van dentro del mismo `.brew.json` (esquema 4), no en un `.brewdata.json` aparte. Un solo archivo se guarda de una vez y no puede quedar con un plano de una versión y un almacén de otra; la trazabilidad apunta a ids del plano (la olla donde entra la malta) y viaja con él. Si el historial crece mucho, separarlo es una migración más.
+- **Dónde vive**: almacén, recetas, lotes de producción, roles y usuarios van dentro del mismo `.brew.json` (esquema 4; el 5 pasa las secuencias a grafo), no en un `.brewdata.json` aparte. Un solo archivo se guarda de una vez y no puede quedar con un plano de una versión y un almacén de otra; la trazabilidad apunta a ids del plano (la olla donde entra la malta) y viaja con él. Si el historial crece mucho, separarlo es una migración más.
 - **Movimientos**: `Receipt`, `Reservation`, `Release`, `Consumption`, `Adjustment` (con signo) y `Return`. Las existencias, lo reservado y lo disponible se calculan de ellos; no hay un saldo guardado que pueda desviarse. Un ajuste no puede dejar el lote bajo cero ni bajo lo reservado.
 - **Lote de producción**: se crea en E0 y reserva toda la receta por FEFO (todo o nada; los lotes caducados o sin aprobar no cuentan). Sin lote, la planta no sale de E0 cuando el proyecto tiene recetas. Al entrar a cada etapa se consume lo que la receta pide ahí; la malta consumida entra como grano a la olla indicada y el macerado solo convierte si hay grano. Se cierra en E9 con sus KPIs y lo no usado se libera.
-- **Permisos**: Operador, Supervisor y Administrador, con 12 permisos editables por rol. Todo `Command` se valida en `brew-core`. Encender un equipo marcado `requires_authorization` (EH-101 y EH-103 en la plantilla) sin «Autorizar equipo crítico» lo deja *esperando autorización* con una solicitud que un supervisor aprueba o rechaza. Arrancar una secuencia que enciende equipo crítico pide ese permiso, porque la secuencia lo enciende sin preguntar.
+- **Permisos**: Operador, Supervisor y Administrador, con 12 permisos editables por rol. Todo `Command` se valida en `brew-core`. Encender un equipo marcado `requires_authorization` (EH-101 y EH-103 en la plantilla) sin «Autorizar equipo crítico» lo deja *esperando autorización* con una solicitud que un supervisor aprueba o rechaza. Arrancar una secuencia que enciende equipo crítico pide ese permiso, porque la secuencia lo enciende sin preguntar. Seguir más allá de un nodo «Autorización» de una secuencia también lo pide.
 - **KPIs** (`brew-core/src/kpi`), calculados de los eventos del lote: tiempo por etapa, rendimiento (litros de LT-301 contra los de la receta), eficiencia aproximada del macerado (densidad de DT-201 al entrar a E6 contra el potencial de la malta consumida), energía en kWh, consumo contra receta, alertas y disponibilidad de cada equipo.
 
 ---

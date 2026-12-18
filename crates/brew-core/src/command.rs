@@ -10,6 +10,7 @@ use crate::id::ElementId;
 use crate::materials::{InventoryCommand, MaterialError};
 use crate::production::BatchCommand;
 use crate::project::Mode;
+use crate::sensor::Sensor;
 use crate::sequence::Sequence;
 use crate::stage::Stage;
 use crate::style::{Constraints, PipeStyle, Style};
@@ -91,6 +92,18 @@ pub enum EditCommand {
     SetSequence {
         sequence: Sequence,
     },
+    RemoveSequence {
+        sequence_id: ElementId,
+    },
+    /// Reemplaza los parámetros de un sensor (umbrales, rango, ruido…), por id.
+    SetSensor {
+        sensor: Sensor,
+    },
+    /// Potencia nominal de un equipo en W; `None` si no consume.
+    SetPower {
+        equipment_id: ElementId,
+        power_w: Option<f64>,
+    },
     /// Posición y tamaño exactos, sin ajustar a la cuadrícula (campos numéricos, flechas).
     SetFrame {
         equipment_id: ElementId,
@@ -164,6 +177,9 @@ impl EditCommand {
             Self::Connect { from, .. } => Some(&from.element_id),
             Self::Disconnect { connection_id } => Some(connection_id),
             Self::SetSequence { sequence } => Some(&sequence.id),
+            Self::RemoveSequence { sequence_id } => Some(sequence_id),
+            Self::SetSensor { sensor } => Some(&sensor.id),
+            Self::SetPower { equipment_id, .. } => Some(equipment_id),
             Self::AddEquipment { .. } => None,
         }
     }
@@ -213,6 +229,10 @@ pub enum CommandError {
     NotFaulted(ElementId),
     #[error("secuencia inválida: {0}")]
     InvalidSequence(String),
+    #[error("sensor inexistente: {0}")]
+    UnknownSensor(ElementId),
+    #[error("parámetro inválido: {0}")]
+    InvalidParameter(String),
     #[error("{0} está bloqueado en el plano: desbloquéalo para cambiarlo")]
     Locked(String),
     #[error("estilo inválido: {0}")]

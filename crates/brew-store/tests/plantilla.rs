@@ -106,3 +106,26 @@ fn version_3_file_gets_base_roles_and_an_empty_store() {
     assert_eq!(p.users.len(), 3);
     assert!(p.inventory.lots.is_empty() && p.recipes.is_empty() && p.batches.is_empty());
 }
+
+#[test]
+fn version_4_sequences_become_an_explicit_chain() {
+    use brew_core::{Next, Sequence};
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/plantilla-v4.brew.json");
+    let json = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(json.contains("\"schema\": 4"));
+    let project = brew_store::from_str(&json);
+    assert!(project.is_ok(), "{project:?}");
+    let Ok(p) = project else { return };
+    let seq: &Sequence = &p.sequences[0];
+    let ids: Vec<&str> = seq.steps.iter().map(|s| s.id.0.as_str()).collect();
+    assert_eq!(ids[..3], ["p1", "p2", "p3"]);
+    assert_eq!(seq.start.as_ref().map(|s| s.0.as_str()), Some("p1"));
+    assert_eq!(seq.steps[0].next, Next::To(brew_core::ElementId::new("p2")));
+    assert_eq!(seq.steps.last().map(|s| &s.next), Some(&Next::End));
+    assert!(seq.steps.iter().all(|s| s.at.is_some()));
+    // El recorrido es el mismo que el de la lista.
+    let order: Vec<usize> =
+        std::iter::successors(seq.start_index(), |i| seq.next_index(*i)).collect();
+    assert_eq!(order, (0..seq.steps.len()).collect::<Vec<_>>());
+}

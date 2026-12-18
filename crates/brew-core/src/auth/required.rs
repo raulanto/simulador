@@ -16,7 +16,12 @@ pub fn required(command: &Command) -> Option<Permission> {
         | Command::AbortSequence
         | Command::InjectFault { .. }
         | Command::ResetFault { .. } => OperateEquipment,
-        Command::Edit(EditCommand::SetSequence { .. }) | Command::SetMode { .. } => EditRules,
+        Command::Edit(
+            EditCommand::SetSequence { .. }
+            | EditCommand::RemoveSequence { .. }
+            | EditCommand::SetSensor { .. },
+        )
+        | Command::SetMode { .. } => EditRules,
         Command::Edit(_) | Command::Undo | Command::Redo => EditPlan,
         Command::AcknowledgeAlert { .. } => AcknowledgeAlerts,
         Command::ForceStage { .. } => ForceStage,

@@ -4,6 +4,7 @@
 mod apply;
 mod event;
 mod history;
+mod params;
 mod plan;
 mod style;
 
@@ -83,6 +84,16 @@ pub enum Edit {
         from: PipeStyle,
         to: PipeStyle,
     },
+    /// Parámetros de un sensor (el id no cambia).
+    Sensor {
+        from: Box<Sensor>,
+        to: Box<Sensor>,
+    },
+    Power {
+        id: ElementId,
+        from: Option<f64>,
+        to: Option<f64>,
+    },
     /// Orden de los equipos, del fondo al frente.
     Restack {
         from: Vec<ElementId>,
@@ -131,6 +142,12 @@ impl Edit {
                 let (from, to) = swap(from, to);
                 Self::Style { id, from, to }
             }
+            Self::Sensor { from, to } => Self::Sensor { from: to, to: from },
+            Self::Power { id, from, to } => Self::Power {
+                id,
+                from: to,
+                to: from,
+            },
             Self::Rename { id, from, to } => {
                 let (from, to) = swap(from, to);
                 Self::Rename { id, from, to }

@@ -57,14 +57,27 @@ impl Edit {
             ),
             Self::Sequence { before, after, .. } => {
                 let s = after.as_ref().or(before.as_ref());
-                (
-                    s.map_or_else(|| ElementId::new("secuencia"), |s| s.id.clone()),
-                    EventKind::SequenceSaved {
-                        name: s.map_or_else(String::new, |s| s.name.clone()),
-                    },
-                )
+                let id = s.map_or_else(|| ElementId::new("secuencia"), |s| s.id.clone());
+                let name = s.map_or_else(String::new, |s| s.name.clone());
+                match after {
+                    Some(_) => (id, EventKind::SequenceSaved { name }),
+                    None => (id, EventKind::SequenceRemoved { name }),
+                }
             }
             Self::Style { id, .. } => (id.clone(), EventKind::StyleChanged),
+            Self::Sensor { to, .. } => (
+                to.id.clone(),
+                EventKind::SensorChanged {
+                    tag: to.tag.clone(),
+                },
+            ),
+            Self::Power { id, from, to } => (
+                id.clone(),
+                EventKind::PowerChanged {
+                    from: *from,
+                    to: *to,
+                },
+            ),
             Self::Rename { id, from, to } => (
                 id.clone(),
                 EventKind::Renamed {

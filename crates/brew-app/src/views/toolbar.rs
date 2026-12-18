@@ -129,6 +129,13 @@ pub fn toolbar(
                 .disabled(!history.can_redo())
                 .on_click(act(&this, |w| w.run(Command::Redo))),
         )
+        .child(
+            IconButton::new("editor-secuencias", IconName::Workflow)
+                .tooltip("Abrir editor de secuencias")
+                .on_click(super::act_cx(&this, |w, cx| {
+                    w.open_sequence_editor(None, cx)
+                })),
+        )
         .child(separator(cx))
         .child(sim_controls(w, plant, this.clone()))
         .child(div().flex_1())

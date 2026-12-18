@@ -46,7 +46,7 @@ impl Plant {
             .user(user)
             .ok_or_else(|| CommandError::UnknownUser(user.0.clone()))?;
         match required(command) {
-            _ if self.starts_critical(command)
+            _ if (self.starts_critical(command) || self.authorizes_step(command))
                 && !self.can(user, Permission::AuthorizeCritical) =>
             {
                 Err(CommandError::Denied {
@@ -60,6 +60,15 @@ impl Plant {
             }),
             _ => Ok(()),
         }
+    }
+
+    /// Continuar una secuencia detenida en un nodo de autorización es autorizarla.
+    fn authorizes_step(&self, command: &Command) -> bool {
+        matches!(command, Command::ContinueSequence)
+            && self
+                .run
+                .as_ref()
+                .is_some_and(|r| r.status == crate::sequence::RunStatus::WaitingAuthorization)
     }
 
     /// Una secuencia que enciende equipo crítico lo hace sin pedir: arrancarla ya es autorizarla.

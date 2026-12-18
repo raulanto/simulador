@@ -69,6 +69,14 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
         }),
         EditCommand::Connect { from, to } => connect(p, from, to),
         EditCommand::SetSequence { sequence } => set_sequence(p, sequence),
+        EditCommand::RemoveSequence { sequence_id } => {
+            super::params::remove_sequence(p, sequence_id)
+        }
+        EditCommand::SetSensor { sensor } => super::params::set_sensor(p, sensor),
+        EditCommand::SetPower {
+            equipment_id,
+            power_w,
+        } => super::params::set_power(p, equipment_id, *power_w),
         EditCommand::Disconnect { connection_id } => p
             .connections
             .iter()

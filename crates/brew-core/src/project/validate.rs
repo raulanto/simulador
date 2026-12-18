@@ -49,7 +49,11 @@ impl Project {
                     self.require_equipment(&step.label, &a.equipment_id)?;
                 }
                 self.validate_conditions(&step.label, &step.advance)?;
+                if !(step.timeout_s.is_finite() && step.timeout_s >= 0.0) {
+                    return Err(ProjectError::InvalidStep(step.label.clone()));
+                }
             }
+            seq.validate_links()?;
         }
         Ok(())
     }
@@ -93,13 +97,23 @@ impl Project {
         conditions: &[Condition],
     ) -> Result<(), ProjectError> {
         for c in conditions {
-            if let Some(id) = c.sensor()
-                && self.sensor(id).is_none()
-            {
-                return Err(ProjectError::UnknownReference {
-                    owner: owner.into(),
-                    id: id.clone(),
-                });
+            if let Some(id) = c.sensor() {
+                let s = self
+                    .sensor(id)
+                    .ok_or_else(|| ProjectError::UnknownReference {
+                        owner: owner.into(),
+                        id: id.clone(),
+                    })?;
+                let value = c.value().unwrap_or(s.range.min);
+                if !(s.range.min..=s.range.max).contains(&value) {
+                    return Err(ProjectError::OutOfRange {
+                        owner: owner.into(),
+                        tag: s.tag.clone(),
+                        value,
+                        min: s.range.min,
+                        max: s.range.max,
+                    });
+                }
             }
             if let Some(id) = c.equipment() {
                 self.require_equipment(owner, id)?;

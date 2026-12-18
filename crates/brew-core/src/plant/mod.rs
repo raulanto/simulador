@@ -9,6 +9,7 @@ mod inventory;
 mod operate;
 mod safety;
 mod sequence;
+mod sequence_step;
 mod stage;
 mod tick;
 
@@ -24,6 +25,8 @@ mod batch_tests;
 mod design_tests;
 #[cfg(test)]
 mod edit_tests;
+#[cfg(test)]
+mod graph_tests;
 #[cfg(test)]
 mod run_tests;
 #[cfg(test)]
@@ -241,7 +244,9 @@ fn severity_of(kind: &EventKind) -> Severity {
         EventKind::FaultInjected
         | EventKind::SequenceFailed { .. }
         | EventKind::SequenceAborted { .. }
-        | EventKind::SequenceWaiting { .. } => Severity::Warning,
+        | EventKind::SequenceWaiting { .. }
+        | EventKind::StepBranched { .. }
+        | EventKind::StepRetried { .. } => Severity::Warning,
         _ => Severity::Info,
     }
 }

@@ -1,18 +1,20 @@
-//! Secuencias: ejecutar, pausar, continuar y abortar, y un editor de la lista de pasos.
+//! Panel de secuencias: elegir, ejecutar, pausar, continuar o autorizar y abortar, el estado y
+//! el paso en curso. La edición está en el editor de diagrama (su propia ventana).
 
-use brew_core::{Command, Plant, RunStatus, Step};
+use brew_core::{Command, Plant, RunStatus};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
+    primitives::IconName,
     theme::ActiveTheme,
     typography::Heading,
 };
 use gpui::{
-    AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div,
+    App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, div,
 };
 
-use super::act;
-use crate::app::{PlantWindow, next_on_fail};
+use super::{act, act_cx};
+use crate::app::PlantWindow;
 
 pub fn sequences(
     w: &PlantWindow,
@@ -35,6 +37,7 @@ pub fn sequences(
             })
             .on_click(act(&this, move |w| w.pick_sequence(id.clone())))
     });
+    let open_id = current.map(|s| s.id.clone());
     let panel = div()
         .id("secuencias")
         .flex()
@@ -44,19 +47,20 @@ pub fn sequences(
         .min_h_0()
         .overflow_y_scroll()
         .child(
-            div().flex().flex_wrap().gap_1().children(picker).child(
-                Button::new("nueva-secuencia", "Nueva")
-                    .variant(ButtonVariant::Ghost)
-                    .disabled(busy)
-                    .on_click(act(&this, |w| w.new_sequence())),
-            ),
-        );
+            Button::new("abrir-editor", "Abrir editor de secuencias")
+                .icon(IconName::Workflow)
+                .variant(ButtonVariant::Outline)
+                .on_click(act_cx(&this, move |w, cx| {
+                    w.open_sequence_editor(open_id.clone(), cx)
+                })),
+        )
+        .child(div().flex().flex_wrap().gap_1().children(picker));
     let Some(seq) = current else {
         return panel.child(
             div()
                 .text_sm()
                 .text_color(colors.fg_muted)
-                .child("El proyecto no tiene secuencias."),
+                .child("El proyecto no tiene secuencias. Créalas en el editor."),
         );
     };
     let running_here = run.filter(|r| r.sequence_id == seq.id);
@@ -64,13 +68,14 @@ pub fn sequences(
         format!(
             "{} · paso {} de {} · {:.0} s",
             r.status.label(),
-            r.step + 1,
+            (r.step + 1).min(seq.steps.len()),
             seq.steps.len(),
             r.step_elapsed_s
         )
     });
     let start_id = seq.id.clone();
     let status_of = running_here.map(|r| r.status);
+    let authorize = status_of == Some(RunStatus::WaitingAuthorization);
     let controls = div()
         .flex()
         .flex_wrap()
@@ -93,9 +98,12 @@ pub fn sequences(
                 .on_click(act(&this, |w| w.run(Command::PauseSequence))),
         })
         .child(
-            Button::new("continuar", "Continuar")
-                .disabled(status_of != Some(RunStatus::WaitingOperator))
-                .on_click(act(&this, |w| w.run(Command::ContinueSequence))),
+            Button::new(
+                "continuar",
+                if authorize { "Autorizar" } else { "Continuar" },
+            )
+            .disabled(!authorize && status_of != Some(RunStatus::WaitingOperator))
+            .on_click(act(&this, |w| w.run(Command::ContinueSequence))),
         )
         .child(
             Button::new("abortar", "Abortar")
@@ -103,143 +111,26 @@ pub fn sequences(
                 .disabled(!busy)
                 .on_click(act(&this, |w| w.run(Command::AbortSequence))),
         );
-    let active_step = running_here.filter(|r| !r.status.is_over()).map(|r| r.step);
-    let steps: Vec<AnyElement> = seq
-        .steps
-        .iter()
-        .enumerate()
-        .map(|(i, step)| step_row(i, step, active_step == Some(i), busy, plant, &this, cx))
+    // Pasos en el orden del grafo, con el actual resaltado (solo lectura).
+    let active = running_here.filter(|r| !r.status.is_over()).map(|r| r.step);
+    let order: Vec<usize> = std::iter::successors(seq.start_index(), |i| seq.next_index(*i))
+        .take(seq.steps.len())
         .collect();
+    let steps = order.into_iter().map(|i| {
+        let s = &seq.steps[i];
+        let now = active == Some(i);
+        div()
+            .text_sm()
+            .px_2()
+            .py_1()
+            .rounded_sm()
+            .border_1()
+            .border_color(if now { colors.accent } else { colors.border })
+            .child(format!("{} · {}", s.kind.label(), s.label))
+    });
     panel
         .child(Heading::h4(seq.name.clone()))
         .child(div().text_sm().child(status))
         .child(controls)
         .children(steps)
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .gap_1()
-                .child(
-                    Button::new("paso-encender", "+ Encender elegido")
-                        .variant(ButtonVariant::Ghost)
-                        .disabled(busy)
-                        .on_click(act(&this, |w| w.add_switch_step(true))),
-                )
-                .child(
-                    Button::new("paso-apagar", "+ Apagar elegido")
-                        .variant(ButtonVariant::Ghost)
-                        .disabled(busy)
-                        .on_click(act(&this, |w| w.add_switch_step(false))),
-                )
-                .child(
-                    Button::new("paso-esperar", "+ Esperar 60 s")
-                        .variant(ButtonVariant::Ghost)
-                        .disabled(busy)
-                        .on_click(act(&this, |w| w.add_wait_step(60.0))),
-                ),
-        )
-}
-
-fn step_row(
-    i: usize,
-    step: &Step,
-    active: bool,
-    busy: bool,
-    plant: &Plant,
-    this: &Entity<PlantWindow>,
-    cx: &App,
-) -> AnyElement {
-    let colors = &cx.theme().colors;
-    let tag = |id: &brew_core::ElementId| {
-        plant
-            .project
-            .equipment(id)
-            .map_or(id.0.clone(), |e| e.tag.clone())
-    };
-    let actions: Vec<String> = step
-        .actions
-        .iter()
-        .map(|a| {
-            format!(
-                "{} {}",
-                if a.turn_on { "encender" } else { "apagar" },
-                tag(&a.equipment_id)
-            )
-        })
-        .collect();
-    let advance: Vec<String> = step
-        .advance
-        .iter()
-        .map(|c| c.describe(&plant.project))
-        .collect();
-    let limit = if step.timeout_s > 0.0 {
-        format!("máx. {:.0} s", step.timeout_s)
-    } else {
-        "sin límite".into()
-    };
-    let edit = |key: &str, label: String, f: fn(&mut Vec<Step>, usize)| {
-        Button::new(format!("{key}-{i}"), label)
-            .variant(ButtonVariant::Ghost)
-            .disabled(busy)
-            // El paso pudo desaparecer (deshacer) entre el dibujo y el clic.
-            .on_click(act(this, move |w| {
-                w.change_sequence(|s| {
-                    if i < s.steps.len() {
-                        f(&mut s.steps, i)
-                    }
-                })
-            }))
-    };
-    div()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .p_2()
-        .rounded_sm()
-        .border_1()
-        .border_color(if active { colors.accent } else { colors.border })
-        .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(format!(
-            "{}. {}",
-            i + 1,
-            step.label
-        )))
-        .children((!actions.is_empty()).then(|| {
-            div()
-                .text_sm()
-                .child(format!("Hace: {}", actions.join(", ")))
-        }))
-        .child(div().text_sm().child(format!(
-            "Avanza si: {}",
-            if advance.is_empty() {
-                "de inmediato".into()
-            } else {
-                advance.join(" y ")
-            }
-        )))
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_1()
-                .text_sm()
-                .child(div().text_color(colors.fg_muted).child(limit))
-                .child(edit("menos", "−60 s".into(), |s, i| {
-                    s[i].timeout_s = (s[i].timeout_s - 60.0).max(0.0)
-                }))
-                .child(edit("mas", "+60 s".into(), |s, i| s[i].timeout_s += 60.0))
-                .child(edit(
-                    "falla",
-                    format!("Si falla: {}", step.on_fail.label()),
-                    |s, i| s[i].on_fail = next_on_fail(s[i].on_fail),
-                ))
-                .child(edit("subir", "Subir".into(), |s, i| {
-                    s.swap(i, i.saturating_sub(1))
-                }))
-                .child(edit("quitar", "Quitar".into(), |s, i| {
-                    s.remove(i);
-                })),
-        )
-        .into_any_element()
 }

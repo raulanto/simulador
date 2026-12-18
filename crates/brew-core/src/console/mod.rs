@@ -26,6 +26,8 @@ pub enum Request {
     Help,
     /// Vacía la vista de la consola; la bitácora no se toca.
     Clear,
+    /// Abre el editor de diagrama de una secuencia (lo hace la interfaz).
+    EditSequence(ElementId),
     /// Existencias de un material o de todos, con sus avisos.
     Stock(Option<ElementId>),
     /// Lote de producción abierto y sus reservas.
@@ -72,7 +74,7 @@ pub const HELP: [(&str, &str); 23] = [
     ("restablecer TAG", "restablece la falla"),
     (
         "secuencia iniciar NOMBRE",
-        "también pausar, reanudar, continuar, abortar",
+        "también editar NOMBRE, pausar, reanudar, continuar, abortar",
     ),
     ("etapa", "etapa actual; «etapa forzar E3» la fuerza"),
     ("alertas", "alertas abiertas"),
@@ -227,7 +229,16 @@ fn sequence(rest: &[&str], project: &Project) -> Result<Request, ConsoleError> {
                 })
                 .ok_or(ConsoleError::UnknownSequence(name))
         }
-        ["iniciar"] => Err(ConsoleError::Missing("el nombre de la secuencia")),
+        ["editar", name @ ..] if !name.is_empty() => {
+            let name = name.join(" ");
+            project
+                .sequences
+                .iter()
+                .find(|s| s.name.to_lowercase() == name.to_lowercase())
+                .map(|s| Request::EditSequence(s.id.clone()))
+                .ok_or(ConsoleError::UnknownSequence(name))
+        }
+        ["iniciar"] | ["editar"] => Err(ConsoleError::Missing("el nombre de la secuencia")),
         ["pausar"] => run(Command::PauseSequence),
         ["reanudar"] => run(Command::ResumeSequence),
         ["continuar"] => run(Command::ContinueSequence),

@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Identificador estable de cualquier elemento (equipo, sensor, conexión, etapa).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ElementId(pub String);
 

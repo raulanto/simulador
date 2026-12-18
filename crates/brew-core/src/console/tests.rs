@@ -57,6 +57,7 @@ fn starts_a_sequence_by_its_full_name() {
         id: ElementId::new("coccion"),
         name: "Cocción completa".into(),
         steps: vec![],
+        start: None,
     });
     let seq = &p.sequences[0];
     let line = format!("secuencia iniciar {}", seq.name.to_uppercase());

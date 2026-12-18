@@ -250,7 +250,9 @@ fn saving_a_sequence_validates_and_undoes() {
             advance: vec![],
             timeout_s: 0.0,
             on_fail: OnFail::Stop,
+            ..Step::new("", Default::default(), "")
         }],
+        start: None,
     };
     let mut p = plant();
     let bad = EditCommand::SetSequence {

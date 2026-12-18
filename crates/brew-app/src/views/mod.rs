@@ -8,6 +8,7 @@ mod catalog;
 mod console;
 mod design;
 mod dock;
+pub mod flow;
 mod inspector;
 mod layers;
 mod materials;

@@ -150,6 +150,10 @@ impl PlantWindow {
                     .collect(),
             ),
             Request::Clear => None,
+            Request::EditSequence(id) => {
+                self.open_editor = Some(id);
+                ok("Abriendo el editor de secuencias.".into())
+            }
             // Las responde `answer_store`.
             Request::Stock(_)
             | Request::Batch
@@ -192,6 +196,9 @@ impl PlantWindow {
                 InputEvent::Submit if terminal => {
                     let line = input.read(cx).text().to_string();
                     w.submit(id, line);
+                    if let Some(seq) = w.open_editor.take() {
+                        w.open_sequence_editor(Some(seq), cx);
+                    }
                     input.update(cx, |i, cx| i.set_text("", cx));
                     cx.notify();
                 }

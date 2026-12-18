@@ -8,6 +8,9 @@ mod keys;
 mod layout;
 mod operate;
 mod resize;
+mod sequence_diagram;
+mod sequence_edit;
+pub mod sequence_window;
 pub mod session;
 mod snap;
 pub mod store_form;
@@ -22,7 +25,6 @@ use brew_core::{ElementId, Measurement, Plant, PortRef, UserId};
 use ely_gpui_component::canvas::Viewport;
 use gpui::{Context, FocusHandle, Task, Window};
 
-pub use operate::next_on_fail;
 use session::SimSession;
 
 /// Cada cuánto corre el temporizador de la simulación.
@@ -124,6 +126,10 @@ pub struct PlantWindow {
     pub user: UserId,
     /// Recepción, ajustes y alta de usuarios.
     pub form: store_form::StoreForm,
+    /// Ventana del editor de secuencias, si está abierta.
+    pub editor: Option<gpui::WindowHandle<sequence_window::SequenceWindow>>,
+    /// La consola pidió abrir el editor en esta secuencia (se abre con el contexto).
+    pub open_editor: Option<ElementId>,
     _ticker: Task<()>,
 }
 
@@ -193,6 +199,8 @@ impl PlantWindow {
             status: None,
             user,
             form: Default::default(),
+            editor: None,
+            open_editor: None,
             _ticker: ticker,
         }
     }

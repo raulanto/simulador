@@ -81,6 +81,16 @@ pub enum EventKind {
         size: SizeMm,
     },
     StyleChanged,
+    SensorChanged {
+        tag: String,
+    },
+    PowerChanged {
+        from: Option<f64>,
+        to: Option<f64>,
+    },
+    SequenceRemoved {
+        name: String,
+    },
     Renamed {
         from: String,
         to: String,
@@ -138,6 +148,17 @@ pub enum EventKind {
     },
     StepSkipped {
         index: usize,
+        reason: String,
+    },
+    /// Salió por la rama «No» (decisión o `OnFail::Goto`).
+    StepBranched {
+        index: usize,
+        reason: String,
+    },
+    /// El paso falló y se repite (`OnFail::Retry`).
+    StepRetried {
+        index: usize,
+        attempt: u32,
         reason: String,
     },
     SequenceWaiting {

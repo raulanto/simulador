@@ -53,7 +53,9 @@ pub use production::{Batch, BatchCommand, BatchStatus, Recipe, RecipeLine};
 pub use project::{Mode, Project, SCHEMA_VERSION};
 pub use readings::Readings;
 pub use sensor::{Comparison, Sensor, SensorKind, Threshold};
-pub use sequence::{OnFail, RunStatus, Sequence, SequenceRun, Step, StepAction};
+pub use sequence::{
+    DiagramPoint, Next, OnFail, RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind,
+};
 pub use stage::{Stage, StageRule};
 pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};
 pub use units::{PositionMm, Range, SizeMm, Unit};

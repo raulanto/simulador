@@ -34,6 +34,13 @@ impl EventKind {
                 p.x, p.y, s.width, s.height
             ),
             Self::StyleChanged => format!("{source}: aspecto cambiado"),
+            Self::SensorChanged { tag } => format!("{tag}: parámetros del sensor cambiados"),
+            Self::PowerChanged { from, to } => {
+                let w =
+                    |p: &Option<f64>| p.map_or("sin potencia".to_string(), |w| format!("{w:.0} W"));
+                format!("{source}: potencia {} → {}", w(from), w(to))
+            }
+            Self::SequenceRemoved { name } => format!("Secuencia «{name}» borrada"),
             Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
             Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
             Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),
@@ -73,7 +80,17 @@ impl EventKind {
             Self::StepSkipped { index, reason } => {
                 format!("Paso {} saltado: {reason}", index + 1)
             }
-            Self::SequenceWaiting { reason } => format!("Secuencia espera al operador: {reason}"),
+            Self::StepBranched { index, reason } => {
+                format!("Paso {} por la rama «No»: {reason}", index + 1)
+            }
+            Self::StepRetried {
+                index,
+                attempt,
+                reason,
+            } => {
+                format!("Paso {}: reintento {attempt}: {reason}", index + 1)
+            }
+            Self::SequenceWaiting { reason } => format!("Secuencia en espera: {reason}"),
             Self::SequencePaused => "Secuencia en pausa".into(),
             Self::SequenceResumed => "Secuencia reanudada".into(),
             Self::SequenceFinished => "Secuencia terminada".into(),

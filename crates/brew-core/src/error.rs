@@ -35,6 +35,18 @@ pub enum ProjectError {
     },
     #[error("la conexión {0} une puertos de tipo o sentido incompatible")]
     IncompatiblePorts(ElementId),
+    #[error("{owner}: {value} está fuera del rango de {tag} ({min} a {max})")]
+    OutOfRange {
+        owner: String,
+        tag: String,
+        value: f64,
+        min: f64,
+        max: f64,
+    },
+    #[error("el paso «{0}» tiene un tiempo máximo inválido")]
+    InvalidStep(String),
+    #[error("la secuencia «{0}» repite el id de paso {1}")]
+    DuplicateStep(String, ElementId),
     #[error("{owner} se refiere a un elemento inexistente: {id}")]
     UnknownReference { owner: String, id: ElementId },
 }

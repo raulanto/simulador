@@ -80,6 +80,16 @@ impl Edit {
                     c.style = to.clone();
                 }
             }
+            Self::Sensor { to, .. } => {
+                if let Some(s) = project.sensors.iter_mut().find(|s| s.id == to.id) {
+                    *s = (**to).clone();
+                }
+            }
+            Self::Power { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.power_w = *to;
+                }
+            }
             Self::Restack { to, .. } => {
                 let rank = |id: &crate::id::ElementId| {
                     to.iter().position(|x| x == id).unwrap_or(usize::MAX)

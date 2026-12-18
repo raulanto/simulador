@@ -181,6 +181,7 @@ pub(super) fn heat_sequence(on_fail: OnFail) -> Sequence {
                 advance: vec![at_least(60.0)],
                 timeout_s: 5.0,
                 on_fail,
+                ..Step::new("", Default::default(), "")
             },
             Step {
                 label: "Reposo".into(),
@@ -191,8 +192,10 @@ pub(super) fn heat_sequence(on_fail: OnFail) -> Sequence {
                 advance: vec![Condition::ElapsedAtLeast { seconds: 2.0 }],
                 timeout_s: 0.0,
                 on_fail: OnFail::Stop,
+                ..Step::new("", Default::default(), "")
             },
         ],
+        start: None,
     }
 }
 

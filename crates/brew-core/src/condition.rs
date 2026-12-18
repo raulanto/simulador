@@ -47,6 +47,14 @@ impl Condition {
         }
     }
 
+    /// El valor con que se compara un sensor.
+    pub fn value(&self) -> Option<f64> {
+        match self {
+            Self::SensorAtLeast { value, .. } | Self::SensorAtMost { value, .. } => Some(*value),
+            _ => None,
+        }
+    }
+
     pub fn equipment(&self) -> Option<&ElementId> {
         match self {
             Self::EquipmentIs { equipment_id, .. } => Some(equipment_id),
