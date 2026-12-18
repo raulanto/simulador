@@ -1,0 +1,262 @@
+//! Planta en ejecución: aplica comandos, evalúa alertas, interbloqueos, secuencias y etapas
+//! en cada paso, y deja un evento por cada cambio.
+
+mod access;
+mod alerts;
+mod batch;
+mod editing;
+mod inventory;
+mod operate;
+mod safety;
+mod sequence;
+mod sequence_material;
+mod sequence_node;
+mod sequence_step;
+mod stage;
+mod tick;
+
+pub use access::AuthorizationRequest;
+
+#[cfg(test)]
+mod access_tests;
+#[cfg(test)]
+mod arena_tests;
+#[cfg(test)]
+mod arrange_tests;
+#[cfg(test)]
+mod batch_tests;
+#[cfg(test)]
+mod catalog_tests;
+#[cfg(test)]
+mod design_tests;
+#[cfg(test)]
+mod edit_tests;
+#[cfg(test)]
+mod graph_tests;
+#[cfg(test)]
+mod run_tests;
+#[cfg(test)]
+mod sequence_tests;
+#[cfg(test)]
+mod tests;
+
+use jiff::Timestamp;
+
+use crate::alert::AlertBook;
+use crate::command::{Command, CommandError};
+use crate::condition::Context;
+use crate::edit::History;
+use crate::equipment::EquipmentState;
+use crate::error::ProjectError;
+use crate::event::{Event, EventKind, Severity, UserId};
+use crate::id::ElementId;
+use crate::layout::Grid;
+use crate::log::{Log, NewEvent};
+use crate::project::Project;
+use crate::readings::Readings;
+use crate::sequence::SequenceRun;
+use crate::stage::Stage;
+
+/// Origen de los eventos que no pertenecen a un elemento concreto.
+pub const PLANT_SOURCE: &str = "planta";
+
+/// Lo que un comando cambió: origen y tipo del evento que lo cuenta.
+type Change = (ElementId, EventKind);
+
+#[derive(Debug, Clone)]
+pub struct Plant {
+    pub project: Project,
+    pub stage: Stage,
+    /// Tiempo de simulación en s; lo avanza `tick`.
+    pub sim_time_s: f64,
+    log: Log,
+    history: History,
+    readings: Readings,
+    alerts: AlertBook,
+    run: Option<SequenceRun>,
+    stage_started_s: f64,
+    emergency: bool,
+    /// Quién y cuándo, para los eventos que se emiten ahora.
+    actor: Option<UserId>,
+    wall_time: Timestamp,
+    /// Arranques que esperan autorización.
+    requests: Vec<AuthorizationRequest>,
+    next_request: u32,
+}
+
+impl Plant {
+    /// Valida el proyecto y deja el evento de carga en la bitácora.
+    pub fn new(project: Project, wall_time: Timestamp) -> Result<Self, ProjectError> {
+        project.validate()?;
+        let name = project.name.clone();
+        let mut plant = Self {
+            stage: Stage::E0Preparation,
+            sim_time_s: 0.0,
+            log: Log::default(),
+            history: History::default(),
+            readings: Readings::new(),
+            alerts: AlertBook::default(),
+            run: None,
+            stage_started_s: 0.0,
+            emergency: false,
+            actor: None,
+            wall_time,
+            requests: Vec::new(),
+            next_request: 0,
+            project,
+        };
+        plant.emit(
+            ElementId::new(PLANT_SOURCE),
+            Severity::Info,
+            EventKind::ProjectLoaded { name },
+        );
+        Ok(plant)
+    }
+
+    pub fn log(&self) -> &Log {
+        &self.log
+    }
+
+    pub fn history(&self) -> &History {
+        &self.history
+    }
+
+    pub fn readings(&self) -> &Readings {
+        &self.readings
+    }
+
+    pub fn alerts(&self) -> &AlertBook {
+        &self.alerts
+    }
+
+    pub fn run(&self) -> Option<&SequenceRun> {
+        self.run.as_ref()
+    }
+
+    pub fn emergency(&self) -> bool {
+        self.emergency
+    }
+
+    /// Segundos en la etapa actual.
+    pub fn stage_elapsed_s(&self) -> f64 {
+        self.sim_time_s - self.stage_started_s
+    }
+
+    /// Valida y aplica un comando. Un rechazo también queda en la bitácora.
+    pub fn execute(
+        &mut self,
+        command: Command,
+        user: UserId,
+        wall_time: Timestamp,
+    ) -> Result<&Event, CommandError> {
+        self.actor = Some(user.clone());
+        self.wall_time = wall_time;
+        if let Err(err) = self.check_permission(&command, &user) {
+            self.reject(&command, &err);
+            return Err(err);
+        }
+        let result = match &command {
+            Command::TurnOn { equipment_id } => self.turn_on(equipment_id),
+            Command::TurnOff { equipment_id } => {
+                // Apagar lo que esperaba autorización retira la solicitud.
+                self.requests.retain(|r| &r.equipment_id != equipment_id);
+                self.operate(equipment_id, EquipmentState::Off)
+            }
+            Command::Edit(edit) => self.edit(edit),
+            Command::Undo => self.undo(),
+            Command::Redo => self.redo(),
+            Command::AcknowledgeAlert { alert_id } => self.acknowledge(alert_id),
+            Command::ForceStage { stage } => Ok(self.change_stage(*stage, true)),
+            Command::StartSequence { sequence_id } => self.start_sequence(sequence_id),
+            Command::PauseSequence => self.pause_sequence(),
+            Command::ResumeSequence => self.resume_sequence(),
+            Command::ContinueSequence => self.continue_sequence(),
+            Command::AbortSequence => self.abort_sequence("a pedido del operador"),
+            Command::EmergencyStop => Ok(self.emergency_stop()),
+            Command::ResetEmergency => self.reset_emergency(),
+            Command::InjectFault { equipment_id } => self.inject_fault(equipment_id),
+            Command::ResetFault { equipment_id } => self.reset_fault(equipment_id),
+            Command::SetMode { mode } => self.set_mode(*mode),
+            Command::ResetSimulation => Ok(self.reset_simulation()),
+            Command::Inventory(c) => self.inventory(c),
+            Command::Batch(c) => self.batch(c),
+            Command::Auth(c) => self.access(c),
+        };
+        match result {
+            Ok((source, kind)) => {
+                let severity = severity_of(&kind);
+                let seq = self.emit(source, severity, kind).seq as usize;
+                if let Command::ForceStage { stage } = command {
+                    self.consume_for(stage);
+                }
+                Ok(&self.log.all()[seq])
+            }
+            Err(err) => {
+                self.reject(&command, &err);
+                Err(err)
+            }
+        }
+    }
+
+    /// Con qué se evalúan condiciones ahora.
+    fn context(&self, elapsed_s: f64) -> Context<'_> {
+        Context {
+            project: &self.project,
+            readings: &self.readings,
+            elapsed_s,
+            sequence_running: self.run.as_ref().is_some_and(|r| !r.status.is_over()),
+        }
+    }
+
+    /// El rechazo va a la bitácora del elemento si existe, o a la de la planta.
+    fn reject(&mut self, command: &Command, err: &CommandError) {
+        let known = |id: &&ElementId| {
+            self.project.equipment(id).is_some()
+                || self.project.sensor(id).is_some()
+                || self.project.sequence(id).is_some()
+                || self.project.connections.iter().any(|c| &c.id == *id)
+        };
+        let source = command
+            .subject()
+            .filter(known)
+            .cloned()
+            .unwrap_or_else(|| ElementId::new(PLANT_SOURCE));
+        let reason = err.to_string();
+        self.emit(
+            source,
+            Severity::Warning,
+            EventKind::CommandRejected { reason },
+        );
+    }
+
+    fn emit(&mut self, source_id: ElementId, severity: Severity, kind: EventKind) -> &Event {
+        self.log.push(NewEvent {
+            source_id,
+            user_id: self.actor.clone(),
+            sim_time_s: self.sim_time_s,
+            wall_time: self.wall_time,
+            severity,
+            kind,
+        })
+    }
+}
+
+fn severity_of(kind: &EventKind) -> Severity {
+    match kind {
+        EventKind::EmergencyStop => Severity::Critical,
+        EventKind::FaultInjected
+        | EventKind::SequenceFailed { .. }
+        | EventKind::SequenceAborted { .. }
+        | EventKind::SequenceWaiting { .. }
+        | EventKind::StepBranched { .. }
+        | EventKind::StepRetried { .. } => Severity::Warning,
+        _ => Severity::Info,
+    }
+}
+
+impl Plant {
+    /// Ajuste de posiciones y tamaños del plano, según la configuración del proyecto.
+    pub fn grid(&self) -> Grid {
+        self.project.settings.grid()
+    }
+}

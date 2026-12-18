@@ -1,0 +1,3 @@
+# Compilaciones de Cargo, en cualquier carpeta
+target/
+debug/

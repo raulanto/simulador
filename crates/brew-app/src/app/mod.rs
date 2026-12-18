@@ -1,0 +1,230 @@
+//! Ventana principal: estado de la sesión y composición de las vistas.
+
+mod actions;
+mod catalog_edit;
+mod design;
+pub mod dock;
+mod drag;
+pub mod home;
+mod keys;
+mod layout;
+mod operate;
+mod resize;
+mod sequence_diagram;
+mod sequence_edit;
+pub mod sequence_window;
+pub mod session;
+pub mod setup;
+mod snap;
+pub mod store_form;
+mod terminal;
+mod terminal_store;
+pub mod workspace;
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use brew_core::{ElementId, Measurement, Plant, PortRef, UserId};
+use ely_gpui_component::canvas::Viewport;
+use gpui::{Context, FocusHandle, Task, Window};
+
+use session::SimSession;
+
+/// Cada cuánto corre el temporizador de la simulación.
+const TICK: Duration = Duration::from_millis(200);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tool {
+    Select,
+    /// Arrastrar mueve la vista también sobre los equipos.
+    Hand,
+    /// Muestra los puertos para unir una salida con una entrada.
+    Connect,
+    Measure,
+}
+
+/// Lo que hace el puntero ahora mismo sobre el plano.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Gesture {
+    Idle,
+    /// Arrastre de un equipo; posiciones del puntero en píxeles de ventana.
+    Dragging {
+        id: ElementId,
+        start: (f32, f32),
+        now: (f32, f32),
+    },
+    /// Se eligió una salida; falta la entrada.
+    Wiring {
+        from: PortRef,
+    },
+    /// Arrastre del asa de la esquina inferior derecha: cambia el tamaño.
+    Resizing {
+        id: ElementId,
+        start: (f32, f32),
+        now: (f32, f32),
+    },
+}
+
+/// Sección visible del inspector; se conserva al cambiar de elemento.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InspectorTab {
+    General,
+    Design,
+    Constraints,
+    Connections,
+    Sensors,
+    Log,
+}
+
+/// Lo que ocupa la ventana: el inicio, el editor o el asistente y la configuración.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Screen {
+    Welcome,
+    #[default]
+    Editor,
+    Setup,
+}
+
+/// Panel de la izquierda.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Projects,
+    Board,
+    Sequences,
+    Catalog,
+    Layers,
+    Materials,
+    Batches,
+    Users,
+    Requests,
+}
+
+pub struct PlantWindow {
+    pub focus: FocusHandle,
+    pub path: String,
+    pub plant: Result<Plant, String>,
+    pub sim: SimSession,
+    pub viewport: Viewport,
+    /// Tamaño del plano en píxeles, medido al pintar.
+    pub canvas_size: Rc<Cell<(f32, f32)>>,
+    fitted: bool,
+    pub selected: Option<ElementId>,
+    /// Selección múltiple (Mayús + clic o panel de capas); incluye `selected`.
+    pub picked: Vec<ElementId>,
+    /// Equipos copiados con Ctrl+C.
+    pub clipboard: Vec<ElementId>,
+    pub side: Side,
+    /// Paneles visibles: izquierdo, inspector y alertas con bitácora.
+    pub show_side: bool,
+    pub show_inspector: bool,
+    pub show_bottom: bool,
+    pub show_map: bool,
+    pub inspector_tab: InspectorTab,
+    /// Medidas de los paneles en px, ajustables con su asa.
+    pub panels: resize::PanelSizes,
+    /// Panel inferior: grupos y pestañas (bitácora, alertas, sensores, consola).
+    pub dock: dock::Dock,
+    pub element_log: crate::views::LogView,
+    /// Sensor de la gráfica en vivo.
+    pub chart: Option<ElementId>,
+    /// Secuencia elegida en el panel de secuencias.
+    pub sequence: Option<ElementId>,
+    pub tool: Tool,
+    pub gesture: Gesture,
+    pub measure_from: Option<ElementId>,
+    /// Última medición: etiquetas de los dos equipos y el resultado.
+    pub measurement: Option<(String, String, Measurement)>,
+    pub status: Option<String>,
+    /// Quien ejecuta las órdenes; se elige en la barra (sin contraseña).
+    pub user: UserId,
+    /// Recepción, ajustes y alta de usuarios.
+    pub form: store_form::StoreForm,
+    /// Ventana del editor de secuencias, si está abierta.
+    pub editor: Option<gpui::WindowHandle<sequence_window::SequenceWindow>>,
+    /// La consola pidió abrir el editor en esta secuencia (se abre con el contexto).
+    pub open_editor: Option<ElementId>,
+    /// Base del espacio de trabajo y proyecto abierto; `None` si se abrió un archivo suelto.
+    pub db: Option<workspace::Db>,
+    pub screen: Screen,
+    pub home: home::Home,
+    pub setup: setup::Setup,
+    _ticker: Task<()>,
+}
+
+impl PlantWindow {
+    pub fn new(
+        path: String,
+        plant: Result<Plant, String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let focus = cx.focus_handle();
+        // El operador si existe; si no, el primer usuario del proyecto.
+        let user = plant.as_ref().ok().and_then(|p| {
+            let users = &p.project.users;
+            users
+                .iter()
+                .find(|u| u.id.0 == "operador")
+                .or(users.first())
+                .map(|u| u.id.clone())
+        });
+        let user = user.unwrap_or_else(|| UserId("operador".into()));
+        window.focus(&focus, cx);
+        let sim = SimSession::new(
+            plant
+                .as_ref()
+                .map_or(&brew_core::Project::new(""), |p| &p.project),
+        );
+        let ticker = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(TICK).await;
+                let alive = this.update(cx, |w, cx| {
+                    if w.advance(TICK.as_secs_f64()) {
+                        cx.notify();
+                    }
+                });
+                if alive.is_err() {
+                    return;
+                }
+            }
+        });
+        Self {
+            focus,
+            path,
+            plant,
+            sim,
+            viewport: Viewport::new(0.0, 0.0, 0.2),
+            canvas_size: Rc::default(),
+            fitted: false,
+            selected: None,
+            picked: Vec::new(),
+            clipboard: Vec::new(),
+            side: Side::Board,
+            show_side: true,
+            show_inspector: true,
+            show_bottom: true,
+            show_map: true,
+            inspector_tab: InspectorTab::General,
+            panels: Default::default(),
+            dock: Default::default(),
+            element_log: Default::default(),
+            chart: None,
+            sequence: None,
+            tool: Tool::Select,
+            gesture: Gesture::Idle,
+            measure_from: None,
+            measurement: None,
+            status: None,
+            user,
+            form: Default::default(),
+            editor: None,
+            open_editor: None,
+            db: None,
+            screen: Screen::Editor,
+            home: Default::default(),
+            setup: Default::default(),
+            _ticker: ticker,
+        }
+    }
+}

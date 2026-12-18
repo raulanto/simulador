@@ -1,0 +1,251 @@
+//! Capa de interacción sobre el plano, en píxeles de vista: cuerpo de cada equipo
+//! (arrastrar, seleccionar, medir), su etiqueta de tamaño fijo y sus puertos.
+
+use brew_core::{Equipment, Plant, PortDirection, PortRef};
+use ely_gpui_component::{
+    canvas::{Frame, Guide, SnapIndicator, TransformHandles},
+    data_display::Badge,
+    theme::ActiveTheme,
+};
+use gpui::{
+    App, Entity, InteractiveElement, IntoElement, MouseButton, MouseMoveEvent, ParentElement,
+    Styled, canvas, div, prelude::FluentBuilder, px,
+};
+
+use super::{figure, pipes};
+use crate::app::{Gesture, PlantWindow, Tool};
+use crate::scale::{self, xy};
+use crate::theme::state_tone;
+
+const DOT: f32 = 10.0;
+/// Lado del asa para cambiar el tamaño, en px.
+const GRIP: f32 = 10.0;
+
+pub fn overlay(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> impl IntoElement {
+    let size = w.canvas_size.clone();
+    let drawn = pipes::styled(w, plant, cx);
+    let (moving, up, out) = (this.clone(), this.clone(), this.clone());
+    let end = |this: Entity<PlantWindow>| {
+        move |_: &gpui::MouseUpEvent, _: &mut gpui::Window, cx: &mut App| {
+            this.update(cx, |w, cx| {
+                w.drag_end();
+                cx.notify();
+            })
+        }
+    };
+    div()
+        .absolute()
+        .inset_0()
+        .on_mouse_move(move |ev: &MouseMoveEvent, _, cx| {
+            if ev.pressed_button == Some(MouseButton::Left) {
+                moving.update(cx, |w, cx| {
+                    if w.drag_to(xy(ev.position)) {
+                        cx.notify();
+                    }
+                });
+            }
+        })
+        .on_mouse_up(MouseButton::Left, end(up))
+        .on_mouse_up_out(MouseButton::Left, end(out))
+        .child(
+            canvas(
+                move |bounds, window, _| {
+                    let measured = (f32::from(bounds.size.width), f32::from(bounds.size.height));
+                    if size.get() != measured {
+                        size.set(measured);
+                        window.refresh();
+                    }
+                },
+                move |bounds, _, window, _| pipes::paint(&drawn, bounds, window),
+            )
+            .absolute()
+            .size_full(),
+        )
+        .children(
+            plant
+                .project
+                .equipment
+                .iter()
+                .filter(|e| !e.style.hidden)
+                .map(|e| equipment(w, plant, e, this.clone(), cx)),
+        )
+        .children(guides(w))
+}
+
+/// Líneas a las que se pega lo que se arrastra.
+fn guides(w: &PlantWindow) -> Option<SnapIndicator> {
+    let (_, _, s) = w.drag_snap()?;
+    let lines: Vec<Guide> = s
+        .vertical
+        .map(|x| Guide::Vertical(scale::len(x)))
+        .into_iter()
+        .chain(s.horizontal.map(|y| Guide::Horizontal(scale::len(y))))
+        .collect();
+    (!lines.is_empty()).then(|| SnapIndicator::new(lines, w.viewport))
+}
+
+fn equipment(
+    w: &PlantWindow,
+    plant: &Plant,
+    e: &Equipment,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> impl IntoElement {
+    let colors = &cx.theme().colors;
+    let view = w.viewport;
+    let (dx, dy) = w.drag_offset_mm(&e.id);
+    let (x, y) = view.to_view(scale::to_canvas(brew_core::PositionMm {
+        x: e.position.x + dx,
+        y: e.position.y + dy,
+    }));
+    let size = w.resize_preview(&e.id, e.size);
+    let (bw, bh) = (
+        scale::len(size.width) * view.zoom,
+        scale::len(size.height) * view.zoom,
+    );
+    let picked = w.selection().contains(&e.id);
+    let chosen = picked || w.measure_from.as_ref() == Some(&e.id);
+    let primary = w.selected.as_ref() == Some(&e.id) && w.selection().len() == 1;
+    let id = e.id.clone();
+    let press = this.clone();
+    let focus = w.focus.clone();
+    let grip =
+        (primary && w.tool == Tool::Select && !e.style.locked).then(|| handle(e, this.clone(), cx));
+    figure::body(e, chosen, (bw, bh), view.zoom, cx)
+        .absolute()
+        .left(px(x))
+        .top(px(y))
+        .w(px(bw))
+        .h(px(bh))
+        // Con la mano el clic pasa al plano, que mueve la vista.
+        .when(w.tool != Tool::Hand, |body| {
+            body.cursor_grab()
+                .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
+                    cx.stop_propagation();
+                    // El foco vuelve a la ventana para que sirvan las flechas y Supr.
+                    window.focus(&focus, cx);
+                    let add = ev.modifiers.shift || ev.modifiers.control;
+                    press.update(cx, |w, cx| {
+                        w.press_equipment(id.clone(), xy(ev.position), add);
+                        cx.notify();
+                    })
+                })
+        })
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .top(px(-24.0))
+                .child(Badge::new(e.tag.clone()).tone(state_tone(e.state)).dot()),
+        )
+        .children(
+            crate::views::readout::equipment_readings(plant, &e.id).map(|r| {
+                // Lecturas en vivo bajo el equipo, de tamaño fijo como la etiqueta.
+                div()
+                    .absolute()
+                    .left_0()
+                    .top(px(bh + 4.0))
+                    .text_xs()
+                    .whitespace_nowrap()
+                    .text_color(colors.fg)
+                    .child(r)
+            }),
+        )
+        .when(w.tool == Tool::Connect, |body| {
+            body.children(ports(w, e, bh, this, cx))
+        })
+        .children(grip)
+        .when(primary, |body| {
+            body.child(TransformHandles::new(Frame::new(0.0, 0.0, bw, bh)))
+        })
+}
+
+/// Asa de la esquina inferior derecha: arrastrarla cambia el tamaño.
+fn handle(e: &Equipment, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
+    let colors = &cx.theme().colors;
+    let id = e.id.clone();
+    div()
+        .id(format!("asa-{}", e.id))
+        .absolute()
+        .right(px(-GRIP / 2.0))
+        .bottom(px(-GRIP / 2.0))
+        .size(px(GRIP))
+        .bg(colors.accent)
+        .border_1()
+        .border_color(colors.bg)
+        .cursor(gpui::CursorStyle::ResizeUpLeftDownRight)
+        .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+            cx.stop_propagation();
+            this.update(cx, |w, cx| {
+                w.press_handle(id.clone(), xy(ev.position));
+                cx.notify();
+            })
+        })
+}
+
+/// Entradas en el borde izquierdo y salidas en el derecho, repartidas en el alto.
+fn ports(
+    w: &PlantWindow,
+    e: &Equipment,
+    height: f32,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<gpui::AnyElement> {
+    let colors = &cx.theme().colors;
+    let wiring_from = match &w.gesture {
+        Gesture::Wiring { from } => Some(from.clone()),
+        _ => None,
+    };
+    [PortDirection::In, PortDirection::Out]
+        .into_iter()
+        .flat_map(|direction| {
+            let side: Vec<_> = e
+                .ports
+                .iter()
+                .filter(|p| p.direction == direction)
+                .collect();
+            let n = side.len() as f32;
+            side.into_iter()
+                .enumerate()
+                .map(move |(i, p)| (direction, i as f32, n, p))
+        })
+        .map(|(direction, i, n, p)| {
+            let out = direction == PortDirection::Out;
+            let at = PortRef {
+                element_id: e.id.clone(),
+                port_id: p.id.clone(),
+            };
+            let lit = wiring_from.as_ref() == Some(&at);
+            let press = this.clone();
+            let top = height * (i + 1.0) / (n + 1.0) - DOT / 2.0;
+            let dot = div()
+                .id(format!("puerto-{}-{}", e.id, p.id))
+                .absolute()
+                .top(px(top))
+                .size(px(DOT))
+                .rounded_full()
+                .border_1()
+                .border_color(colors.bg)
+                .bg(if lit { colors.accent } else { colors.fg_muted })
+                .cursor_crosshair()
+                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                    cx.stop_propagation();
+                    press.update(cx, |w, cx| {
+                        w.press_port(at.clone(), out);
+                        cx.notify();
+                    })
+                });
+            let dot = if out {
+                dot.right(px(-DOT / 2.0))
+            } else {
+                dot.left(px(-DOT / 2.0))
+            };
+            dot.into_any_element()
+        })
+        .collect()
+}
