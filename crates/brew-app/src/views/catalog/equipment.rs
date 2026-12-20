@@ -1,5 +1,5 @@
 //! Equipos del catálogo: un clic agrega uno en el centro del plano; el lápiz abre su ficha en
-//! el diálogo de alta (`component_form.rs`), igual que «Nuevo tipo de equipo».
+//! la pestaña de alta (`component_form.rs`), igual que «Nuevo tipo de equipo».
 
 use brew_core::{ClassGroup, Permission, Plant};
 use ely_gpui_component::{

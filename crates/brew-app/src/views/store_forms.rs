@@ -1,4 +1,4 @@
-//! Diálogos de alta del almacén y de usuarios: recepción de material en pasos, ajuste o
+//! Páginas de alta del almacén y de usuarios: recepción de material en pasos, ajuste o
 //! devolución con motivo, y usuario nuevo. Lo que se acepta lo decide el dominio al guardar;
 //! aquí solo se marca lo obligatorio y se deshabilita el botón mientras falte.
 
@@ -6,10 +6,9 @@ use brew_core::{Permission, Plant};
 use ely_gpui_component::{
     buttons::ButtonVariant,
     menus::{DropdownMenu, Menu, MenuItem},
-    overlays::Dialog,
     primitives::IconName,
 };
-use gpui::{App, Entity, IntoElement, ParentElement};
+use gpui::{AnyElement, App, Entity, IntoElement, ParentElement};
 
 use super::form::{self, Field, Submit, field};
 use crate::app::PlantWindow;
@@ -53,7 +52,7 @@ pub fn receive_form(
     plant: &Plant,
     this: &Entity<PlantWindow>,
     cx: &App,
-) -> Dialog {
+) -> AnyElement {
     let inv = &plant.project.inventory;
     let picked = w.form.material.as_ref().and_then(|m| inv.material(m));
     let choose = inv.materials.iter().fold(Menu::new(), |menu, m| {
@@ -133,7 +132,12 @@ pub fn receive_form(
     )
 }
 
-pub fn adjust_form(w: &PlantWindow, plant: &Plant, this: &Entity<PlantWindow>, cx: &App) -> Dialog {
+pub fn adjust_form(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> AnyElement {
     let can = plant.can(&w.user, Permission::AdjustInventory);
     let blocked = if !can {
         Some("Tu rol no puede ajustar el inventario.".to_string())
@@ -172,7 +176,12 @@ pub fn adjust_form(w: &PlantWindow, plant: &Plant, this: &Entity<PlantWindow>, c
     )
 }
 
-pub fn user_form(w: &PlantWindow, plant: &Plant, this: &Entity<PlantWindow>, cx: &App) -> Dialog {
+pub fn user_form(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> AnyElement {
     let can = plant.can(&w.user, Permission::ManageUsers);
     let name = Field::new(NEW_USER.0, "", "Nombre").required();
     let blocked = if !can {

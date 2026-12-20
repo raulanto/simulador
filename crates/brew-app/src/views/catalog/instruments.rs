@@ -1,5 +1,5 @@
 //! Instrumentos del catálogo, agrupados por la variable que miden. Un clic abre su ficha técnica
-//! en el diálogo de alta (`instrument_form.rs`), igual que «Nuevo instrumento».
+//! en la pestaña de alta (`instrument_form.rs`), igual que «Nuevo instrumento».
 
 use brew_core::{Permission, Plant};
 use ely_gpui_component::{

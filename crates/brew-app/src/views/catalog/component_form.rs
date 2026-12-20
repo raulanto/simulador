@@ -5,7 +5,6 @@ use brew_core::{CATALOG, EquipmentKind, Permission, Plant};
 use ely_gpui_component::{
     buttons::ButtonVariant,
     menus::{DropdownMenu, Menu, MenuItem},
-    overlays::Dialog,
     primitives::IconName,
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement};
@@ -56,7 +55,7 @@ pub fn component_form(
     plant: &Plant,
     this: &Entity<PlantWindow>,
     cx: &App,
-) -> Dialog {
+) -> AnyElement {
     let p = &plant.project;
     let can_edit = plant.can(&w.user, Permission::EditPlan);
     let draft = w.component_draft(cx);

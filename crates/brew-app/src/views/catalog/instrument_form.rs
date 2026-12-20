@@ -1,4 +1,4 @@
-//! Ficha técnica de un tipo de instrumento en el diálogo de alta, con la estructura de IEC 61987:
+//! Ficha técnica de un tipo de instrumento en su pestaña de documento, con la estructura de IEC 61987:
 //! identificación (ISA-5.1), medición (ISO 80000), señal e instalación. Cada dato cita su norma.
 
 use brew_core::catalog::{RtdClass, Signal, isa};
@@ -6,7 +6,6 @@ use brew_core::{Permission, Plant, SensorKind};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     forms::{FormField, Switch},
-    overlays::Dialog,
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
@@ -54,7 +53,7 @@ pub fn instrument_form(
     plant: &Plant,
     this: &Entity<PlantWindow>,
     cx: &App,
-) -> Dialog {
+) -> AnyElement {
     let p = &plant.project;
     let can_edit = plant.can(&w.user, Permission::EditPlan);
     let variable = w.form.variable.unwrap_or(SensorKind::Temperature);

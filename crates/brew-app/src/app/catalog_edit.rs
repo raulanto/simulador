@@ -146,7 +146,7 @@ impl PlantWindow {
         });
         if self.status.is_none() {
             self.form.component = Some(id);
-            self.form.sheet = None;
+            self.close_sheet(super::store_form::Sheet::Component);
             self.status = Some("Tipo de catálogo guardado".into());
         }
     }
@@ -180,11 +180,11 @@ impl PlantWindow {
         }
     }
 
-    /// Abre el diálogo del tipo `id`, o de uno nuevo.
+    /// Abre la pestaña del tipo `id`, o de uno nuevo.
     pub fn open_component(&mut self, id: Option<ElementId>, cx: &mut Context<Self>) {
         self.status = None;
         self.pick_component(id, cx);
-        self.form.sheet = Some(super::store_form::Sheet::Component);
+        self.open_sheet(super::store_form::Sheet::Component);
     }
 
     pub fn remove_component(&mut self, cx: &mut Context<Self>) {
@@ -193,7 +193,7 @@ impl PlantWindow {
         };
         self.edit(EditCommand::RemoveComponentType { component_id: id });
         if self.status.is_none() {
-            self.form.sheet = None;
+            self.close_sheet(super::store_form::Sheet::Component);
             self.pick_component(None, cx);
         }
     }

@@ -1,5 +1,5 @@
 //! Materiales: avisos, existencias por material y lotes con su inspección. La recepción paso a
-//! paso y los ajustes o devoluciones con motivo se hacen en su diálogo (`store_forms.rs`). El historial con filtro está en el panel inferior
+//! paso y los ajustes o devoluciones con motivo se hacen en su pestaña de documento (`store_forms.rs`). El historial con filtro está en el panel inferior
 //! («Movimientos»).
 
 use brew_core::materials::{Inspection, InventoryCommand};

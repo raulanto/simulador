@@ -75,7 +75,7 @@ pub const INSTRUMENT: [(&str, &str); 12] = [
     ("inst-conexion", "Por ejemplo Tri-Clamp 1,5\" (DIN 32676)"),
 ];
 
-/// Alta o edición abierta en el diálogo de formulario (`views/form`).
+/// Alta o edición que se abre como pestaña de documento (`app/documents.rs`, `views/form`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sheet {
     Component,
@@ -87,8 +87,12 @@ pub enum Sheet {
 
 #[derive(Default)]
 pub struct StoreForm {
-    /// El diálogo de alta abierto, si hay uno.
+    /// La pestaña de documento activa; `None` es el plano.
     pub sheet: Option<Sheet>,
+    /// Pestañas de documento abiertas, en orden (el plano va antes, siempre).
+    pub open: Vec<Sheet>,
+    /// Pedido del menú de pestañas: número creciente y punto del clic derecho.
+    pub tab_menu: Option<(u64, gpui::Point<gpui::Pixels>)>,
     pub fields: Vec<(&'static str, Entity<TextInput>)>,
     /// Material elegido para recibir.
     pub material: Option<ElementId>,
@@ -135,12 +139,6 @@ pub(crate) fn number(text: &str) -> f64 {
 }
 
 impl PlantWindow {
-    /// Abre un diálogo de alta sin el aviso del intento anterior.
-    pub fn open_sheet(&mut self, sheet: Sheet) {
-        self.status = None;
-        self.form.sheet = Some(sheet);
-    }
-
     pub fn ensure_store_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.form.fields.is_empty() {
             return;
@@ -202,7 +200,7 @@ impl PlantWindow {
         if self.status.is_none() {
             let keys: Vec<&str> = RECEIVE.iter().map(|(k, _)| *k).collect();
             self.form.clear(&keys, cx);
-            self.form.sheet = None;
+            self.close_sheet(Sheet::Receive);
         }
     }
 
@@ -227,7 +225,7 @@ impl PlantWindow {
         }));
         if self.status.is_none() {
             self.form.clear(&["ajuste-cantidad", "ajuste-motivo"], cx);
-            self.form.sheet = None;
+            self.close_sheet(Sheet::Adjust);
         }
     }
 
@@ -246,7 +244,7 @@ impl PlantWindow {
         }));
         if self.status.is_none() {
             self.form.clear(&[NEW_USER.0], cx);
-            self.form.sheet = None;
+            self.close_sheet(Sheet::NewUser);
         }
     }
 }

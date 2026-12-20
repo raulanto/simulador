@@ -1,0 +1,125 @@
+//! Documentos del área central, como pestañas de un editor: el plano siempre está (fijado) y
+//! cada alta o edición abre su pestaña (`Sheet`). Abrir otra vez la misma clase enfoca la que
+//! ya está. Para agregar una vista nueva: una variante en `Sheet`, su id, icono y título aquí,
+//! y su página en `views::form::open`.
+
+use ely_gpui_component::primitives::IconName;
+
+use super::PlantWindow;
+use super::store_form::Sheet;
+
+/// Id de la pestaña del plano.
+pub const PLAN: &str = "doc-plano";
+
+impl Sheet {
+    pub const ALL: [Sheet; 5] = [
+        Sheet::Component,
+        Sheet::Instrument,
+        Sheet::Receive,
+        Sheet::Adjust,
+        Sheet::NewUser,
+    ];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Sheet::Component => "doc-tipo",
+            Sheet::Instrument => "doc-instrumento",
+            Sheet::Receive => "doc-recepcion",
+            Sheet::Adjust => "doc-ajuste",
+            Sheet::NewUser => "doc-usuario",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Sheet> {
+        Sheet::ALL.into_iter().find(|s| s.id() == id)
+    }
+
+    pub fn icon(self) -> IconName {
+        match self {
+            Sheet::Component => IconName::Box,
+            Sheet::Instrument => IconName::Gauge,
+            Sheet::Receive | Sheet::Adjust => IconName::Package,
+            Sheet::NewUser => IconName::Users,
+        }
+    }
+}
+
+impl PlantWindow {
+    /// Título de la pestaña: lo que se edita, o «Nuevo …».
+    pub fn sheet_title(&self, sheet: Sheet) -> String {
+        let plant = self.plant.as_ref().ok();
+        match sheet {
+            Sheet::Component => self
+                .form
+                .component
+                .as_ref()
+                .and_then(|id| plant?.project.catalog.iter().find(|c| &c.id == id))
+                .map_or("Nuevo tipo de equipo".into(), |c| c.name.clone()),
+            Sheet::Instrument => self
+                .form
+                .instrument
+                .as_ref()
+                .and_then(|id| plant?.project.instruments.iter().find(|i| &i.id == id))
+                .map_or("Nuevo instrumento".into(), |i| i.name.clone()),
+            Sheet::Receive => "Recibir material".into(),
+            Sheet::Adjust => "Ajuste o devolución".into(),
+            Sheet::NewUser => "Usuario nuevo".into(),
+        }
+    }
+
+    /// Abre la pestaña (o la enfoca si ya estaba) sin el aviso del intento anterior.
+    pub fn open_sheet(&mut self, sheet: Sheet) {
+        self.status = None;
+        if !self.form.open.contains(&sheet) {
+            self.form.open.push(sheet);
+        }
+        self.form.sheet = Some(sheet);
+    }
+
+    /// Cierra la pestaña; si era la activa, pasa a la anterior o al plano.
+    pub fn close_sheet(&mut self, sheet: Sheet) {
+        let at = self.form.open.iter().position(|s| *s == sheet);
+        self.form.open.retain(|s| *s != sheet);
+        if self.form.sheet == Some(sheet) {
+            self.form.sheet = at
+                .and_then(|i| self.form.open.get(i.saturating_sub(1)).copied())
+                .or(self.form.open.last().copied());
+        }
+    }
+
+    /// Cierra todas menos `keep` (`None`: todas).
+    pub fn close_others(&mut self, keep: Option<Sheet>) {
+        self.form.open.retain(|s| Some(*s) == keep);
+        self.form.sheet = keep;
+    }
+
+    /// Cierra la activa (Ctrl+W); en el plano no hace nada.
+    pub fn close_active(&mut self) {
+        if let Some(s) = self.form.sheet {
+            self.close_sheet(s);
+        }
+    }
+
+    /// Pasa a la pestaña siguiente (Ctrl+Tab), con el plano en el ciclo.
+    pub fn next_tab(&mut self) {
+        let order: Vec<Option<Sheet>> = std::iter::once(None)
+            .chain(self.form.open.iter().copied().map(Some))
+            .collect();
+        let at = order
+            .iter()
+            .position(|s| *s == self.form.sheet)
+            .unwrap_or(0);
+        self.form.sheet = order[(at + 1) % order.len()];
+    }
+
+    /// Mueve una pestaña de documento (`from`, `to` cuentan el plano en 0).
+    pub fn move_tab(&mut self, from: usize, to: usize) {
+        let (Some(from), Some(to)) = (from.checked_sub(1), to.checked_sub(1)) else {
+            return;
+        };
+        if from < self.form.open.len() && to < self.form.open.len() {
+            let s = self.form.open.remove(from);
+            self.form.open.insert(to, s);
+        }
+    }
+}

@@ -1,8 +1,9 @@
-//! Patrón único para crear y editar: un diálogo amplio con título y descripción, cuerpo con
-//! scroll en secciones, campos en una rejilla que se adapta al ancho del diálogo (una columna
-//! en angosto, dos o tres en ancho) y pie fijo con Cancelar y Guardar. Los campos marcan si son
-//! obligatorios, llevan la unidad dentro y la norma en un tooltip; el error del dominio va
-//! debajo del campo que lo causa y Guardar queda deshabilitado mientras haya problemas.
+//! Patrón único para crear y editar: una página dentro de su pestaña de documento, con
+//! encabezado, cuerpo con scroll en secciones, campos en una rejilla que se adapta al ancho (una
+//! columna en angosto, dos o tres en ancho) y una barra inferior con Cancelar y Guardar. Los
+//! campos marcan si son obligatorios, llevan la unidad dentro y la norma en un tooltip; el error
+//! del dominio va debajo del campo que lo causa y Guardar queda deshabilitado mientras haya
+//! problemas.
 
 mod field;
 
@@ -11,19 +12,19 @@ pub use field::{Field, field};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     layout::SimpleGrid,
-    overlays::Dialog,
     theme::ActiveTheme,
+    typography::Heading,
 };
 use gpui::{
-    AnyElement, App, Entity, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px,
+    AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
 };
 
 use crate::app::PlantWindow;
 use crate::app::store_form::Sheet;
 
-/// Ancho y alto del diálogo; Ely lo limita a la ventana y el cuerpo hace scroll.
-const WIDTH: f32 = 820.0;
-const HEIGHT: f32 = 700.0;
+/// Ancho máximo del contenido: en una ventana muy ancha los campos no se estiran de más.
+const MAX_WIDTH: f32 = 1100.0;
 /// Ancho mínimo de una columna de la rejilla: con menos, los campos se apilan.
 const COLUMN: f32 = 230.0;
 
@@ -43,16 +44,6 @@ pub struct Submit {
     pub extra: Vec<(&'static str, ButtonVariant, bool, Run)>,
 }
 
-fn close(this: &Entity<PlantWindow>) -> impl Fn(&mut gpui::Window, &mut App) + 'static {
-    let this = this.clone();
-    move |_, cx| {
-        this.update(cx, |w, cx| {
-            w.form.sheet = None;
-            cx.notify();
-        })
-    }
-}
-
 fn button(
     id: String,
     label: &'static str,
@@ -67,7 +58,8 @@ fn button(
         .on_click(crate::views::act_cx(this, run))
 }
 
-/// El diálogo de alta, con `body` ya armado en secciones.
+/// La página del documento, con `body` ya armado en secciones: encabezado, cuerpo con scroll y
+/// barra inferior propia con el aviso, los botones extra, Cancelar (cierra la pestaña) y Guardar.
 pub fn sheet(
     id: &'static str,
     title: String,
@@ -76,58 +68,84 @@ pub fn sheet(
     submit: Submit,
     this: &Entity<PlantWindow>,
     cx: &App,
-) -> Dialog {
-    let danger = cx.theme().colors.danger;
-    let mut d = Dialog::new(id, title, close(this))
-        .detail(detail)
-        .width(px(WIDTH))
-        .height(px(HEIGHT))
-        .close_button(true)
-        .child(div().flex().flex_col().gap_4().pb_2().children(body));
-    if let Some(why) = submit.blocked.clone().or(submit.notice.clone()) {
-        d = d.action(move |_| {
+) -> AnyElement {
+    let colors = &cx.theme().colors;
+    let why = submit.blocked.clone().or(submit.notice.clone());
+    let enabled = submit.allowed && submit.blocked.is_none();
+    let extra = submit
+        .extra
+        .into_iter()
+        .enumerate()
+        .map(|(n, (label, variant, on, run))| {
+            button(format!("{id}-extra-{n}"), label, variant, on, this, run)
+        });
+    div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .bg(colors.bg)
+        .child(
             div()
-                .max_w(px(360.0))
-                .text_sm()
-                .text_color(danger)
-                .child(why)
-        });
-    }
-    for (n, (label, variant, enabled, run)) in submit.extra.into_iter().enumerate() {
-        let this = this.clone();
-        d = d.action(move |_| {
-            button(
-                format!("{id}-extra-{n}"),
-                label,
-                variant,
-                enabled,
-                &this,
-                run,
-            )
-        });
-    }
-    let cancel = this.clone();
-    let main = this.clone();
-    d.action(move |_| {
-        button(
-            format!("{id}-cancelar"),
-            "Cancelar",
-            ButtonVariant::Ghost,
-            true,
-            &cancel,
-            |w, _| w.form.sheet = None,
+                .flex_none()
+                .px_6()
+                .py_3()
+                .border_b_1()
+                .border_color(colors.border)
+                .child(Heading::h4(title))
+                .child(div().text_sm().text_color(colors.fg_muted).child(detail)),
         )
-    })
-    .action(move |_| {
-        button(
-            format!("{id}-guardar"),
-            submit.label,
-            ButtonVariant::Primary,
-            submit.allowed && submit.blocked.is_none(),
-            &main,
-            submit.run,
+        .child(
+            div().id(id).flex_1().min_h_0().overflow_y_scroll().child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_6()
+                    .max_w(px(MAX_WIDTH))
+                    .px_6()
+                    .py_4()
+                    .children(body),
+            ),
         )
-    })
+        .child(
+            div()
+                .flex_none()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .justify_end()
+                .gap_2()
+                .px_6()
+                .py_2()
+                .border_t_1()
+                .border_color(colors.border)
+                .bg(colors.surface)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(200.0))
+                        .text_sm()
+                        .text_color(colors.danger)
+                        .children(why),
+                )
+                .children(extra)
+                .child(button(
+                    format!("{id}-cancelar"),
+                    "Cancelar",
+                    ButtonVariant::Ghost,
+                    true,
+                    this,
+                    |w, _| w.close_active(),
+                ))
+                .child(button(
+                    format!("{id}-guardar"),
+                    submit.label,
+                    ButtonVariant::Primary,
+                    enabled,
+                    this,
+                    submit.run,
+                )),
+        )
+        .into_any_element()
 }
 
 /// Una sección del cuerpo: título, nota opcional y su contenido.
@@ -156,7 +174,7 @@ pub fn section(title: &'static str, note: &str, cx: &App) -> gpui::Div {
         })
 }
 
-/// Rejilla de campos: tantas columnas como quepan en el ancho del diálogo.
+/// Rejilla de campos: tantas columnas como quepan en el ancho de la página.
 pub fn grid(id: &'static str) -> SimpleGrid {
     SimpleGrid::new(id, px(COLUMN), px(16.0))
 }
@@ -172,13 +190,13 @@ pub fn fact(label: &'static str, value: String, cx: &App) -> impl IntoElement {
         .child(div().min_w_0().child(value))
 }
 
-/// El diálogo que toque, si hay uno abierto.
+/// La página de la pestaña activa, si no es el plano.
 pub fn open(
     w: &PlantWindow,
     plant: &brew_core::Plant,
     this: Entity<PlantWindow>,
     cx: &App,
-) -> Option<Dialog> {
+) -> Option<AnyElement> {
     Some(match w.form.sheet? {
         Sheet::Component => crate::views::catalog::component_form(w, plant, &this, cx),
         Sheet::Instrument => crate::views::catalog::instrument_form(w, plant, &this, cx),

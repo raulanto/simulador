@@ -143,12 +143,22 @@ impl PlantWindow {
             )
             .border_l_1()
         };
-        let sheet = views::form_dialog(self, plant, this.clone(), cx);
+        // Pestaña activa: el plano (None) o la página de un documento.
+        let page = views::document_page(self, plant, this.clone(), cx);
+        let center = match page {
+            Some(page) => div().flex_1().min_h_0().child(page),
+            None => div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .overflow_hidden()
+                .child(views::plant_canvas(self, plant, this.clone(), cx))
+                .children(views::canvas_controls(self, plant, this.clone(), cx)),
+        };
         let (show_side, show_inspector, show_bottom) =
             (self.show_side, self.show_inspector, self.show_bottom);
         let full = self.dock.max;
-        root.children(sheet)
-            .child(views::toolbar(self, plant, this.clone(), cx))
+        root.child(views::toolbar(self, plant, this.clone(), cx))
             .child(views::stage_bar(plant, this.clone(), cx))
             .child(
                 // Recibe el arrastre de cualquier asa de panel.
@@ -174,17 +184,12 @@ impl PlantWindow {
                             })
                             .child(
                                 div()
-                                    .relative()
+                                    .flex()
+                                    .flex_col()
                                     .flex_1()
                                     .min_w_0()
-                                    .overflow_hidden()
-                                    .child(views::plant_canvas(self, plant, this.clone(), cx))
-                                    .children(views::canvas_controls(
-                                        self,
-                                        plant,
-                                        this.clone(),
-                                        cx,
-                                    )),
+                                    .child(views::document_tabs(self, this.clone()))
+                                    .child(center),
                             )
                             .when(show_inspector, |row| {
                                 row.child(resize::handle(Panel::Inspector, self, cx))

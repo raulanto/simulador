@@ -130,7 +130,7 @@ impl PlantWindow {
         });
         if self.status.is_none() {
             self.form.instrument = Some(id);
-            self.form.sheet = None;
+            self.close_sheet(super::store_form::Sheet::Instrument);
             self.status = Some("Tipo de instrumento guardado".into());
         }
     }
@@ -139,7 +139,7 @@ impl PlantWindow {
     pub fn open_instrument(&mut self, id: Option<ElementId>, cx: &mut Context<Self>) {
         self.status = None;
         self.pick_instrument(id, cx);
-        self.form.sheet = Some(super::store_form::Sheet::Instrument);
+        self.open_sheet(super::store_form::Sheet::Instrument);
     }
 
     pub fn remove_instrument(&mut self, cx: &mut Context<Self>) {
@@ -148,7 +148,7 @@ impl PlantWindow {
         };
         self.edit(EditCommand::RemoveInstrumentType { instrument_id: id });
         if self.status.is_none() {
-            self.form.sheet = None;
+            self.close_sheet(super::store_form::Sheet::Instrument);
             self.pick_instrument(None, cx);
         }
     }

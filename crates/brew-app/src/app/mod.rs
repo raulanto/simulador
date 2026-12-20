@@ -4,6 +4,7 @@ mod actions;
 mod catalog_edit;
 mod design;
 pub mod dock;
+pub mod documents;
 mod drag;
 pub mod home;
 mod instrument_edit;
