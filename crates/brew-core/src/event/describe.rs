@@ -46,6 +46,10 @@ impl EventKind {
             }
             Self::ComponentTypeSaved { name } => format!("Tipo de catálogo «{name}» guardado"),
             Self::ComponentTypeRemoved { name } => format!("Tipo de catálogo «{name}» borrado"),
+            Self::InstrumentTypeSaved { name } => format!("Tipo de instrumento «{name}» guardado"),
+            Self::InstrumentTypeRemoved { name } => format!("Tipo de instrumento «{name}» borrado"),
+            Self::SensorMounted { tag, on } => format!("Sensor {tag} montado en {on}"),
+            Self::SensorUnmounted { tag } => format!("Sensor {tag} quitado"),
             Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
             Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
             Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),

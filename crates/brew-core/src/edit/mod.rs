@@ -6,6 +6,7 @@ mod event;
 mod history;
 mod params;
 mod plan;
+mod sensor;
 mod style;
 
 pub use history::History;
@@ -100,6 +101,18 @@ pub enum Edit {
         from: Option<Box<crate::catalog::ComponentType>>,
         to: Option<Box<crate::catalog::ComponentType>>,
     },
+    /// Crear (`from` vacío), reemplazar o borrar (`to` vacío) un tipo de instrumento.
+    Instrument {
+        index: usize,
+        from: Option<Box<crate::catalog::InstrumentType>>,
+        to: Option<Box<crate::catalog::InstrumentType>>,
+    },
+    /// Montar (`from` vacío) o quitar (`to` vacío) un sensor, en su posición de la lista.
+    Mount {
+        index: usize,
+        from: Option<Box<Sensor>>,
+        to: Option<Box<Sensor>>,
+    },
     /// Nombre y configuración del proyecto.
     Info {
         from: Box<(String, crate::settings::Settings)>,
@@ -177,6 +190,16 @@ impl Edit {
             }
             Self::Info { from, to } => Self::Info { from: to, to: from },
             Self::Component { index, from, to } => Self::Component {
+                index,
+                from: to,
+                to: from,
+            },
+            Self::Instrument { index, from, to } => Self::Instrument {
+                index,
+                from: to,
+                to: from,
+            },
+            Self::Mount { index, from, to } => Self::Mount {
                 index,
                 from: to,
                 to: from,

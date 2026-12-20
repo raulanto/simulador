@@ -1,11 +1,31 @@
 //! Editor del catálogo de componentes del proyecto: elegir un tipo llena el formulario y
 //! guardar arma `SetComponentType`; la validación (prefijo, tamaño, tipo en uso) es del dominio.
 
+use brew_core::catalog::Design;
 use brew_core::{ComponentType, EditCommand, ElementId, EquipmentKind, SizeMm};
 use gpui::Context;
 
 use super::PlantWindow;
-use super::store_form::{COMPONENT, number};
+use super::store_form::{COMPONENT, DESIGN, number};
+
+fn design_texts(d: &Design) -> [String; 13] {
+    let n = |v: Option<f64>| v.map(|v| format!("{v}")).unwrap_or_default();
+    [
+        n(d.nominal_l),
+        n(d.design_pressure_pa.map(|p| p / 1000.0)),
+        n(d.design_temp_c),
+        d.material.clone(),
+        d.valve_type.clone(),
+        d.actuator.clone(),
+        d.dn.map(|v| v.to_string()).unwrap_or_default(),
+        n(d.kv),
+        n(d.rated_flow_lps),
+        n(d.rated_head_m),
+        n(d.voltage_v),
+        d.phases.map(|v| v.to_string()).unwrap_or_default(),
+        d.ip.clone(),
+    ]
+}
 
 fn ports(text: &str) -> Vec<String> {
     text.split(',')
@@ -55,6 +75,14 @@ impl PlantWindow {
                 f.update(cx, |f, cx| f.set_text(value, cx));
             }
         }
+        let design = ty.as_ref().map(|t| t.design.clone()).unwrap_or_default();
+        for ((key, _), value) in DESIGN.iter().zip(design_texts(&design)) {
+            if let Some(f) = self.form.field(key) {
+                f.update(cx, |f, cx| f.set_text(value, cx));
+            }
+        }
+        self.form.jacketed = design.jacketed;
+        self.form.normally_open = design.normally_open;
         self.form.model = ty.as_ref().map(|t| t.model);
         self.form.component = ty.map(|t| t.id);
     }
@@ -101,11 +129,43 @@ impl PlantWindow {
             power_w: (!power.is_empty()).then(|| number(&power)),
             inputs: ports(&text("tipo-entradas")),
             outputs: ports(&text("tipo-salidas")),
+            design: self.read_design(cx),
         };
-        self.edit(EditCommand::SetComponentType { component: ty });
+        self.edit(EditCommand::SetComponentType {
+            component: Box::new(ty),
+        });
         if self.status.is_none() {
             self.form.component = Some(id);
             self.status = Some("Tipo de catálogo guardado".into());
+        }
+    }
+
+    /// Los datos de diseño escritos; lo vacío queda sin dato y lo inválido lo rechaza el dominio.
+    fn read_design(&self, cx: &Context<Self>) -> Design {
+        let text = |k| self.form.text(k, cx);
+        let opt = |k| Some(text(k)).filter(|s| !s.is_empty()).map(|s| number(&s));
+        // Un número mal escrito pasa como 0 para que el dominio diga qué campo está mal.
+        let int = |k| {
+            Some(text(k))
+                .filter(|s| !s.is_empty())
+                .map(|s| s.parse().unwrap_or(0))
+        };
+        Design {
+            nominal_l: opt("dis-volumen"),
+            design_pressure_pa: opt("dis-presion").map(|kpa| kpa * 1000.0),
+            design_temp_c: opt("dis-temperatura"),
+            jacketed: self.form.jacketed,
+            material: text("dis-material"),
+            valve_type: text("dis-valvula"),
+            actuator: text("dis-actuador"),
+            normally_open: self.form.normally_open,
+            dn: int("dis-dn"),
+            kv: opt("dis-kv"),
+            rated_flow_lps: opt("dis-caudal"),
+            rated_head_m: opt("dis-altura"),
+            voltage_v: opt("dis-tension"),
+            phases: int("dis-fases").map(|f: u32| u8::try_from(f).unwrap_or(0)),
+            ip: text("dis-ip").to_uppercase(),
         }
     }
 

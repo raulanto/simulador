@@ -72,11 +72,28 @@ pub enum EditCommand {
     },
     /// Crea o reemplaza (por id) un tipo del catálogo del proyecto.
     SetComponentType {
-        component: crate::catalog::ComponentType,
+        component: Box<crate::catalog::ComponentType>,
     },
     /// Borra un tipo del catálogo que ningún equipo use.
     RemoveComponentType {
         component_id: ElementId,
+    },
+    /// Crea o reemplaza un tipo de instrumento del catálogo (por id).
+    SetInstrumentType {
+        instrument: Box<crate::catalog::InstrumentType>,
+    },
+    /// Borra un tipo de instrumento que ningún sensor use.
+    RemoveInstrumentType {
+        instrument_id: ElementId,
+    },
+    /// Monta un sensor nuevo de ese tipo en el equipo; el tag ISA-5.1 sale del equipo.
+    AddSensor {
+        instrument_id: ElementId,
+        equipment_id: ElementId,
+    },
+    /// Quita un sensor que ninguna regla, interbloqueo ni secuencia use.
+    RemoveSensor {
+        sensor_id: ElementId,
     },
     /// Nombre y configuración del proyecto.
     SetProjectInfo {
@@ -196,6 +213,10 @@ impl EditCommand {
             Self::AddEquipment { .. } => None,
             Self::SetComponentType { component } => Some(&component.id),
             Self::RemoveComponentType { component_id } => Some(component_id),
+            Self::SetInstrumentType { instrument } => Some(&instrument.id),
+            Self::RemoveInstrumentType { instrument_id } => Some(instrument_id),
+            Self::AddSensor { equipment_id, .. } => Some(equipment_id),
+            Self::RemoveSensor { sensor_id } => Some(sensor_id),
             Self::SetProjectInfo { .. } => None,
         }
     }

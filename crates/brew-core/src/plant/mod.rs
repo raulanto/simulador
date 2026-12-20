@@ -34,6 +34,8 @@ mod edit_tests;
 #[cfg(test)]
 mod graph_tests;
 #[cfg(test)]
+mod instrument_tests;
+#[cfg(test)]
 mod run_tests;
 #[cfg(test)]
 mod sequence_tests;

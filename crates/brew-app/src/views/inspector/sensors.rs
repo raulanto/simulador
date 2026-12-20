@@ -1,9 +1,11 @@
 //! Pestaña «Sensores»: cada sensor con su lectura en vivo, su rango y su icono para
 //! graficarlo; debajo, la gráfica del elegido.
 
-use brew_core::{Equipment, Plant, Sensor};
+use brew_core::catalog::isa;
+use brew_core::{Equipment, Permission, Plant, Sensor};
 use ely_gpui_component::{
     buttons::{ButtonVariant, IconButton},
+    forms::{Choice, Select},
     primitives::IconName,
     theme::ActiveTheme,
 };
@@ -21,6 +23,36 @@ fn sensor_line(s: &Sensor) -> String {
     )
 }
 
+/// Qué mide y con qué, normalizado: magnitud ISO 80000, unidad con su código UCUM y el
+/// instrumento del catálogo con su principio, norma y señal.
+fn normalized(plant: &Plant, s: &Sensor) -> Vec<String> {
+    let letters: String = s.tag.chars().take_while(char::is_ascii_uppercase).collect();
+    let function = letters.get(1..).unwrap_or_default();
+    let mut out = vec![
+        format!(
+            "{} de {} · {}",
+            isa::describe(function),
+            s.kind.label().to_lowercase(),
+            s.kind.quantity()
+        ),
+        format!("Unidad {} (UCUM «{}»)", s.unit.symbol(), s.unit.ucum()),
+    ];
+    match plant.project.instrument_of(s) {
+        Some(t) => {
+            out.push(format!("{} · {}", t.name, t.principle));
+            out.push(format!(
+                "{} · {} · ± {:.3} {}",
+                t.standard,
+                t.signal.label(),
+                t.accuracy_abs(),
+                s.unit.symbol()
+            ));
+        }
+        None => out.push("Sin tipo de instrumento del catálogo".into()),
+    }
+    out
+}
+
 /// Cada sensor con su lectura en vivo y su botón para graficarlo; debajo, la tendencia.
 pub fn sensors(
     w: &PlantWindow,
@@ -29,6 +61,7 @@ pub fn sensors(
     this: &Entity<PlantWindow>,
     cx: &App,
 ) -> Vec<gpui::AnyElement> {
+    let can_edit = plant.can(&w.user, Permission::EditPlan);
     let own: Vec<&Sensor> = plant
         .project
         .sensors
@@ -44,6 +77,7 @@ pub fn sensors(
         .iter()
         .map(|s| {
             let id = s.id.clone();
+            let gone = s.id.clone();
             let on = charted.is_some_and(|c| c.id == s.id);
             // Etiqueta, lectura y gráfica en una línea; los datos del sensor debajo.
             div()
@@ -75,17 +109,72 @@ pub fn sensors(
                                     ButtonVariant::Ghost
                                 })
                                 .on_click(act(this, move |w| w.show_trend(id.clone()))),
+                        )
+                        .child(
+                            IconButton::new(format!("quitar-{}", s.id), IconName::Trash2)
+                                .tooltip(format!("Quitar {}; no se puede si algo lo usa", s.tag))
+                                .variant(ButtonVariant::Ghost)
+                                .disabled(!can_edit)
+                                .on_click(act(this, move |w| w.unmount_sensor(gone.clone()))),
                         ),
                 )
                 .child(
                     div()
                         .text_xs()
                         .text_color(cx.theme().colors.fg_muted)
-                        .child(sensor_line(s)),
+                        .child(sensor_line(s))
+                        .children(normalized(plant, s).into_iter().map(|l| div().child(l))),
                 )
                 .into_any_element()
         })
         .collect();
     rows.extend(charted.map(|s| trend(w, plant, s, cx).into_any_element()));
+    rows.push(mount(w, e, plant, this, can_edit).into_any_element());
     rows
+}
+
+/// Montar un sensor nuevo: se elige el instrumento del catálogo y el dominio pone el tag
+/// ISA-5.1 con el número del equipo.
+fn mount(
+    w: &PlantWindow,
+    e: &Equipment,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    can_edit: bool,
+) -> impl IntoElement {
+    let choices: Vec<Choice> = plant
+        .project
+        .instruments
+        .iter()
+        .map(|t| Choice::new(t.id.0.clone(), format!("{} · {}", t.letters(), t.name)))
+        .collect();
+    let pick = {
+        let this = this.clone();
+        let mut s = Select::new(format!("montar-{}", e.id), choices)
+            .placeholder("Instrumento del catálogo")
+            .on_change(move |v, _, cx| {
+                let id = brew_core::ElementId::new(v.to_string());
+                this.update(cx, |w, cx| {
+                    w.form.mount = Some(id);
+                    cx.notify();
+                })
+            });
+        if let Some(m) = &w.form.mount {
+            s = s.selected(m.0.clone());
+        }
+        s
+    };
+    let on = e.id.clone();
+    div()
+        .flex()
+        .gap_1()
+        .items_center()
+        .child(div().flex_1().child(pick))
+        .child(
+            IconButton::new(format!("montar-boton-{}", e.id), IconName::Plus)
+                .tooltip("Montar un sensor de este instrumento; el tag ISA-5.1 sale del equipo")
+                .variant(ButtonVariant::Outline)
+                .disabled(!can_edit || w.form.mount.is_none())
+                .on_click(act(this, move |w| w.mount_sensor(on.clone()))),
+        )
 }

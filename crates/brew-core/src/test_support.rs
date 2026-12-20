@@ -49,6 +49,7 @@ pub fn sensor(id: &str, on: &str) -> Sensor {
         value,
     };
     Sensor {
+        instrument: None,
         id: ElementId::new(id),
         tag: id.to_uppercase(),
         kind: SensorKind::Temperature,

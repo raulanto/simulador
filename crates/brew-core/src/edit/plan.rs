@@ -56,6 +56,17 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             super::params::set_info(p, name, settings)
         }
         EditCommand::SetComponentType { component } => super::params::set_component(p, component),
+        EditCommand::SetInstrumentType { instrument } => {
+            super::sensor::set_instrument(p, instrument)
+        }
+        EditCommand::RemoveInstrumentType { instrument_id } => {
+            super::sensor::remove_instrument(p, instrument_id)
+        }
+        EditCommand::AddSensor {
+            instrument_id,
+            equipment_id,
+        } => super::sensor::add_sensor(p, instrument_id, equipment_id),
+        EditCommand::RemoveSensor { sensor_id } => super::sensor::remove_sensor(p, sensor_id),
         EditCommand::RemoveComponentType { component_id } => {
             super::params::remove_component(p, component_id)
         }

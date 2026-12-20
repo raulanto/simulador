@@ -33,6 +33,7 @@ mod tests {
             kind: SensorKind::Temperature,
             unit: Unit::Celsius,
             equipment_id: ElementId::new("tk-1"),
+            instrument: None,
             range: Range {
                 min: 0.0,
                 max: 120.0,

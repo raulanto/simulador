@@ -8,6 +8,18 @@ fn insert_at<T>(v: &mut Vec<T>, index: usize, item: T) {
     v.insert(index.min(v.len()), item);
 }
 
+/// Crea, reemplaza o borra un elemento de una lista por id: `at` es dónde estaba el de `from`.
+fn put<T: Clone>(v: &mut Vec<T>, at: Option<usize>, index: usize, to: Option<&T>) {
+    match (at, to) {
+        (Some(i), Some(t)) => v[i] = t.clone(),
+        (Some(i), None) => {
+            v.remove(i);
+        }
+        (None, Some(t)) => insert_at(v, index, t.clone()),
+        (None, None) => {}
+    }
+}
+
 impl Edit {
     /// Aplica el cambio. Ya fue validado al planearlo.
     pub(crate) fn apply(&self, project: &mut Project) {
@@ -102,6 +114,18 @@ impl Edit {
                     (None, Some(t)) => insert_at(&mut project.catalog, *index, (**t).clone()),
                     (None, None) => {}
                 }
+            }
+            Self::Instrument { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.instruments.iter().position(|t| t.id == f.id));
+                put(&mut project.instruments, at, *index, to.as_deref());
+            }
+            Self::Mount { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.sensors.iter().position(|s| s.id == f.id));
+                put(&mut project.sensors, at, *index, to.as_deref());
             }
             Self::Info { to, .. } => {
                 project.name = to.0.clone();

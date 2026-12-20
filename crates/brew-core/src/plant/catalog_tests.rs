@@ -10,6 +10,7 @@ use crate::units::{PositionMm, SizeMm};
 
 fn chlorination() -> ComponentType {
     ComponentType {
+        design: Default::default(),
         id: ElementId::new("tipo-cloracion"),
         name: "Tanque de cloración".into(),
         category: "Tratamiento".into(),
@@ -42,7 +43,7 @@ fn custom_type_is_placed_kept_while_used_and_undone() {
         edit(
             &mut p,
             EditCommand::SetComponentType {
-                component: ty.clone()
+                component: Box::new(ty.clone())
             }
         ),
         Ok(())
@@ -70,11 +71,25 @@ fn custom_type_is_placed_kept_while_used_and_undone() {
     // Su modelo no cambia mientras esté en el plano; el nombre sí.
     let mut pump = ty.clone();
     pump.model = EquipmentKind::Pump;
-    assert!(edit(&mut p, EditCommand::SetComponentType { component: pump }).is_err());
+    assert!(
+        edit(
+            &mut p,
+            EditCommand::SetComponentType {
+                component: Box::new(pump)
+            }
+        )
+        .is_err()
+    );
     let mut bad = ty.clone();
     bad.id = ElementId::new("otro");
     assert!(
-        edit(&mut p, EditCommand::SetComponentType { component: bad }).is_err(),
+        edit(
+            &mut p,
+            EditCommand::SetComponentType {
+                component: Box::new(bad)
+            }
+        )
+        .is_err(),
         "prefijo repetido"
     );
     assert_eq!(

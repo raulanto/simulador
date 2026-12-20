@@ -100,6 +100,20 @@ pub enum EventKind {
     ComponentTypeRemoved {
         name: String,
     },
+    InstrumentTypeSaved {
+        name: String,
+    },
+    InstrumentTypeRemoved {
+        name: String,
+    },
+    /// Sensor montado en un equipo.
+    SensorMounted {
+        tag: String,
+        on: String,
+    },
+    SensorUnmounted {
+        tag: String,
+    },
     Renamed {
         from: String,
         to: String,

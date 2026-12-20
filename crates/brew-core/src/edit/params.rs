@@ -7,7 +7,7 @@ use crate::id::ElementId;
 use crate::project::Project;
 use crate::sensor::Sensor;
 
-fn validated(p: &Project, edit: Edit) -> Result<Edit, CommandError> {
+pub(super) fn validated(p: &Project, edit: Edit) -> Result<Edit, CommandError> {
     let mut check = p.clone();
     edit.apply(&mut check);
     check
@@ -38,6 +38,9 @@ pub(super) fn set_sensor(p: &Project, sensor: &Sensor) -> Result<Edit, CommandEr
         return Err(CommandError::InvalidParameter(
             "no se cambia el tipo ni el equipo del sensor".into(),
         ));
+    }
+    if let Some(problem) = super::sensor::tag_problem(p, from, sensor) {
+        return Err(CommandError::InvalidParameter(problem));
     }
     let edit = Edit::Sensor {
         from: Box::new(from.clone()),

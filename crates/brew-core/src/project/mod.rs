@@ -21,7 +21,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -69,6 +69,9 @@ pub struct Project {
     /// Configuración del proyecto (esquema 8): general, simulación, plano, almacén y alertas.
     #[serde(default)]
     pub settings: crate::settings::Settings,
+    /// Tipos de instrumento del proyecto (esquema 9), aparte de los de equipo.
+    #[serde(default)]
+    pub instruments: Vec<crate::catalog::InstrumentType>,
 }
 
 impl Project {
@@ -90,6 +93,7 @@ impl Project {
             batches: Vec::new(),
             catalog: crate::catalog::base_catalog(),
             settings: Default::default(),
+            instruments: crate::catalog::base_instruments(),
         }
     }
 
@@ -132,6 +136,17 @@ impl Project {
 
     pub fn role(&self, id: &ElementId) -> Option<&Role> {
         self.roles.iter().find(|r| &r.id == id)
+    }
+}
+
+impl Project {
+    pub fn instrument(&self, id: &ElementId) -> Option<&crate::catalog::InstrumentType> {
+        self.instruments.iter().find(|t| &t.id == id)
+    }
+
+    /// El tipo de instrumento de un sensor, si lo tiene.
+    pub fn instrument_of(&self, s: &Sensor) -> Option<&crate::catalog::InstrumentType> {
+        s.instrument.as_ref().and_then(|id| self.instrument(id))
     }
 }
 

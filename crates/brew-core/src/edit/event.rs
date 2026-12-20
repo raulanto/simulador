@@ -107,6 +107,35 @@ impl Edit {
                 ),
                 (None, None) => (ElementId::new("catalogo"), EventKind::Restacked),
             },
+            Self::Instrument { from, to, .. } => match (from, to) {
+                (_, Some(t)) => (
+                    t.id.clone(),
+                    EventKind::InstrumentTypeSaved {
+                        name: t.name.clone(),
+                    },
+                ),
+                (Some(f), None) => (
+                    f.id.clone(),
+                    EventKind::InstrumentTypeRemoved {
+                        name: f.name.clone(),
+                    },
+                ),
+                (None, None) => (ElementId::new("catalogo"), EventKind::Restacked),
+            },
+            Self::Mount { from, to, .. } => match (from, to) {
+                (_, Some(s)) => (
+                    s.id.clone(),
+                    EventKind::SensorMounted {
+                        tag: s.tag.clone(),
+                        on: s.equipment_id.0.clone(),
+                    },
+                ),
+                (Some(s), None) => (
+                    s.id.clone(),
+                    EventKind::SensorUnmounted { tag: s.tag.clone() },
+                ),
+                (None, None) => (ElementId::new("plano"), EventKind::Restacked),
+            },
             // Un lote de un solo cambio se registra como ese cambio.
             Self::Batch { edits, .. } if edits.len() == 1 => edits[0].event(),
             Self::Batch { label, edits } => (

@@ -12,6 +12,17 @@ pub enum Unit {
 }
 
 impl Unit {
+    /// Código UCUM (Unified Code for Units of Measure), el que se guarda y se intercambia.
+    pub fn ucum(self) -> &'static str {
+        match self {
+            Self::Celsius => "Cel",
+            Self::Liter => "L",
+            Self::Pascal => "Pa",
+            Self::LiterPerSecond => "L/s",
+            Self::KilogramPerCubicMeter => "kg/m3",
+        }
+    }
+
     pub fn symbol(self) -> &'static str {
         match self {
             Self::Celsius => "°C",

@@ -6,6 +6,7 @@ use super::{Project, SCHEMA_VERSION};
 use crate::condition::Condition;
 use crate::connection::{Connection, Port, PortRef};
 use crate::error::ProjectError;
+use crate::id::ElementId;
 use crate::sensor::Sensor;
 
 impl Project {
@@ -39,6 +40,18 @@ impl Project {
         }
         if let Some(problem) = self.catalog.iter().find_map(|t| t.problem()) {
             return Err(ProjectError::InvalidCatalog(problem));
+        }
+        if let Some(problem) = self
+            .instruments
+            .iter()
+            .find_map(|t| t.problem().map(|p| format!("{}: {p}", t.name)))
+        {
+            return Err(ProjectError::InvalidCatalog(problem));
+        }
+        let mut ids: Vec<&ElementId> = self.instruments.iter().map(|t| &t.id).collect();
+        ids.sort();
+        if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
+            return Err(ProjectError::DuplicateId(w[0].clone()));
         }
         for s in &self.sensors {
             self.validate_sensor(s)?;
@@ -153,6 +166,23 @@ impl Project {
         }
         if !s.has_valid_params() {
             return Err(ProjectError::InvalidSensor(s.id.clone()));
+        }
+        if let Some(id) = &s.instrument {
+            let t = self
+                .instrument(id)
+                .ok_or_else(|| ProjectError::UnknownReference {
+                    owner: s.tag.clone(),
+                    id: id.clone(),
+                })?;
+            if t.variable != s.kind {
+                return Err(ProjectError::InvalidCatalog(format!(
+                    "{} mide {} pero su instrumento «{}» mide {}",
+                    s.tag,
+                    s.kind.label().to_lowercase(),
+                    t.name,
+                    t.variable.label().to_lowercase()
+                )));
+            }
         }
         Ok(())
     }

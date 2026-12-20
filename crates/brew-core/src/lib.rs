@@ -35,12 +35,12 @@ mod test_support;
 
 pub use alert::{Alert, AlertBook, AlertState};
 pub use auth::{Permission, Role, User};
-pub use catalog::ComponentType;
+pub use catalog::{ComponentType, InstrumentType};
 pub use command::{Command, CommandError, EditCommand};
 pub use condition::Condition;
 pub use connection::{Connection, Port, PortDirection, PortKind, PortRef};
 pub use edit::History;
-pub use equipment::{Equipment, EquipmentKind, EquipmentState};
+pub use equipment::{ClassGroup, Equipment, EquipmentClass, EquipmentKind, EquipmentState};
 pub use error::ProjectError;
 pub use event::{Event, EventKind, Severity, UserId};
 pub use id::ElementId;

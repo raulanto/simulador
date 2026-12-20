@@ -19,6 +19,9 @@ pub struct Sensor {
     pub unit: Unit,
     /// Equipo donde está montado.
     pub equipment_id: ElementId,
+    /// Tipo de instrumento del catálogo del proyecto (esquema 9).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<ElementId>,
     pub range: Range,
     pub resolution: f64,
     pub offset: f64,

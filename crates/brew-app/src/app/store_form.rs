@@ -37,6 +37,44 @@ pub const COMPONENT: [(&str, &str); 8] = [
     ("tipo-salidas", "Puertos de salida, separados por coma"),
 ];
 
+/// Datos de diseño de un tipo de equipo; cuáles se ven depende de su clase (ISO 14224).
+pub const DESIGN: [(&str, &str); 13] = [
+    ("dis-volumen", "Volumen nominal en L"),
+    ("dis-presion", "Presión de diseño manométrica en kPa"),
+    ("dis-temperatura", "Temperatura de diseño en °C"),
+    ("dis-material", "Material, por ejemplo 1.4301 (AISI 304)"),
+    ("dis-valvula", "Bola, mariposa, solenoide o retención"),
+    ("dis-actuador", "Manual, neumático o eléctrico"),
+    ("dis-dn", "DN, por ejemplo 25"),
+    ("dis-kv", "Kv en m³/h"),
+    ("dis-caudal", "Caudal nominal en L/s"),
+    ("dis-altura", "Altura nominal en m"),
+    ("dis-tension", "Tensión en V"),
+    ("dis-fases", "1 o 3"),
+    ("dis-ip", "Por ejemplo IP55"),
+];
+/// Ficha de un tipo de instrumento (estructura de IEC 61987).
+pub const INSTRUMENT: [(&str, &str); 12] = [
+    ("inst-nombre", "Por ejemplo «Pt100 clase A, 3 hilos»"),
+    (
+        "inst-funcion",
+        "T transmisor, I indicador, E elemento, SH interruptor alto",
+    ),
+    (
+        "inst-principio",
+        "Cómo mide, por ejemplo «RTD Pt100, 3 hilos»",
+    ),
+    ("inst-norma", "Norma de producto, por ejemplo IEC 60751"),
+    ("inst-lrv", "LRV, en la unidad de la variable"),
+    ("inst-urv", "URV, en la unidad de la variable"),
+    ("inst-exactitud", "Exactitud ±"),
+    ("inst-resolucion", "Resolución, en la unidad de la variable"),
+    ("inst-respuesta", "T90 en s"),
+    ("inst-ip", "Por ejemplo IP67"),
+    ("inst-mojadas", "Por ejemplo 1.4404 (AISI 316L)"),
+    ("inst-conexion", "Por ejemplo Tri-Clamp 1,5\" (DIN 32676)"),
+];
+
 #[derive(Default)]
 pub struct StoreForm {
     pub fields: Vec<(&'static str, Entity<TextInput>)>,
@@ -45,6 +83,19 @@ pub struct StoreForm {
     /// Tipo del catálogo en edición (`None`: uno nuevo) y su modelo de simulación.
     pub component: Option<ElementId>,
     pub model: Option<brew_core::EquipmentKind>,
+    /// Datos de diseño que no son texto: camisa y posición sin energía (NA/NC).
+    pub jacketed: bool,
+    pub normally_open: Option<bool>,
+    /// Pestaña del catálogo: instrumentos (`true`) o equipos.
+    pub instruments_tab: bool,
+    /// Tipo de instrumento en edición (`None`: uno nuevo) y lo que no es texto de su ficha.
+    pub instrument: Option<ElementId>,
+    pub variable: Option<brew_core::SensorKind>,
+    pub accuracy_span: bool,
+    pub signal: Option<brew_core::catalog::Signal>,
+    pub rtd: Option<brew_core::catalog::RtdClass>,
+    /// Instrumento elegido para montar en el equipo del inspector.
+    pub mount: Option<ElementId>,
 }
 
 impl StoreForm {
@@ -81,6 +132,8 @@ impl PlantWindow {
             .chain(&ADJUST)
             .chain([&NEW_USER, &PROJECT_NAME])
             .chain(&COMPONENT)
+            .chain(&DESIGN)
+            .chain(&INSTRUMENT)
             .chain(&super::setup::FIELDS)
             .chain(&super::home::FIELDS)
         {

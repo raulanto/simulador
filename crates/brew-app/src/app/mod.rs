@@ -6,6 +6,7 @@ mod design;
 pub mod dock;
 mod drag;
 pub mod home;
+mod instrument_edit;
 mod keys;
 mod layout;
 mod operate;
