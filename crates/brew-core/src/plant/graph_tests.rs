@@ -179,10 +179,10 @@ fn bad_links_are_rejected_and_sequences_can_be_removed_and_restored() {
 fn sensor_and_power_parameters_are_edited_with_undo() {
     let mut p = plant_with(vec![], vec![]);
     let mut sensor = p.project.sensors[0].clone();
-    sensor.thresholds.clear();
+    sensor.alarms.clear();
     let set = |s| Command::Edit(EditCommand::SetSensor { sensor: s });
     assert_eq!(run(&mut p, set(sensor.clone())), Ok(()));
-    assert!(p.project.sensors[0].thresholds.is_empty());
+    assert!(p.project.sensors[0].alarms.is_empty());
     sensor.resolution = -1.0;
     assert!(matches!(
         run(&mut p, set(sensor)),

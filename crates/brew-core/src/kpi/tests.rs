@@ -58,6 +58,7 @@ fn stage_time_energy_alerts_and_availability() {
                 severity: Severity::Warning,
                 value: 80.0,
                 threshold: 78.0,
+                source: "H".into(),
             },
         ),
         event(4, "tk-102", 500.0, EventKind::FaultInjected),

@@ -3,6 +3,7 @@
 //! - `instrument`: tipos de instrumento (sensores) que se montan en un equipo, con su variable
 //!   según ANSI/ISA-5.1, su magnitud según ISO 80000 y sus atributos según IEC 61987.
 
+mod base_analysis;
 mod base_instruments;
 mod design;
 mod equipment;

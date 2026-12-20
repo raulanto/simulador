@@ -4,6 +4,7 @@
 mod access;
 mod alerts;
 mod batch;
+mod display;
 mod editing;
 mod inventory;
 mod operate;
@@ -29,6 +30,8 @@ mod batch_tests;
 mod catalog_tests;
 #[cfg(test)]
 mod design_tests;
+#[cfg(test)]
+mod diagnostic_tests;
 #[cfg(test)]
 mod edit_tests;
 #[cfg(test)]
@@ -74,6 +77,10 @@ pub struct Plant {
     log: Log,
     history: History,
     readings: Readings,
+    /// Estado NE 107 y corriente de cada sensor en la última lectura.
+    diagnostics: std::collections::BTreeMap<ElementId, crate::sensor::Diagnosis>,
+    /// Lecturas apartadas por no confiables, para mostrarlas.
+    unreliable: Readings,
     alerts: AlertBook,
     run: Option<SequenceRun>,
     stage_started_s: f64,
@@ -97,6 +104,8 @@ impl Plant {
             log: Log::default(),
             history: History::default(),
             readings: Readings::new(),
+            diagnostics: Default::default(),
+            unreliable: Readings::new(),
             alerts: AlertBook::default(),
             run: None,
             stage_started_s: 0.0,
@@ -125,6 +134,11 @@ impl Plant {
 
     pub fn readings(&self) -> &Readings {
         &self.readings
+    }
+
+    /// Diagnóstico del sensor en la última lectura (OK si todavía no leyó).
+    pub fn diagnosis(&self, id: &ElementId) -> crate::sensor::Diagnosis {
+        self.diagnostics.get(id).copied().unwrap_or_default()
     }
 
     pub fn alerts(&self) -> &AlertBook {
@@ -177,6 +191,9 @@ impl Plant {
             Command::EmergencyStop => Ok(self.emergency_stop()),
             Command::ResetEmergency => self.reset_emergency(),
             Command::InjectFault { equipment_id } => self.inject_fault(equipment_id),
+            Command::SetSensorFault { sensor_id, fault } => {
+                self.set_sensor_fault(sensor_id, *fault)
+            }
             Command::ResetFault { equipment_id } => self.reset_fault(equipment_id),
             Command::SetMode { mode } => self.set_mode(*mode),
             Command::ResetSimulation => Ok(self.reset_simulation()),

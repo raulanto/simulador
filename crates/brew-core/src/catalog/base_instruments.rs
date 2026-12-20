@@ -1,5 +1,5 @@
 //! Catálogo base de instrumentos: equipos reales típicos de una planta pequeña, con su norma de
-//! producto. Las variables son las que el motor sabe simular (T, L, P, F, D). Ver ADR 0002.
+//! producto. Las de análisis están en `base_analysis.rs`. Ver ADR 0002.
 
 use super::instrument::{Accuracy, InstrumentType, RtdClass, Signal};
 use crate::id::ElementId;
@@ -9,21 +9,21 @@ use crate::units::Range;
 const CLAMP: &str = "Tri-Clamp 1,5\" (DIN 32676)";
 const SS316: &str = "Acero inoxidable 1.4404 (AISI 316L)";
 
-struct Spec {
-    id: &'static str,
-    name: &'static str,
-    variable: SensorKind,
-    function: &'static str,
-    principle: &'static str,
-    standard: &'static str,
-    range: (f64, f64),
-    accuracy: Accuracy,
-    resolution: f64,
-    response_s: f64,
-    signal: Signal,
-    ip: &'static str,
-    connection: &'static str,
-    rtd_class: Option<RtdClass>,
+pub(super) struct Spec {
+    pub(super) id: &'static str,
+    pub(super) name: &'static str,
+    pub(super) variable: SensorKind,
+    pub(super) function: &'static str,
+    pub(super) principle: &'static str,
+    pub(super) standard: &'static str,
+    pub(super) range: (f64, f64),
+    pub(super) accuracy: Accuracy,
+    pub(super) resolution: f64,
+    pub(super) response_s: f64,
+    pub(super) signal: Signal,
+    pub(super) ip: &'static str,
+    pub(super) connection: &'static str,
+    pub(super) rtd_class: Option<RtdClass>,
 }
 
 fn specs() -> [Spec; 11] {
@@ -214,6 +214,7 @@ fn specs() -> [Spec; 11] {
 pub fn base_instruments() -> Vec<InstrumentType> {
     specs()
         .into_iter()
+        .chain(super::base_analysis::specs())
         .map(|s| InstrumentType {
             id: ElementId::new(s.id),
             name: s.name.into(),
@@ -249,6 +250,11 @@ pub fn default_instrument(variable: SensorKind) -> ElementId {
         SensorKind::Pressure => "inst-presion",
         SensorKind::Flow => "inst-flujo-magnetico",
         SensorKind::Density => "inst-densidad-horquilla",
+        SensorKind::Ph => "inst-ph",
+        SensorKind::DissolvedOxygen => "inst-od-optico",
+        SensorKind::Conductivity => "inst-conductividad",
+        SensorKind::Co2 => "inst-co2",
+        SensorKind::Turbidity => "inst-turbidez",
     })
 }
 

@@ -125,6 +125,10 @@ pub struct PlantWindow {
     pub show_inspector: bool,
     pub show_bottom: bool,
     pub show_map: bool,
+    /// Capas del plano: burbujas ISA-5.1 de los instrumentos y símbolos ISO 10628 (si no,
+    /// cajas).
+    pub show_instruments: bool,
+    pub show_symbols: bool,
     pub inspector_tab: InspectorTab,
     /// Medidas de los paneles en px, ajustables con su asa.
     pub panels: resize::PanelSizes,
@@ -211,6 +215,8 @@ impl PlantWindow {
             show_inspector: true,
             show_bottom: true,
             show_map: true,
+            show_instruments: true,
+            show_symbols: true,
             inspector_tab: InspectorTab::General,
             panels: Default::default(),
             dock: Default::default(),

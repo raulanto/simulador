@@ -4,6 +4,7 @@
 
 mod general;
 mod pipes;
+mod sensor_detail;
 mod sensors;
 
 use brew_core::{Command, EditCommand, Equipment, EquipmentState, Plant};

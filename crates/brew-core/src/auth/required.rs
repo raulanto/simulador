@@ -15,7 +15,8 @@ pub fn required(command: &Command) -> Option<Permission> {
         | Command::ContinueSequence
         | Command::AbortSequence
         | Command::InjectFault { .. }
-        | Command::ResetFault { .. } => OperateEquipment,
+        | Command::ResetFault { .. }
+        | Command::SetSensorFault { .. } => OperateEquipment,
         Command::Edit(
             EditCommand::SetSequence { .. }
             | EditCommand::RemoveSequence { .. }

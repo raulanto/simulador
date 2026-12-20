@@ -1,10 +1,14 @@
 //! Plano a escala: el `InfiniteCanvas` de Ely dibuja cuadrícula, reglas en mm, el contorno
 //! real de cada equipo y las tuberías; la capa de `overlay` pone etiquetas, puertos y gestos.
+//! Con la capa «Símbolos» el equipo se pinta como símbolo ISO 10628 y Ely solo lleva la caja
+//! invisible a la que se enganchan las tuberías; con «Instrumentos», las burbujas ISA-5.1.
 
+mod bubbles;
 mod controls;
 mod figure;
 mod overlay;
 mod pipes;
+mod symbols;
 
 pub use controls::controls;
 
@@ -28,7 +32,12 @@ pub fn plant_canvas(
             y: e.position.y + dy,
         });
         let frame = Frame::new(x, y, scale::len(e.size.width), scale::len(e.size.height));
-        Shape::new(e.id.0.clone(), e.tag.clone(), ShapeKind::Rect, frame).hidden(e.style.hidden)
+        let kind = if w.show_symbols {
+            ShapeKind::Text(Default::default())
+        } else {
+            ShapeKind::Rect
+        };
+        Shape::new(e.id.0.clone(), e.tag.clone(), kind, frame).hidden(e.style.hidden)
     });
     // Ely no admite un enlace de un equipo a sí mismo; el dominio tampoco lo crea.
     let links = plant

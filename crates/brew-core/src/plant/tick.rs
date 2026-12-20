@@ -15,6 +15,8 @@ impl Plant {
         self.wall_time = wall_time;
         self.sim_time_s += dt_s;
         self.readings = readings;
+        self.unreliable.clear();
+        self.diagnose_readings();
         self.evaluate_alerts();
         self.trip_interlocks();
         self.advance_sequence(dt_s);

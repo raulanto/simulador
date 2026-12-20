@@ -32,11 +32,12 @@ pub fn trend(w: &PlantWindow, plant: &Plant, s: &Sensor, cx: &App) -> impl IntoE
         .flex_col()
         .gap_1()
         .child(div().text_sm().child(format!(
-            "{} en vivo: {} · rango {} a {} {}",
+            "{} en vivo: {} · rango {} a {} {} · gráfica en {}",
             s.tag,
             readout::reading(plant, s),
-            s.range.min,
-            s.range.max,
+            readout::number(plant, s, s.range.min),
+            readout::number(plant, s, s.range.max),
+            plant.unit_of(s).symbol(),
             s.unit.symbol()
         )))
         .child(body)

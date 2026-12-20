@@ -1,4 +1,9 @@
-//! Unidades del SI y medidas del plano, en mm.
+//! Unidades del SI (las que guarda el dominio), unidades de visualización con su conversión
+//! (`display.rs`) y medidas del plano, en mm.
+
+pub mod display;
+
+pub use display::{DisplayUnit, UnitContext};
 
 use serde::{Deserialize, Serialize};
 
@@ -9,6 +14,13 @@ pub enum Unit {
     Pascal,
     LiterPerSecond,
     KilogramPerCubicMeter,
+    /// pH, adimensional.
+    Ph,
+    MilligramPerLiter,
+    MicrosiemensPerCentimeter,
+    GramPerLiter,
+    /// Unidad nefelométrica de turbidez (ISO 7027-1).
+    Ntu,
 }
 
 impl Unit {
@@ -20,6 +32,12 @@ impl Unit {
             Self::Pascal => "Pa",
             Self::LiterPerSecond => "L/s",
             Self::KilogramPerCubicMeter => "kg/m3",
+            Self::Ph => "[pH]",
+            Self::MilligramPerLiter => "mg/L",
+            Self::MicrosiemensPerCentimeter => "uS/cm",
+            Self::GramPerLiter => "g/L",
+            // UCUM no define la NTU: va como anotación.
+            Self::Ntu => "{NTU}",
         }
     }
 
@@ -30,6 +48,11 @@ impl Unit {
             Self::Pascal => "Pa",
             Self::LiterPerSecond => "L/s",
             Self::KilogramPerCubicMeter => "kg/m³",
+            Self::Ph => "pH",
+            Self::MilligramPerLiter => "mg/L",
+            Self::MicrosiemensPerCentimeter => "µS/cm",
+            Self::GramPerLiter => "g/L",
+            Self::Ntu => "NTU",
         }
     }
 }

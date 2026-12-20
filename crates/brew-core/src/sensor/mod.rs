@@ -1,15 +1,20 @@
-//! Sensores: parámetros, calibración y umbrales de alerta.
+//! Sensores: parámetros, calibración, alarmas ISA-18.2, unidad de visualización y diagnóstico
+//! NAMUR NE 107 / NE 43.
 
+mod alarm;
+pub mod diagnostic;
 mod kind;
-mod thresholds;
+mod location;
 
+pub use alarm::{Alarm, AlarmMode, Limit, Priority};
+pub use diagnostic::{Diagnosis, Ne107, SensorFault};
 pub use kind::SensorKind;
-pub use thresholds::{Comparison, Threshold};
+pub use location::Location;
 
 use serde::{Deserialize, Serialize};
 
 use crate::id::ElementId;
-use crate::units::{Range, Unit};
+use crate::units::{DisplayUnit, Range, Unit};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Sensor {
@@ -29,8 +34,18 @@ pub struct Sensor {
     pub period_s: f64,
     /// Desviación estándar del ruido simulado, en la unidad del sensor.
     pub noise: f64,
+    /// Alarmas de proceso (esquema 10; antes, umbrales).
     #[serde(default)]
-    pub thresholds: Vec<Threshold>,
+    pub alarms: Vec<Alarm>,
+    /// Unidad en que se muestra y se captura; sin ella, la del proyecto para su variable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<DisplayUnit>,
+    /// Falla simulada (modo prueba).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fault: Option<SensorFault>,
+    /// Dónde se lee, para la burbuja ISA-5.1 del plano.
+    #[serde(default, skip_serializing_if = "Location::is_field")]
+    pub location: Location,
 }
 
 impl Sensor {
@@ -39,12 +54,17 @@ impl Sensor {
         raw * self.gain + self.offset
     }
 
-    /// El umbral más severo que cruza el valor, si hay alguno.
-    pub fn worst_threshold(&self, value: f64) -> Option<&Threshold> {
-        self.thresholds
+    /// La alarma en servicio más severa que cruza el valor, si hay alguna.
+    pub fn worst_alarm(&self, value: f64) -> Option<&Alarm> {
+        self.alarms
             .iter()
-            .filter(|t| t.is_crossed(value))
-            .max_by_key(|t| t.severity)
+            .filter(|a| a.mode == AlarmMode::InService && a.is_crossed(value))
+            .max_by_key(|a| {
+                (
+                    a.priority,
+                    a.limit == Limit::HighHigh || a.limit == Limit::LowLow,
+                )
+            })
     }
 
     /// Parámetros con sentido físico: rango creciente, resolución, ganancia y periodo positivos.
@@ -66,13 +86,13 @@ mod tests {
     fn calibration_and_thresholds() {
         let s = sensor("tt-101", "tk-101");
         assert!((s.calibrate(100.0) - 100.5).abs() < 1e-9);
-        assert_eq!(s.worst_threshold(50.0), None);
+        assert_eq!(s.worst_alarm(50.0).map(|a| a.severity()), None);
         assert_eq!(
-            s.worst_threshold(90.0).map(|t| t.severity),
+            s.worst_alarm(90.0).map(|a| a.severity()),
             Some(Severity::Warning)
         );
         assert_eq!(
-            s.worst_threshold(105.0).map(|t| t.severity),
+            s.worst_alarm(105.0).map(|a| a.severity()),
             Some(Severity::Critical)
         );
     }

@@ -56,7 +56,9 @@ pub use plant::{PLANT_SOURCE, Plant};
 pub use production::{Batch, BatchCommand, BatchStatus, Recipe, RecipeLine};
 pub use project::{Mode, Project, SCHEMA_VERSION};
 pub use readings::Readings;
-pub use sensor::{Comparison, Sensor, SensorKind, Threshold};
+pub use sensor::{
+    Alarm, AlarmMode, Diagnosis, Limit, Location, Ne107, Priority, Sensor, SensorFault, SensorKind,
+};
 pub use sequence::{
     Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,
     RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepParams, Token,
@@ -64,4 +66,4 @@ pub use sequence::{
 pub use settings::{PickPolicy, Settings};
 pub use stage::{Stage, StageRule};
 pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};
-pub use units::{PositionMm, Range, SizeMm, Unit};
+pub use units::{DisplayUnit, PositionMm, Range, SizeMm, Unit, UnitContext};

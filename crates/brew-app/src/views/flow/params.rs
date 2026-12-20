@@ -67,28 +67,29 @@ pub fn params(
                 )
         });
     let thresholds = sensors.into_iter().flat_map(|s| {
-        s.thresholds.iter().enumerate().map(move |(k, t)| {
+        s.alarms.iter().enumerate().map(move |(k, t)| {
             let (this, sensor) = (this.clone(), s.clone());
-            let cmp = match t.comparison {
-                brew_core::sensor::Comparison::Above => ">",
-                brew_core::sensor::Comparison::Below => "<",
-            };
+            let cmp = if t.limit.is_high() { ">" } else { "<" };
+            // Se muestra y se captura en la unidad de visualización; se guarda en SI.
+            let (lo, hi) = (plant.shown(s, s.range.min), plant.shown(s, s.range.max));
+            let (unit, ctx) = (plant.unit_of(s), plant.unit_context(s));
             row()
-                .child(div().w_24().text_sm().child(format!(
-                    "{} {} {cmp}",
-                    s.tag,
-                    t.severity.label()
-                )))
+                .child(
+                    div()
+                        .w_24()
+                        .text_sm()
+                        .child(format!("{} {} {cmp}", s.tag, t.limit.code())),
+                )
                 .child(
                     div().flex_1().child(
-                        NumberInput::new(format!("umbral-{}-{k}", s.id), t.value)
-                            .range(s.range.min, s.range.max)
+                        NumberInput::new(format!("umbral-{}-{k}", s.id), plant.shown(s, t.value))
+                            .range(lo.min(hi), lo.max(hi))
                             .precision(decimals(s.resolution))
-                            .suffix(s.unit.symbol())
+                            .suffix(plant.unit_of(s).symbol())
                             .on_commit(move |v, _, cx| {
                                 let mut sensor = sensor.clone();
-                                if let Some(t) = sensor.thresholds.get_mut(k) {
-                                    t.value = v;
+                                if let Some(t) = sensor.alarms.get_mut(k) {
+                                    t.value = unit.to_si(v, ctx);
                                 }
                                 this.update(cx, |w, cx| {
                                     w.run(Command::Edit(EditCommand::SetSensor { sensor }), cx);

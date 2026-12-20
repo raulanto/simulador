@@ -55,6 +55,24 @@ impl Plant {
         Ok((id.clone(), EventKind::FaultInjected))
     }
 
+    pub(super) fn set_sensor_fault(
+        &mut self,
+        id: &ElementId,
+        fault: Option<crate::sensor::SensorFault>,
+    ) -> Result<Change, CommandError> {
+        if self.project.mode == Mode::Real {
+            return Err(CommandError::RealMode);
+        }
+        let sensor = self
+            .project
+            .sensors
+            .iter_mut()
+            .find(|s| &s.id == id)
+            .ok_or_else(|| CommandError::UnknownSensor(id.clone()))?;
+        sensor.fault = fault;
+        Ok((id.clone(), EventKind::SensorFaultSet { fault }))
+    }
+
     pub(super) fn reset_fault(&mut self, id: &ElementId) -> Result<Change, CommandError> {
         match self.project.equipment(id).map(|e| e.state) {
             None => Err(CommandError::UnknownEquipment(id.clone())),

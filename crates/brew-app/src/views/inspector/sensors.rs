@@ -1,5 +1,6 @@
 //! Pestaña «Sensores»: cada sensor con su lectura en vivo, su rango y su icono para
-//! graficarlo; debajo, la gráfica del elegido.
+//! graficarlo, su diagnóstico, unidad, alarmas y falla simulada (`sensor_detail.rs`); debajo,
+//! la gráfica del elegido.
 
 use brew_core::catalog::isa;
 use brew_core::{Equipment, Permission, Plant, Sensor};
@@ -125,6 +126,7 @@ pub fn sensors(
                         .child(sensor_line(s))
                         .children(normalized(plant, s).into_iter().map(|l| div().child(l))),
                 )
+                .child(super::sensor_detail::detail(w, plant, s, this, cx))
                 .into_any_element()
         })
         .collect();

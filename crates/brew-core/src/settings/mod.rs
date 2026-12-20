@@ -3,10 +3,12 @@
 //! Lo demás se guarda desde ya y lo consume la segunda ronda (varios almacenes, reglas de lote).
 
 mod check;
+mod units;
 
 use serde::{Deserialize, Serialize};
 
 pub use check::Problem;
+pub use units::Units;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -161,6 +163,8 @@ pub struct Settings {
     pub plan: Plan,
     pub store: Store,
     pub alerts: Alerts,
+    /// Unidades de visualización (esquema 10).
+    pub units: Units,
 }
 
 impl Settings {

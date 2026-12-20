@@ -116,8 +116,17 @@ fn equipment(
     let focus = w.focus.clone();
     let grip =
         (primary && w.tool == Tool::Select && !e.style.locked).then(|| handle(e, this.clone(), cx));
-    figure::body(e, chosen, (bw, bh), view.zoom, cx)
-        .absolute()
+    let fig = if w.show_symbols {
+        figure::symbol(e, &plant.project, chosen, (bw, bh), view.zoom, cx)
+    } else {
+        figure::body(e, chosen, (bw, bh), view.zoom, cx)
+    };
+    let bubbles = if w.show_instruments {
+        super::bubbles::bubbles(plant, e, (bw, bh), this.clone(), cx)
+    } else {
+        Vec::new()
+    };
+    fig.absolute()
         .left(px(x))
         .top(px(y))
         .w(px(bw))
@@ -159,6 +168,7 @@ fn equipment(
         .when(w.tool == Tool::Connect, |body| {
             body.children(ports(w, e, bh, this, cx))
         })
+        .children(bubbles)
         .children(grip)
         .when(primary, |body| {
             body.child(TransformHandles::new(Frame::new(0.0, 0.0, bw, bh)))

@@ -9,7 +9,7 @@ use crate::id::ElementId;
 use crate::materials::{InventoryCommand, MaterialError};
 use crate::production::BatchCommand;
 use crate::project::Mode;
-use crate::sensor::Sensor;
+use crate::sensor::{Sensor, SensorFault};
 use crate::sequence::Sequence;
 use crate::stage::Stage;
 use crate::style::{Constraints, PipeStyle, Style};
@@ -50,6 +50,11 @@ pub enum Command {
     },
     ResetFault {
         equipment_id: ElementId,
+    },
+    /// Solo en modo prueba: simula una falla del instrumento (NE 43 / NE 107); `None` la quita.
+    SetSensorFault {
+        sensor_id: ElementId,
+        fault: Option<SensorFault>,
     },
     SetMode {
         mode: Mode,
@@ -181,6 +186,7 @@ impl Command {
             | Self::TurnOff { equipment_id }
             | Self::InjectFault { equipment_id }
             | Self::ResetFault { equipment_id } => Some(equipment_id),
+            Self::SetSensorFault { sensor_id, .. } => Some(sensor_id),
             Self::StartSequence { sequence_id } => Some(sequence_id),
             Self::Edit(edit) => edit.subject(),
             Self::Inventory(i) => i.subject(),

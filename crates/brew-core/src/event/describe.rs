@@ -62,18 +62,38 @@ impl EventKind {
                 severity,
                 value,
                 threshold,
+                source: limit,
+            } if limit.starts_with("NE") => format!(
+                "Alerta {alert_id} ({}) en {source}: diagnóstico {limit}, lectura {value:.1}",
+                severity.label()
+            ),
+            Self::AlertRaised {
+                alert_id,
+                severity,
+                value,
+                threshold,
+                source: limit,
             } => format!(
-                "Alerta {alert_id} ({}) en {source}: {value:.1} cruzó {threshold}",
+                "Alerta {alert_id} ({}) en {source}: {limit} {value:.1} cruzó {threshold}",
                 severity.label()
             ),
             Self::AlertAcknowledged { alert_id } => format!("Alerta {alert_id} reconocida"),
             Self::AlertResolved { alert_id } => format!("Alerta {alert_id} resuelta"),
+            Self::AlertReturned { alert_id } => {
+                format!("Alerta {alert_id}: volvió a lo normal sin reconocer")
+            }
             Self::InterlockTripped { reason } => format!("{source} bloqueado: {reason}"),
             Self::InterlockCleared => format!("{source}: interbloqueo despejado"),
             Self::EmergencyStop => "PARO DE EMERGENCIA: todos los equipos apagados".into(),
             Self::EmergencyReset => "Paro de emergencia restablecido".into(),
             Self::FaultInjected => format!("{source}: falla simulada"),
             Self::FaultReset => format!("{source}: falla restablecida"),
+            Self::SensorFaultSet { fault: Some(f) } => {
+                format!("{source}: falla de instrumento simulada ({})", f.label())
+            }
+            Self::SensorFaultSet { fault: None } => {
+                format!("{source}: falla de instrumento quitada")
+            }
             Self::ModeChanged { mode } => format!("Modo {}", mode.label()),
             Self::SimulationReset => "Simulación reiniciada: todo apagado, etapa E0".into(),
             Self::StageChanged { from, to, forced } => format!(

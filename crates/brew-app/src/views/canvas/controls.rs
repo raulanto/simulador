@@ -3,7 +3,7 @@
 
 use brew_core::Plant;
 use ely_gpui_component::{
-    buttons::{IconButton, ToggleGroup, ToggleItem},
+    buttons::{ButtonVariant, IconButton, ToggleGroup, ToggleItem},
     canvas::{AlignmentToolbar, Frame, MiniMap, ZoomControls},
     primitives::IconName,
     theme::ActiveTheme,
@@ -93,6 +93,14 @@ pub fn controls(
     let narrow = w.canvas_size.get().0 > 0.0 && w.canvas_size.get().0 < NARROW;
     let flip_map = this.clone();
     let add = this.clone();
+    let (flip_inst, flip_sym) = (this.clone(), this.clone());
+    let on = |b: bool| {
+        if b {
+            ButtonVariant::Primary
+        } else {
+            ButtonVariant::Ghost
+        }
+    };
     let palette = float(cx)
         .top(px(28.0))
         .left(px(36.0))
@@ -114,6 +122,36 @@ pub fn controls(
                 }),
         )
         .child(
+            IconButton::new("capa-instrumentos", IconName::Gauge)
+                .tooltip(if w.show_instruments {
+                    "Capa «Instrumentos»: ocultar las burbujas ISA-5.1"
+                } else {
+                    "Capa «Instrumentos»: mostrar las burbujas ISA-5.1"
+                })
+                .variant(on(w.show_instruments))
+                .on_click(move |_, _, cx| {
+                    flip_inst.update(cx, |w, cx| {
+                        w.show_instruments = !w.show_instruments;
+                        cx.notify();
+                    })
+                }),
+        )
+        .child(
+            IconButton::new("capa-simbolos", IconName::Box)
+                .tooltip(if w.show_symbols {
+                    "Capa «Símbolos o cajas»: ver cajas en lugar de símbolos ISO 10628"
+                } else {
+                    "Capa «Símbolos o cajas»: ver símbolos ISO 10628"
+                })
+                .variant(on(w.show_symbols))
+                .on_click(move |_, _, cx| {
+                    flip_sym.update(cx, |w, cx| {
+                        w.show_symbols = !w.show_symbols;
+                        cx.notify();
+                    })
+                }),
+        )
+        .child(
             IconButton::new("agregar", IconName::Plus)
                 .tooltip("Agregar equipo del catálogo")
                 .on_click(move |_, _, cx| {
@@ -128,7 +166,7 @@ pub fn controls(
     let note = note.map(|n| {
         float(cx)
             .top(px(28.0))
-            .left(px(260.0))
+            .left(px(330.0))
             .right(px(16.0))
             .px_2()
             .text_sm()

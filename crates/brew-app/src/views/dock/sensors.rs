@@ -31,12 +31,13 @@ pub fn sensors(
             .project
             .equipment(&s.equipment_id)
             .map_or("—".to_string(), |e| e.tag.clone());
-        let crossed = plant
-            .readings()
-            .get(&s.id)
-            .and_then(|v| s.worst_threshold(*v));
+        let crossed = plant.readings().get(&s.id).and_then(|v| s.worst_alarm(*v));
+        let status = plant.diagnosis(&s.id).status;
         let mark = match crossed {
-            Some(t) => Badge::new(t.severity.label()).tone(severity_tone(t.severity)),
+            _ if status != brew_core::Ne107::Ok => Badge::new(format!("NE 107 {}", status.code()))
+                .tone(severity_tone(status.severity())),
+            Some(a) => Badge::new(format!("{} · {}", a.limit.code(), a.severity().label()))
+                .tone(severity_tone(a.severity())),
             None => Badge::new("Normal").tone(severity_tone(Severity::Info)),
         };
         let id = s.id.clone();

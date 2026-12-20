@@ -135,11 +135,18 @@ pub enum EventKind {
         severity: Severity,
         value: f64,
         threshold: f64,
+        /// Límite (`H`, `LL`…) o diagnóstico (`NE 107 F`).
+        #[serde(default)]
+        source: String,
     },
     AlertAcknowledged {
         alert_id: ElementId,
     },
     AlertResolved {
+        alert_id: ElementId,
+    },
+    /// La condición desapareció sin que nadie reconociera la alerta (ISA-18.2).
+    AlertReturned {
         alert_id: ElementId,
     },
     // Interbloqueos y seguridad.
@@ -151,6 +158,10 @@ pub enum EventKind {
     EmergencyReset,
     FaultInjected,
     FaultReset,
+    /// Falla simulada de un instrumento; `None`, quitada.
+    SensorFaultSet {
+        fault: Option<crate::sensor::SensorFault>,
+    },
     ModeChanged {
         mode: Mode,
     },

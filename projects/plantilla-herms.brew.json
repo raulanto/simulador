@@ -1,5 +1,5 @@
 {
-  "schema": 9,
+  "schema": 10,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -774,16 +774,24 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 85.0
+          "limit": "High",
+          "value": 85.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         },
         {
-          "severity": "Critical",
-          "comparison": "Above",
-          "value": 95.0
+          "limit": "HighHigh",
+          "value": 95.0,
+          "priority": "High",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -803,11 +811,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Below",
-          "value": 5.0
+          "limit": "Low",
+          "value": 5.0,
+          "priority": "Medium",
+          "deadband": 0.6,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -827,11 +839,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 78.0
+          "limit": "High",
+          "value": 78.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -851,7 +867,7 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": []
+      "alarms": []
     },
     {
       "id": "tt-103",
@@ -869,11 +885,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 102.0
+          "limit": "High",
+          "value": 102.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -893,11 +913,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Below",
-          "value": 5.0
+          "limit": "Low",
+          "value": 5.0,
+          "priority": "Medium",
+          "deadband": 0.6,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -917,7 +941,7 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": []
+      "alarms": []
     },
     {
       "id": "ft-104",
@@ -935,7 +959,7 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.002,
-      "thresholds": []
+      "alarms": []
     },
     {
       "id": "tt-104",
@@ -953,11 +977,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 25.0
+          "limit": "High",
+          "value": 25.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -977,16 +1005,24 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 22.0
+          "limit": "High",
+          "value": 22.0,
+          "priority": "Medium",
+          "deadband": 0.45,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         },
         {
-          "severity": "Critical",
-          "comparison": "Above",
-          "value": 26.0
+          "limit": "HighHigh",
+          "value": 26.0,
+          "priority": "High",
+          "deadband": 0.45,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -1006,7 +1042,7 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": []
+      "alarms": []
     },
     {
       "id": "tt-301",
@@ -1024,11 +1060,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 20.0
+          "limit": "High",
+          "value": 20.0,
+          "priority": "Medium",
+          "deadband": 0.45,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -1048,16 +1088,117 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 200.0,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 200000.0
+          "limit": "High",
+          "value": 200000.0,
+          "priority": "Medium",
+          "deadband": 3000.0,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         },
         {
-          "severity": "Critical",
-          "comparison": "Above",
-          "value": 250000.0
+          "limit": "HighHigh",
+          "value": 250000.0,
+          "priority": "High",
+          "deadband": 3000.0,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        }
+      ]
+    },
+    {
+      "id": "at-201",
+      "tag": "AT-201",
+      "kind": "Ph",
+      "unit": "Ph",
+      "equipment_id": "fv-201",
+      "instrument": "inst-ph",
+      "range": {
+        "min": 0.0,
+        "max": 14.0
+      },
+      "resolution": 0.01,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 5.0,
+      "noise": 0.02,
+      "alarms": [
+        {
+          "limit": "Low",
+          "value": 3.9,
+          "priority": "Medium",
+          "deadband": 0.1,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        },
+        {
+          "limit": "High",
+          "value": 5.6,
+          "priority": "Low",
+          "deadband": 0.1,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        }
+      ]
+    },
+    {
+      "id": "at-202",
+      "tag": "AT-202",
+      "kind": "DissolvedOxygen",
+      "unit": "MilligramPerLiter",
+      "equipment_id": "fv-201",
+      "instrument": "inst-od-optico",
+      "range": {
+        "min": 0.0,
+        "max": 20.0
+      },
+      "resolution": 0.01,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 5.0,
+      "noise": 0.05,
+      "alarms": [
+        {
+          "limit": "High",
+          "value": 12.0,
+          "priority": "Low",
+          "deadband": 0.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        }
+      ]
+    },
+    {
+      "id": "at-301",
+      "tag": "AT-301",
+      "kind": "Co2",
+      "unit": "GramPerLiter",
+      "equipment_id": "bt-301",
+      "instrument": "inst-co2",
+      "range": {
+        "min": 0.0,
+        "max": 10.0
+      },
+      "resolution": 0.01,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 10.0,
+      "noise": 0.02,
+      "alarms": [
+        {
+          "limit": "High",
+          "value": 7.0,
+          "priority": "Medium",
+          "deadband": 0.1,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     }
@@ -1347,7 +1488,8 @@
             "value": 12.0
           }
         }
-      ]
+      ],
+      "on_bad_signal": "Trip"
     },
     {
       "equipment_id": "eh-101",
@@ -1359,7 +1501,8 @@
             "value": 95.0
           }
         }
-      ]
+      ],
+      "on_bad_signal": "Trip"
     },
     {
       "equipment_id": "eh-103",
@@ -1371,7 +1514,8 @@
             "value": 12.0
           }
         }
-      ]
+      ],
+      "on_bad_signal": "Trip"
     },
     {
       "equipment_id": "p-101",
@@ -1383,7 +1527,8 @@
             "value": 0.5
           }
         }
-      ]
+      ],
+      "on_bad_signal": "Trip"
     },
     {
       "equipment_id": "p-102",
@@ -1395,7 +1540,8 @@
             "value": 0.5
           }
         }
-      ]
+      ],
+      "on_bad_signal": "Trip"
     },
     {
       "equipment_id": "p-104",
@@ -1413,7 +1559,8 @@
             "state": "On"
           }
         }
-      ]
+      ],
+      "on_bad_signal": "Trip"
     },
     {
       "equipment_id": "xv-301",
@@ -1425,7 +1572,8 @@
             "value": 200000.0
           }
         }
-      ]
+      ],
+      "on_bad_signal": "Trip"
     }
   ],
   "stages": [
@@ -2963,6 +3111,9 @@
     "alerts": {
       "delay_s": 5.0,
       "hysteresis": 0.5
+    },
+    "units": {
+      "by_kind": {}
     }
   },
   "instruments": [
@@ -3197,6 +3348,111 @@
       "ip": "IP67",
       "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
       "connection": "Tri-Clamp 1\" (DIN 32676)"
+    },
+    {
+      "id": "inst-ph",
+      "name": "Electrodo de pH de vidrio, referencia Ag/AgCl, con Pt1000",
+      "variable": "Ph",
+      "function": "T",
+      "principle": "Membrana de vidrio sensible a H⁺ y referencia Ag/AgCl con electrolito gel; compensación de temperatura por Pt1000",
+      "standard": "IEC 60746-2",
+      "range": {
+        "min": 0.0,
+        "max": 14.0
+      },
+      "accuracy": {
+        "Absolute": 0.05
+      },
+      "resolution": 0.01,
+      "response_s": 30.0,
+      "signal": "Current4To20Hart",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-od-optico",
+      "name": "Oxígeno disuelto óptico (luminiscencia)",
+      "variable": "DissolvedOxygen",
+      "function": "T",
+      "principle": "Extinción de luminiscencia de un colorante por O₂; sin membrana ni electrolito (los galvánicos siguen ISO 5814)",
+      "standard": "ISO 17289",
+      "range": {
+        "min": 0.0,
+        "max": 20.0
+      },
+      "accuracy": {
+        "Absolute": 0.1
+      },
+      "resolution": 0.01,
+      "response_s": 40.0,
+      "signal": "Current4To20",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-conductividad",
+      "name": "Conductividad inductiva (toroidal), referida a 25 °C",
+      "variable": "Conductivity",
+      "function": "T",
+      "principle": "Dos bobinas toroidales inducen corriente en el líquido; compensación lineal a 25 °C",
+      "standard": "IEC 60746-3",
+      "range": {
+        "min": 0.0,
+        "max": 20000.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.5
+      },
+      "resolution": 1.0,
+      "response_s": 10.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-co2",
+      "name": "CO₂ disuelto por expansión de volumen (ley de Henry)",
+      "variable": "Co2",
+      "function": "T",
+      "principle": "Celda que expande la muestra y mide presión y temperatura de equilibrio; el CO₂ sale de la ley de Henry",
+      "standard": "ASBC Beer-13",
+      "range": {
+        "min": 0.0,
+        "max": 10.0
+      },
+      "accuracy": {
+        "Absolute": 0.05
+      },
+      "resolution": 0.01,
+      "response_s": 60.0,
+      "signal": "ModbusRtu",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-turbidez",
+      "name": "Turbidímetro nefelométrico 90°, 860 nm",
+      "variable": "Turbidity",
+      "function": "T",
+      "principle": "Luz infrarroja de 860 nm y detector a 90°, insensible al color de la cerveza",
+      "standard": "ISO 7027-1",
+      "range": {
+        "min": 0.0,
+        "max": 100.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 2.0
+      },
+      "resolution": 0.1,
+      "response_s": 5.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Mirilla en línea con Tri-Clamp 1,5\" (DIN 32676)"
     }
   ]
 }

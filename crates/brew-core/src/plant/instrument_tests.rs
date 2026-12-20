@@ -61,6 +61,7 @@ fn a_used_sensor_or_instrument_is_not_removed() {
             sensor_id: ElementId::new("tt-101"),
             value: 0.0,
         }],
+        on_bad_signal: Default::default(),
     });
     let removed = edit(
         &mut p,

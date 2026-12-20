@@ -2,10 +2,9 @@
 
 use crate::connection::{Connection, Port, PortDirection, PortKind, PortRef};
 use crate::equipment::{Equipment, EquipmentKind, EquipmentState};
-use crate::event::Severity;
 use crate::id::ElementId;
 use crate::project::Project;
-use crate::sensor::{Comparison, Sensor, SensorKind, Threshold};
+use crate::sensor::{Alarm, AlarmMode, Limit, Priority, Sensor, SensorKind};
 use crate::units::{PositionMm, Range, SizeMm, Unit};
 
 pub fn port(id: &str, kind: PortKind, direction: PortDirection) -> Port {
@@ -43,10 +42,14 @@ pub fn equipment(
 }
 
 pub fn sensor(id: &str, on: &str) -> Sensor {
-    let above = |severity, value| Threshold {
-        severity,
-        comparison: Comparison::Above,
+    let above = |limit, priority, value| Alarm {
+        limit,
         value,
+        priority,
+        deadband: 1.2,
+        on_delay_s: 3.0,
+        off_delay_s: 0.0,
+        mode: AlarmMode::InService,
     };
     Sensor {
         instrument: None,
@@ -64,10 +67,13 @@ pub fn sensor(id: &str, on: &str) -> Sensor {
         gain: 1.01,
         period_s: 1.0,
         noise: 0.05,
-        thresholds: vec![
-            above(Severity::Warning, 80.0),
-            above(Severity::Critical, 100.0),
+        alarms: vec![
+            above(Limit::High, Priority::Medium, 80.0),
+            above(Limit::HighHigh, Priority::High, 100.0),
         ],
+        display: None,
+        fault: None,
+        location: Default::default(),
     }
 }
 

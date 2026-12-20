@@ -99,7 +99,10 @@ pub(super) fn add_sensor(
         gain: 1.0,
         period_s: 1.0,
         noise: ty.noise(),
-        thresholds: Vec::new(),
+        alarms: Vec::new(),
+        display: None,
+        fault: None,
+        location: Default::default(),
     };
     validated(
         p,

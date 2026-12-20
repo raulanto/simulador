@@ -22,6 +22,13 @@ impl Settings {
     /// Lo que falla, sección por sección (`general`, `simulacion`, `plano`, `almacen`, `alertas`).
     pub fn problems(&self) -> Vec<Problem> {
         let mut out = Vec::new();
+        for k in self.units.mismatched() {
+            out.push(Problem {
+                section: "unidades",
+                field: "unidad",
+                text: format!("la unidad elegida no es de {}", k.label().to_lowercase()),
+            });
+        }
         let g = &self.general;
         if g.code.chars().any(char::is_whitespace) {
             out.push(bad("general", "codigo", "el código va sin espacios"));

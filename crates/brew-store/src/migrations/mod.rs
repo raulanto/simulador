@@ -14,6 +14,7 @@ mod v5_a_v6;
 mod v6_a_v7;
 mod v7_a_v8;
 mod v8_a_v9;
+mod v9_a_v10;
 
 /// Migración de la versión `n` a la `n + 1`. La posición en la lista es `n - 1`.
 type Migration = fn(Value) -> Result<Value, StoreError>;
@@ -27,6 +28,7 @@ const MIGRATIONS: &[Migration] = &[
     v6_a_v7::migrate,
     v7_a_v8::migrate,
     v8_a_v9::migrate,
+    v9_a_v10::migrate,
 ];
 
 const _: () = assert!(MIGRATIONS.len() + 1 == SCHEMA_VERSION as usize);

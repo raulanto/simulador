@@ -1,7 +1,7 @@
-//! Pasos Almacén y lotes, y Alertas.
+//! Pasos Almacén y lotes, y Alertas (con las unidades de visualización por variable).
 
-use brew_core::PickPolicy;
 use brew_core::setup::NewProject;
+use brew_core::{DisplayUnit, PickPolicy, SensorKind};
 use ely_gpui_component::forms::Choice;
 use gpui::{Entity, IntoElement, ParentElement, Styled, div};
 
@@ -34,4 +34,39 @@ pub fn alerts(w: &PlantWindow, this: &Entity<PlantWindow>) -> impl IntoElement {
         div().text_sm().child("Severidades fijas: Información, Advertencia y Crítica. Una Crítica dispara los interbloqueos que dependen de ella.").into_any_element(),
         div().text_sm().child("Los valores por defecto se guardan y se usarán al crear umbrales nuevos; los umbrales existentes no cambian.").into_any_element(),
     ]))
+    .child(div().text_sm().child("Unidades de visualización (ISO 80000, UCUM). El dominio guarda en SI y convierte al mostrar y al capturar; cada sensor puede tener la suya."))
+    .child(grid(SensorKind::ALL.iter().map(|k| unit(w, this, *k).into_any_element()).collect()))
+}
+
+/// La unidad en que se muestra una variable. El valor del Select lleva la variable porque
+/// `choose` solo acepta funciones sin captura.
+fn unit(w: &PlantWindow, this: &Entity<PlantWindow>, kind: SensorKind) -> impl IntoElement {
+    let code = |u: DisplayUnit| format!("{kind:?}|{u:?}");
+    let choices = DisplayUnit::options(kind)
+        .iter()
+        .map(|u| Choice::new(code(*u), format!("{} · {}", u.symbol(), u.ucum())))
+        .collect();
+    let now = w.setup.np.settings.units.for_kind(kind);
+    choose(
+        w,
+        this,
+        (
+            kind.label(),
+            kind.label(),
+            "Unidad en que se muestra esta variable",
+        ),
+        choices,
+        code(now),
+        |np: &mut NewProject, v| {
+            let found = SensorKind::ALL.iter().find_map(|k| {
+                DisplayUnit::options(*k)
+                    .iter()
+                    .find(|u| format!("{k:?}|{u:?}") == v)
+                    .map(|u| (*k, *u))
+            });
+            if let Some((k, u)) = found {
+                np.settings.units.by_kind.insert(k, u);
+            }
+        },
+    )
 }

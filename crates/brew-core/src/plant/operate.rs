@@ -58,10 +58,33 @@ impl Plant {
             .iter()
             .filter(|i| &i.equipment_id == id)
         {
-            check_all(&il.conditions, &ctx).map_err(|r| format!("{} ({r})", il.description))?;
+            let bad = |c: &crate::condition::Condition| {
+                c.sensor()
+                    .is_some_and(|s| !self.diagnosis(s).status.reliable())
+            };
+            if il.on_bad_signal == crate::interlock::BadSignal::Trip
+                && let Some(s) = il
+                    .conditions
+                    .iter()
+                    .find(|c| bad(c))
+                    .and_then(|c| c.sensor())
+            {
+                let tag = self
+                    .project
+                    .sensor(s)
+                    .map_or(s.0.as_str(), |s| s.tag.as_str());
+                let status = self.diagnosis(s).status;
+                return Err(format!(
+                    "{} (lectura no confiable de {tag}: NE 107 {}, {})",
+                    il.description,
+                    status.code(),
+                    status.label().to_lowercase()
+                ));
+            }
+            let usable: Vec<_> = il.conditions.iter().filter(|c| !bad(c)).cloned().collect();
+            check_all(&usable, &ctx).map_err(|r| format!("{} ({r})", il.description))?;
             // Una alerta crítica en un sensor del que depende el interbloqueo lo dispara.
-            if let Some(s) = il
-                .conditions
+            if let Some(s) = usable
                 .iter()
                 .filter_map(|c| c.sensor())
                 .find(|s| self.alerts.has_open_critical(s))
