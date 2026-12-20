@@ -36,17 +36,19 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
         .py_2()
         .border_t_1()
         .border_color(colors.border)
-        .child(div().flex_none().w(px(720.0)).child(Steps::new(
-            "etapas",
-            steps,
-            plant.stage as usize,
-        )))
+        .child(
+            div()
+                .flex_shrink(1.0)
+                .min_w(px(360.0))
+                .w(px(720.0))
+                .child(Steps::new("etapas", steps, plant.stage as usize)),
+        )
         .child(
             div()
                 .flex()
                 .flex_col()
                 .flex_1()
-                .min_w_0()
+                .min_w(px(220.0))
                 .gap_1()
                 .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(format!(
                     "{} · {}",
@@ -57,14 +59,17 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
                 .child(
                     div()
                         .text_sm()
-                        .truncate()
+                        .line_clamp(2)
+                        .text_ellipsis()
                         .text_color(colors.fg_muted)
                         .child(detail),
                 ),
         )
         .children(next.map(|stage| {
-            Button::new("forzar", format!("Forzar {}", stage.code()))
-                .variant(ButtonVariant::Outline)
-                .on_click(act(&this, move |w| w.run(Command::ForceStage { stage })))
+            div().flex_none().child(
+                Button::new("forzar", format!("Forzar {}", stage.code()))
+                    .variant(ButtonVariant::Outline)
+                    .on_click(act(&this, move |w| w.run(Command::ForceStage { stage }))),
+            )
         }))
 }

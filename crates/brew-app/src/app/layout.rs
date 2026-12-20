@@ -8,8 +8,8 @@ use ely_gpui_component::{
     typography::Heading,
 };
 use gpui::{
-    Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div,
-    prelude::FluentBuilder, px,
+    Context, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
+    Styled, Window, div, prelude::FluentBuilder, px,
 };
 
 use super::PlantWindow;
@@ -21,6 +21,8 @@ const STRIP: f32 = 36.0;
 
 impl Render for PlantWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let vp = window.viewport_size();
+        self.window_px = (f32::from(vp.width), f32::from(vp.height));
         self.ensure_fields(window, cx);
         self.ensure_store_form(window, cx);
         if self.setup.fill {
@@ -110,7 +112,10 @@ impl PlantWindow {
             };
         // La barra de actividad queda siempre; el panel solo con una sección abierta.
         let rail = div()
+            .id("barra-actividad")
             .flex_none()
+            .min_h_0()
+            .overflow_y_scroll()
             .border_r_1()
             .border_color(colors.border)
             .child(views::activity_bar(self, plant, this.clone()));
@@ -138,10 +143,12 @@ impl PlantWindow {
             )
             .border_l_1()
         };
+        let sheet = views::form_dialog(self, plant, this.clone(), cx);
         let (show_side, show_inspector, show_bottom) =
             (self.show_side, self.show_inspector, self.show_bottom);
         let full = self.dock.max;
-        root.child(views::toolbar(self, plant, this.clone(), cx))
+        root.children(sheet)
+            .child(views::toolbar(self, plant, this.clone(), cx))
             .child(views::stage_bar(plant, this.clone(), cx))
             .child(
                 // Recibe el arrastre de cualquier asa de panel.

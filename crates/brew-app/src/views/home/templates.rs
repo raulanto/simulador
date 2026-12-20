@@ -30,7 +30,13 @@ pub fn templates(db: &Db, this: Entity<PlantWindow>, cx: &App) -> impl IntoEleme
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(div().text_sm().line_clamp(2).child(t.description.clone()))
+                    .child(
+                        div()
+                            .text_sm()
+                            .line_clamp(2)
+                            .text_ellipsis()
+                            .child(t.description.clone()),
+                    )
                     .child(div().text_xs().text_color(colors.fg_muted).child(format!(
                         "{} equipos · {} sensores · {} tipos · {} materiales · {} secuencias",
                         s.equipment, s.sensors, s.catalog, s.materials, s.sequences

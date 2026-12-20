@@ -71,41 +71,60 @@ pub(crate) fn ip_ok(ip: &str) -> bool {
 impl Design {
     /// Lo que no tiene sentido físico, si algo.
     pub fn problem(&self) -> Option<String> {
+        self.problems().into_iter().next().map(|(_, p)| p)
+    }
+
+    /// Cada problema con el campo de `Design` que lo causa, para mostrarlo junto a él.
+    pub fn problems(&self) -> Vec<(&'static str, String)> {
         let positive = [
-            ("el volumen nominal", self.nominal_l),
-            ("el Kv", self.kv),
-            ("el caudal nominal", self.rated_flow_lps),
-            ("la altura nominal", self.rated_head_m),
-            ("la tensión", self.voltage_v),
+            ("nominal_l", "el volumen nominal", self.nominal_l),
+            ("kv", "el Kv", self.kv),
+            ("rated_flow_lps", "el caudal nominal", self.rated_flow_lps),
+            ("rated_head_m", "la altura nominal", self.rated_head_m),
+            ("voltage_v", "la tensión", self.voltage_v),
         ];
-        if let Some((what, _)) = positive
+        let mut out: Vec<(&'static str, String)> = positive
             .iter()
-            .find(|(_, v)| v.is_some_and(|v| !v.is_finite() || v <= 0.0))
-        {
-            return Some(format!("{what} debe ser mayor que 0"));
-        }
-        if self
+            .filter(|(_, _, v)| v.is_some_and(|v| !v.is_finite() || v <= 0.0))
+            .map(|(f, what, _)| (*f, format!("{what} debe ser mayor que 0")))
+            .collect();
+        let pressure_bad = self
             .design_pressure_pa
-            .is_some_and(|p| !p.is_finite() || p < 0.0)
-        {
-            return Some("la presión de diseño va de 0 Pa en adelante".into());
-        }
-        if self.design_temp_c.is_some_and(|t| !t.is_finite()) {
-            return Some("la temperatura de diseño no es un número".into());
-        }
-        if self.dn == Some(0) {
-            return Some("el DN debe ser mayor que 0".into());
-        }
-        if self.phases.is_some_and(|f| f != 1 && f != 3) {
-            return Some("las fases son 1 o 3".into());
-        }
+            .is_some_and(|p| !p.is_finite() || p < 0.0);
+        let checks = [
+            (
+                pressure_bad,
+                "design_pressure_pa",
+                "la presión de diseño va de 0 Pa en adelante",
+            ),
+            (
+                self.design_temp_c.is_some_and(|t| !t.is_finite()),
+                "design_temp_c",
+                "la temperatura de diseño no es un número",
+            ),
+            (self.dn == Some(0), "dn", "el DN debe ser mayor que 0"),
+            (
+                self.phases.is_some_and(|f| f != 1 && f != 3),
+                "phases",
+                "las fases son 1 o 3",
+            ),
+        ];
+        out.extend(
+            checks
+                .into_iter()
+                .filter(|(bad, _, _)| *bad)
+                .map(|(_, f, t)| (f, t.to_string())),
+        );
         if !ip_ok(&self.ip) {
-            return Some(format!(
-                "«{}» no es un grado IP (IEC 60529), por ejemplo IP65",
-                self.ip
+            out.push((
+                "ip",
+                format!(
+                    "«{}» no es un grado IP (IEC 60529), por ejemplo IP65",
+                    self.ip
+                ),
             ));
         }
-        None
+        out
     }
 
     /// Valores típicos de la plantilla cervecera, por modelo. Documentados en la ADR 0002.

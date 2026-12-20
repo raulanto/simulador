@@ -281,6 +281,7 @@ fn card(w: &PlantWindow, r: &ProjectRow, this: &Entity<PlantWindow>, cx: &App) -
                                 div()
                                     .text_sm()
                                     .line_clamp(2)
+                                    .text_ellipsis()
                                     .child(r.summary.description.clone()),
                             )
                         })

@@ -48,7 +48,7 @@ pub fn list(
                         })
                         .full_width()
                         .on_click(act_cx(this, move |w, cx| {
-                            w.pick_instrument(Some(pick.clone()), cx)
+                            w.open_instrument(Some(pick.clone()), cx)
                         }))
                 });
             div()

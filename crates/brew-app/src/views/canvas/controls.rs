@@ -8,7 +8,10 @@ use ely_gpui_component::{
     primitives::IconName,
     theme::ActiveTheme,
 };
-use gpui::{AnyElement, App, Div, Entity, IntoElement, ParentElement, Styled, div, px};
+use gpui::{
+    AnyElement, App, Div, Entity, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder,
+    px,
+};
 
 use crate::app::{PlantWindow, Side, Tool};
 use crate::scale::{self, format_length};
@@ -34,6 +37,9 @@ const TOOLS: [(Tool, &str, IconName, &str); 4] = [
         "Medir entre dos equipos",
     ),
 ];
+
+/// Ancho del plano, en px, por debajo del cual el minimapa se oculta y la escala va arriba del zoom.
+const NARROW: f32 = 620.0;
 
 /// Caja flotante con el fondo y el borde del tema.
 fn float(cx: &App) -> Div {
@@ -83,6 +89,8 @@ pub fn controls(
                 cx.notify();
             })
         });
+    // En un plano angosto el minimapa taparía el zoom: se oculta hasta que haya lugar.
+    let narrow = w.canvas_size.get().0 > 0.0 && w.canvas_size.get().0 < NARROW;
     let flip_map = this.clone();
     let add = this.clone();
     let palette = float(cx)
@@ -91,10 +99,12 @@ pub fn controls(
         .child(tools)
         .child(
             IconButton::new("minimapa-ver", IconName::Map)
-                .tooltip(if w.show_map {
-                    "Ocultar el minimapa"
-                } else {
-                    "Mostrar el minimapa"
+                .tooltip(match (w.show_map, narrow) {
+                    (true, true) => {
+                        "Minimapa oculto mientras el plano sea angosto; clic para apagarlo"
+                    }
+                    (true, false) => "Ocultar el minimapa",
+                    (false, _) => "Mostrar el minimapa",
                 })
                 .on_click(move |_, _, cx| {
                     flip_map.update(cx, |w, cx| {
@@ -134,7 +144,7 @@ pub fn controls(
         })
         .collect();
     let on_map = this.clone();
-    let map = w.show_map.then(|| {
+    let map = (w.show_map && !narrow).then(|| {
         float(cx).bottom(px(12.0)).left(px(36.0)).child(
             MiniMap::new("minimapa", frames, w.viewport, w.canvas_size.get()).on_viewport(
                 move |v, _, cx| {
@@ -177,10 +187,12 @@ pub fn controls(
     let zoom = float(cx)
         .bottom(px(12.0))
         .right(px(12.0))
+        .when(narrow, |z| z.flex_col().items_end())
         .child(
             div()
                 .px_1()
                 .text_xs()
+                .whitespace_nowrap()
                 .text_color(colors.fg_muted)
                 .child(scale_text),
         )

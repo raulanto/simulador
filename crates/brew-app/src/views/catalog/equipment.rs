@@ -1,21 +1,15 @@
-//! Equipos del catálogo: un clic agrega uno en el centro del plano; el lápiz lo
-//! abre en el editor de abajo (nombre, categoría, prefijo, tamaño, potencia, puertos y el
-//! modelo de simulación que usa el motor), más la ficha de diseño de su clase.
+//! Equipos del catálogo: un clic agrega uno en el centro del plano; el lápiz abre su ficha en
+//! el diálogo de alta (`component_form.rs`), igual que «Nuevo tipo de equipo».
 
-use brew_core::{CATALOG, ClassGroup, Permission, Plant};
+use brew_core::{ClassGroup, Permission, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant, IconButton},
-    forms::Input,
-    menus::{DropdownMenu, Menu, MenuItem},
     primitives::IconName,
     theme::ActiveTheme,
-    typography::Heading,
 };
 use gpui::{App, Entity, IntoElement, ParentElement, Styled, div};
 
-use super::design_sheet::design_sheet;
 use crate::app::PlantWindow;
-use crate::app::store_form::COMPONENT;
 use crate::views::{act, act_cx};
 
 pub fn equipment(
@@ -67,7 +61,7 @@ pub fn equipment(
                         })
                         .tooltip("Editar este tipo")
                         .on_click(act_cx(&this, move |w, cx| {
-                            w.pick_component(Some(pick.clone()), cx)
+                            w.open_component(Some(pick.clone()), cx)
                         })),
                 )
         });
@@ -79,73 +73,17 @@ pub fn equipment(
                 .children(rows),
         )
     });
-    let model = w.form.model.unwrap_or(brew_core::EquipmentKind::Tank);
-    let models = CATALOG.iter().fold(Menu::new(), |menu, e| {
-        let (this, kind) = (this.clone(), e.kind);
-        menu.item(MenuItem::new(kind.label()).on_click(move |_, cx| {
-            this.update(cx, |w, cx| {
-                w.form.model = Some(kind);
-                cx.notify();
-            })
-        }))
-    });
-    let title = match &w.form.component {
-        Some(id) => format!(
-            "Editar «{}»",
-            p.component(id).map_or(id.0.as_str(), |t| t.name.as_str())
-        ),
-        None => "Tipo nuevo".into(),
-    };
-    let fields = COMPONENT
-        .iter()
-        .filter_map(|(k, _)| w.form.field(k).map(Input::new));
-    let design = design_sheet(w, model, &this, cx);
     div()
         .flex()
         .flex_col()
         .gap_2()
+        .child(
+            Button::new("tipo-nuevo", "Nuevo tipo de equipo")
+                .icon(IconName::Plus)
+                .variant(ButtonVariant::Outline)
+                .full_width()
+                .disabled(!can_edit)
+                .on_click(act_cx(&this, |w, cx| w.open_component(None, cx))),
+        )
         .children(groups)
-        .child(Heading::h5(title))
-        .child(
-            div()
-                .text_xs()
-                .text_color(colors.fg_muted)
-                .child("Modelo de simulación: la física que usa el motor para este tipo."),
-        )
-        .child(
-            DropdownMenu::new("tipo-modelo", model.label(), models)
-                .icon(IconName::Cpu)
-                .variant(ButtonVariant::Outline),
-        )
-        .children(fields)
-        .children(design)
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .gap_1()
-                .child(
-                    Button::new("tipo-guardar", "Guardar tipo")
-                        .variant(ButtonVariant::Primary)
-                        .disabled(!can_edit)
-                        .on_click(act_cx(&this, |w, cx| w.save_component(cx))),
-                )
-                .child(
-                    Button::new("tipo-nuevo", "Nuevo")
-                        .variant(ButtonVariant::Outline)
-                        .on_click(act_cx(&this, |w, cx| w.pick_component(None, cx))),
-                )
-                .child(
-                    Button::new("tipo-duplicar", "Duplicar")
-                        .variant(ButtonVariant::Outline)
-                        .disabled(w.form.component.is_none())
-                        .on_click(act_cx(&this, |w, cx| w.duplicate_component(cx))),
-                )
-                .child(
-                    Button::new("tipo-borrar", "Borrar")
-                        .variant(ButtonVariant::Danger)
-                        .disabled(!can_edit || w.form.component.is_none())
-                        .on_click(act_cx(&this, |w, cx| w.remove_component(cx))),
-                ),
-        )
 }

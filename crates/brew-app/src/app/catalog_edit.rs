@@ -3,7 +3,7 @@
 
 use brew_core::catalog::Design;
 use brew_core::{ComponentType, EditCommand, ElementId, EquipmentKind, SizeMm};
-use gpui::Context;
+use gpui::{App, Context};
 
 use super::PlantWindow;
 use super::store_form::{COMPONENT, DESIGN, number};
@@ -101,8 +101,9 @@ impl PlantWindow {
         }
     }
 
-    pub fn save_component(&mut self, cx: &mut Context<Self>) {
-        let Ok(plant) = &self.plant else { return };
+    /// El tipo tal como está escrito en el formulario, para validarlo mientras se escribe.
+    pub fn component_draft(&self, cx: &App) -> Option<ComponentType> {
+        let plant = self.plant.as_ref().ok()?;
         let text = |k| self.form.text(k, cx);
         let name = text("tipo-nombre");
         let id = self.form.component.clone().unwrap_or_else(|| {
@@ -131,17 +132,27 @@ impl PlantWindow {
             outputs: ports(&text("tipo-salidas")),
             design: self.read_design(cx),
         };
+        Some(ty)
+    }
+
+    pub fn save_component(&mut self, cx: &mut Context<Self>) {
+        let Some(ty) = self.component_draft(cx) else {
+            return;
+        };
+        let id = ty.id.clone();
+        self.status = None;
         self.edit(EditCommand::SetComponentType {
             component: Box::new(ty),
         });
         if self.status.is_none() {
             self.form.component = Some(id);
+            self.form.sheet = None;
             self.status = Some("Tipo de catálogo guardado".into());
         }
     }
 
     /// Los datos de diseño escritos; lo vacío queda sin dato y lo inválido lo rechaza el dominio.
-    fn read_design(&self, cx: &Context<Self>) -> Design {
+    fn read_design(&self, cx: &App) -> Design {
         let text = |k| self.form.text(k, cx);
         let opt = |k| Some(text(k)).filter(|s| !s.is_empty()).map(|s| number(&s));
         // Un número mal escrito pasa como 0 para que el dominio diga qué campo está mal.
@@ -169,12 +180,20 @@ impl PlantWindow {
         }
     }
 
+    /// Abre el diálogo del tipo `id`, o de uno nuevo.
+    pub fn open_component(&mut self, id: Option<ElementId>, cx: &mut Context<Self>) {
+        self.status = None;
+        self.pick_component(id, cx);
+        self.form.sheet = Some(super::store_form::Sheet::Component);
+    }
+
     pub fn remove_component(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.form.component.clone() else {
             return;
         };
         self.edit(EditCommand::RemoveComponentType { component_id: id });
         if self.status.is_none() {
+            self.form.sheet = None;
             self.pick_component(None, cx);
         }
     }

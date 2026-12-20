@@ -56,25 +56,38 @@ impl ComponentType {
 
     /// Lo que falla del tipo para guardarlo, si algo.
     pub fn problem(&self) -> Option<String> {
+        self.problems().into_iter().next().map(|(_, p)| p)
+    }
+
+    /// Cada problema con su campo: `name`, `prefix`, `size`, `power_w` o uno de `Design`,
+    /// para mostrarlo junto a él.
+    pub fn problems(&self) -> Vec<(&'static str, String)> {
+        let mut out = Vec::new();
         let prefix_ok = !self.prefix.is_empty()
             && self
                 .prefix
                 .chars()
                 .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
         if self.id.0.trim().is_empty() || self.name.trim().is_empty() {
-            Some("el tipo necesita id y nombre".into())
-        } else if !prefix_ok {
-            Some(format!(
-                "el prefijo «{}» debe ir en mayúsculas sin espacios",
-                self.prefix
-            ))
-        } else if !(self.size.width > 0.0 && self.size.height > 0.0) {
-            Some("el tamaño debe ser mayor que 0 mm".into())
-        } else if self.power_w.is_some_and(|w| !w.is_finite() || w < 0.0) {
-            Some("la potencia va de 0 W en adelante".into())
-        } else {
-            self.design.problem()
+            out.push(("name", "el tipo necesita id y nombre".into()));
         }
+        if !prefix_ok {
+            out.push((
+                "prefix",
+                format!(
+                    "el prefijo «{}» debe ir en mayúsculas sin espacios",
+                    self.prefix
+                ),
+            ));
+        }
+        if !(self.size.width > 0.0 && self.size.height > 0.0) {
+            out.push(("size", "el tamaño debe ser mayor que 0 mm".into()));
+        }
+        if self.power_w.is_some_and(|w| !w.is_finite() || w < 0.0) {
+            out.push(("power_w", "la potencia va de 0 W en adelante".into()));
+        }
+        out.extend(self.design.problems());
+        out
     }
 }
 

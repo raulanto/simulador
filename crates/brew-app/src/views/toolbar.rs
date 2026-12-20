@@ -8,7 +8,7 @@ use ely_gpui_component::{
     primitives::IconName,
     theme::ActiveTheme,
 };
-use gpui::{App, Entity, IntoElement, ParentElement, Styled, div};
+use gpui::{App, Entity, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
 
 use super::{act, sim_controls};
 use crate::app::PlantWindow;
@@ -33,7 +33,12 @@ fn panel_toggle(
 }
 
 /// Usuario activo: quien firma las órdenes. Sin contraseña; los permisos los decide el dominio.
-fn user_menu(w: &PlantWindow, plant: &Plant, this: &Entity<PlantWindow>) -> DropdownMenu {
+fn user_menu(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    compact: bool,
+) -> DropdownMenu {
     let menu = plant.project.users.iter().fold(Menu::new(), |m, u| {
         let role = plant
             .project
@@ -51,10 +56,21 @@ fn user_menu(w: &PlantWindow, plant: &Plant, this: &Entity<PlantWindow>) -> Drop
                 }),
         )
     });
-    DropdownMenu::new("usuario", w.user_line(), menu)
+    let label = if compact {
+        plant
+            .project
+            .user(&w.user)
+            .map_or(w.user.0.clone(), |u| u.name.clone())
+    } else {
+        w.user_line()
+    };
+    DropdownMenu::new("usuario", label, menu)
         .icon(IconName::User)
         .variant(ButtonVariant::Ghost)
 }
+
+/// Ancho de ventana, en px lógicos, por debajo del cual la barra se compacta.
+const COMPACT: f32 = 1700.0;
 
 fn separator(cx: &App) -> impl IntoElement {
     div().w_px().h_5().mx_1().bg(cx.theme().colors.border)
@@ -67,6 +83,8 @@ pub fn toolbar(
     cx: &App,
 ) -> impl IntoElement {
     let history = plant.history();
+    // Angosta: sin la insignia de modo ni el rol (van al tooltip) y la velocidad en un menú.
+    let compact = w.window_px.0 > 0.0 && w.window_px.0 < COMPACT;
     let real = plant.project.mode == Mode::Real;
     let (mode_to, mode_tip) = match plant.project.mode {
         Mode::Test => (Mode::Real, "Pasar a modo real (sin hardware)"),
@@ -98,19 +116,24 @@ pub fn toolbar(
         .child(
             div()
                 .px_2()
-                .min_w_0()
+                .flex_shrink(1.0)
+                .min_w(px(60.0))
                 .truncate()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .child(plant.project.name.clone()),
         )
-        .child(
-            Badge::new(if real {
-                "Modo real: sin hardware, no se opera"
-            } else {
-                "Modo prueba"
-            })
-            .tone(if real { Tone::Warning } else { Tone::Neutral }),
-        )
+        .when(!compact, |bar| {
+            bar.child(
+                div().flex_none().child(
+                    Badge::new(if real {
+                        "Modo real: sin hardware, no se opera"
+                    } else {
+                        "Modo prueba"
+                    })
+                    .tone(if real { Tone::Warning } else { Tone::Neutral }),
+                ),
+            )
+        })
         .child(separator(cx))
         .children(w.db.is_some().then(|| {
             IconButton::new("inicio", IconName::House)
@@ -147,14 +170,22 @@ pub fn toolbar(
                 })),
         )
         .child(separator(cx))
-        .child(sim_controls(w, plant, this.clone()))
+        .child(
+            div()
+                .flex_none()
+                .child(sim_controls(w, plant, this.clone(), compact)),
+        )
         .child(div().flex_1())
-        .child(user_menu(w, plant, &this))
+        .child(div().flex_none().child(user_menu(w, plant, &this, compact)))
         .child(separator(cx))
         .child(
             IconButton::new("modo", IconName::Cpu)
                 .variant(ButtonVariant::Ghost)
-                .tooltip(mode_tip)
+                .tooltip(if real {
+                    format!("Modo real: sin hardware, no se opera. {mode_tip}")
+                } else {
+                    format!("Modo prueba. {mode_tip}")
+                })
                 .on_click(act(&this, move |w| {
                     w.run(Command::SetMode { mode: mode_to })
                 })),
@@ -176,5 +207,5 @@ pub fn toolbar(
             |w| w.show_inspector = !w.show_inspector,
         ))
         .child(separator(cx))
-        .child(estop)
+        .child(div().flex_none().child(estop))
 }

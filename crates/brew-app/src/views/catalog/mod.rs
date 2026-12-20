@@ -2,14 +2,18 @@
 //! monta en el plano (recipientes, válvulas, bombas, equipos eléctricos…, por clase ISO 14224),
 //! e **Instrumentos**, lo que mide (sensores por variable ISA-5.1, con su ficha IEC 61987).
 
+mod component_form;
 mod design_sheet;
 mod equipment;
+mod instrument_form;
 mod instruments;
 mod pick;
-mod sheet;
 
 use brew_core::Plant;
+pub use component_form::component_form;
 use ely_gpui_component::buttons::{ToggleGroup, ToggleItem};
+pub use instrument_form::instrument_form;
+
 use gpui::{
     App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
     Styled, div,

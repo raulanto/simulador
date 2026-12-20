@@ -1,5 +1,5 @@
-//! Materiales: avisos, existencias por material, lotes con su inspección, recepción paso a paso
-//! y ajustes o devoluciones con motivo. El historial con filtro está en el panel inferior
+//! Materiales: avisos, existencias por material y lotes con su inspección. La recepción paso a
+//! paso y los ajustes o devoluciones con motivo se hacen en su diálogo (`store_forms.rs`). El historial con filtro está en el panel inferior
 //! («Movimientos»).
 
 use brew_core::materials::{Inspection, InventoryCommand};
@@ -7,8 +7,6 @@ use brew_core::{Command, LotStatus, Permission, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     data_display::{Badge, Tone},
-    forms::Input,
-    menus::{DropdownMenu, Menu, MenuItem},
     primitives::IconName,
     tables::Table,
     theme::ActiveTheme,
@@ -19,11 +17,11 @@ use gpui::{
     Styled, div, prelude::FluentBuilder,
 };
 
+use super::act;
 use super::store_text::{lot_line, qty};
-use super::{act, act_cx};
 use crate::app::PlantWindow;
 use crate::app::dock::ViewKind;
-use crate::app::store_form::{ADJUST, RECEIVE};
+use crate::app::store_form::Sheet;
 
 fn status_tone(s: LotStatus) -> Tone {
     match s {
@@ -31,17 +29,6 @@ fn status_tone(s: LotStatus) -> Tone {
         LotStatus::Quarantine => Tone::Warning,
         LotStatus::Rejected => Tone::Danger,
     }
-}
-
-fn step(n: u32, text: &'static str) -> impl IntoElement {
-    div()
-        .text_xs()
-        .font_weight(gpui::FontWeight::SEMIBOLD)
-        .child(format!("{n}. {text}"))
-}
-
-fn field(w: &PlantWindow, key: &str) -> Option<impl IntoElement> {
-    w.form.field(key).map(Input::new)
 }
 
 pub fn materials(
@@ -121,22 +108,6 @@ pub fn materials(
                 )
             })
     });
-    let picked = w.form.material.as_ref().and_then(|m| inv.material(m));
-    let choose = inv.materials.iter().fold(Menu::new(), |menu, m| {
-        let (this, id) = (this.clone(), m.id.clone());
-        menu.item(
-            MenuItem::new(format!("{} · {}", m.code, m.name)).on_click(move |_, cx| {
-                this.update(cx, |w, cx| {
-                    w.form.material = Some(id.clone());
-                    cx.notify();
-                })
-            }),
-        )
-    });
-    let supplier = picked
-        .and_then(|m| m.supplier_id.as_ref())
-        .and_then(|s| inv.supplier(s))
-        .map_or("el primero del catálogo".to_string(), |s| s.name.clone());
     div()
         .id("materiales")
         .flex()
@@ -159,59 +130,25 @@ pub fn materials(
                     w.show_bottom = true;
                 })),
         )
-        .child(Heading::h5("Recepción"))
-        .child(step(1, "Material"))
-        .child(
-            DropdownMenu::new(
-                "recibir-material",
-                picked.map_or("Elegir material".into(), |m| {
-                    format!("{} · {}", m.code, m.name)
-                }),
-                choose,
-            )
-            .icon(IconName::Box)
-            .variant(ButtonVariant::Outline),
-        )
-        .child(
-            div()
-                .text_xs()
-                .text_color(colors.fg_muted)
-                .child(format!("Proveedor: {supplier}")),
-        )
-        .child(step(2, "Documento y lote del proveedor"))
-        .children(field(w, RECEIVE[2].0))
-        .children(field(w, RECEIVE[1].0))
-        .children(field(w, RECEIVE[3].0))
-        .child(step(3, "Cantidad y caducidad"))
-        .children(field(w, RECEIVE[0].0))
-        .children(field(w, RECEIVE[4].0))
-        .child(step(4, "Ubicación"))
-        .children(field(w, RECEIVE[5].0))
-        .child(
-            Button::new("recibir", "Recibir (queda en cuarentena)")
-                .variant(ButtonVariant::Primary)
-                .disabled(!receive_ok)
-                .on_click(act_cx(&this, |w, cx| w.receive(cx))),
-        )
-        .child(Heading::h5("Lotes"))
-        .children(lots)
-        .child(Heading::h5("Ajuste o devolución"))
-        .children(ADJUST.iter().filter_map(|(k, _)| field(w, k)))
         .child(
             div()
                 .flex()
+                .flex_wrap()
                 .gap_1()
                 .child(
-                    Button::new("ajustar", "Ajustar")
-                        .variant(ButtonVariant::Secondary)
-                        .disabled(!adjust_ok)
-                        .on_click(act_cx(&this, |w, cx| w.adjust(false, cx))),
+                    Button::new("abrir-recibir", "Recibir material")
+                        .icon(IconName::Plus)
+                        .variant(ButtonVariant::Primary)
+                        .disabled(!receive_ok)
+                        .on_click(act(&this, |w| w.open_sheet(Sheet::Receive))),
                 )
                 .child(
-                    Button::new("devolver", "Devolver al proveedor")
-                        .variant(ButtonVariant::Ghost)
+                    Button::new("abrir-ajuste", "Ajuste o devolución")
+                        .variant(ButtonVariant::Outline)
                         .disabled(!adjust_ok)
-                        .on_click(act_cx(&this, |w, cx| w.adjust(true, cx))),
+                        .on_click(act(&this, |w| w.open_sheet(Sheet::Adjust))),
                 ),
         )
+        .child(Heading::h5("Lotes"))
+        .children(lots)
 }

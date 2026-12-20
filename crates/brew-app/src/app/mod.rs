@@ -118,6 +118,9 @@ pub struct PlantWindow {
     pub side: Side,
     /// Paneles visibles: izquierdo, inspector y alertas con bitácora.
     pub show_side: bool,
+    /// Tamaño de la ventana en px lógicos, del último cuadro; los paneles y la barra se
+    /// adaptan a él.
+    pub window_px: (f32, f32),
     pub show_inspector: bool,
     pub show_bottom: bool,
     pub show_map: bool,
@@ -203,6 +206,7 @@ impl PlantWindow {
             clipboard: Vec::new(),
             side: Side::Board,
             show_side: true,
+            window_px: (0.0, 0.0),
             show_inspector: true,
             show_bottom: true,
             show_map: true,

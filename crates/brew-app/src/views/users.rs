@@ -5,7 +5,6 @@ use brew_core::auth::{AuthCommand, Permission};
 use brew_core::{Command, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant, IconButton},
-    forms::Input,
     menus::{DropdownMenu, Menu, MenuItem},
     primitives::IconName,
     tables::Table,
@@ -17,9 +16,9 @@ use gpui::{
     Styled, div,
 };
 
-use super::{act, act_cx};
+use super::act;
 use crate::app::PlantWindow;
-use crate::app::store_form::NEW_USER;
+use crate::app::store_form::Sheet;
 
 pub fn users(
     w: &PlantWindow,
@@ -105,12 +104,12 @@ pub fn users(
             w.user_line()
         )))
         .children(people)
-        .children(w.form.field(NEW_USER.0).map(Input::new))
         .child(
             Button::new("alta-usuario", "Agregar usuario (rol Operador)")
+                .icon(IconName::Plus)
                 .variant(ButtonVariant::Secondary)
                 .disabled(!can)
-                .on_click(act_cx(&this, |w, cx| w.add_user(cx))),
+                .on_click(act(&this, |w| w.open_sheet(Sheet::NewUser))),
         )
         .child(Heading::h5("Permisos por rol"))
         .child(matrix)

@@ -75,8 +75,20 @@ pub const INSTRUMENT: [(&str, &str); 12] = [
     ("inst-conexion", "Por ejemplo Tri-Clamp 1,5\" (DIN 32676)"),
 ];
 
+/// Alta o edición abierta en el diálogo de formulario (`views/form`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sheet {
+    Component,
+    Instrument,
+    Receive,
+    Adjust,
+    NewUser,
+}
+
 #[derive(Default)]
 pub struct StoreForm {
+    /// El diálogo de alta abierto, si hay uno.
+    pub sheet: Option<Sheet>,
     pub fields: Vec<(&'static str, Entity<TextInput>)>,
     /// Material elegido para recibir.
     pub material: Option<ElementId>,
@@ -123,6 +135,12 @@ pub(crate) fn number(text: &str) -> f64 {
 }
 
 impl PlantWindow {
+    /// Abre un diálogo de alta sin el aviso del intento anterior.
+    pub fn open_sheet(&mut self, sheet: Sheet) {
+        self.status = None;
+        self.form.sheet = Some(sheet);
+    }
+
     pub fn ensure_store_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.form.fields.is_empty() {
             return;
@@ -184,6 +202,7 @@ impl PlantWindow {
         if self.status.is_none() {
             let keys: Vec<&str> = RECEIVE.iter().map(|(k, _)| *k).collect();
             self.form.clear(&keys, cx);
+            self.form.sheet = None;
         }
     }
 
@@ -208,6 +227,7 @@ impl PlantWindow {
         }));
         if self.status.is_none() {
             self.form.clear(&["ajuste-cantidad", "ajuste-motivo"], cx);
+            self.form.sheet = None;
         }
     }
 
@@ -226,6 +246,7 @@ impl PlantWindow {
         }));
         if self.status.is_none() {
             self.form.clear(&[NEW_USER.0], cx);
+            self.form.sheet = None;
         }
     }
 }

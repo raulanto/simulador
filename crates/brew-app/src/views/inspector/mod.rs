@@ -240,14 +240,22 @@ fn sections(tab: InspectorTab, this: Entity<PlantWindow>) -> impl IntoElement {
 
 /// Título del inspector, sus marcas y acciones, y el botón para cerrarlo.
 fn header(title: Heading, marks: Vec<AnyElement>, this: &Entity<PlantWindow>) -> impl IntoElement {
+    // Las marcas pasan a otra línea si no caben; cerrar queda siempre arriba a la derecha.
     div()
         .flex()
-        .flex_wrap()
-        .items_center()
+        .items_start()
         .gap_2()
-        .child(title)
-        .children(marks)
-        .child(div().flex_1())
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .flex_1()
+                .min_w_0()
+                .items_center()
+                .gap_2()
+                .child(title)
+                .children(marks),
+        )
         .child(
             IconButton::new("cerrar-inspector", IconName::X)
                 .variant(ButtonVariant::Ghost)

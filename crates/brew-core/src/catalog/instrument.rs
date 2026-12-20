@@ -164,37 +164,64 @@ impl InstrumentType {
 
     /// Lo que falla del tipo para guardarlo, si algo.
     pub fn problem(&self) -> Option<String> {
-        if self.id.0.trim().is_empty() || self.name.trim().is_empty() {
-            return Some("el instrumento necesita id y nombre".into());
-        }
+        self.problems().into_iter().next().map(|(_, p)| p)
+    }
+
+    /// Cada problema con su campo (`name`, `function`, `range`, `accuracy`, `resolution`,
+    /// `response_s`, `rtd_class`, `ip`), para mostrarlo junto a él.
+    pub fn problems(&self) -> Vec<(&'static str, String)> {
+        let (lo, hi) = (self.range.min, self.range.max);
+        let a = self.accuracy.value();
+        let checks = [
+            (
+                self.id.0.trim().is_empty() || self.name.trim().is_empty(),
+                "name",
+                "el instrumento necesita id y nombre",
+            ),
+            (
+                !(lo.is_finite() && hi.is_finite() && lo < hi),
+                "range",
+                "el rango necesita LRV menor que URV",
+            ),
+            (
+                !(a.is_finite() && a > 0.0),
+                "accuracy",
+                "la exactitud debe ser mayor que 0",
+            ),
+            (
+                !(self.resolution.is_finite() && self.resolution > 0.0),
+                "resolution",
+                "la resolución debe ser mayor que 0",
+            ),
+            (
+                !(self.response_s.is_finite() && self.response_s >= 0.0),
+                "response_s",
+                "el tiempo de respuesta va de 0 s en adelante",
+            ),
+            (
+                self.rtd_class.is_some() && self.variable != SensorKind::Temperature,
+                "rtd_class",
+                "la clase IEC 60751 solo aplica a temperatura",
+            ),
+        ];
+        let mut out: Vec<(&'static str, String)> = checks
+            .into_iter()
+            .filter(|(bad, _, _)| *bad)
+            .map(|(_, f, t)| (f, t.to_string()))
+            .collect();
         if let Some(p) = isa::function_problem(&self.function) {
-            return Some(p);
-        }
-        if !(self.range.min.is_finite()
-            && self.range.max.is_finite()
-            && self.range.min < self.range.max)
-        {
-            return Some("el rango necesita LRV menor que URV".into());
-        }
-        if !(self.accuracy.value().is_finite() && self.accuracy.value() > 0.0) {
-            return Some("la exactitud debe ser mayor que 0".into());
-        }
-        if !(self.resolution.is_finite() && self.resolution > 0.0) {
-            return Some("la resolución debe ser mayor que 0".into());
-        }
-        if !(self.response_s.is_finite() && self.response_s >= 0.0) {
-            return Some("el tiempo de respuesta va de 0 s en adelante".into());
-        }
-        if self.rtd_class.is_some() && self.variable != SensorKind::Temperature {
-            return Some("la clase IEC 60751 solo aplica a temperatura".into());
+            out.push(("function", p));
         }
         if !ip_ok(&self.ip) {
-            return Some(format!(
-                "«{}» no es un grado IP (IEC 60529), por ejemplo IP67",
-                self.ip
+            out.push((
+                "ip",
+                format!(
+                    "«{}» no es un grado IP (IEC 60529), por ejemplo IP67",
+                    self.ip
+                ),
             ));
         }
-        None
+        out
     }
 
     /// Desviación del ruido simulado que corresponde a la exactitud: un tercio, para que el
@@ -207,6 +234,20 @@ impl InstrumentType {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn problems_name_their_field() {
+        let mut t = super::super::base_instruments().remove(0);
+        t.range = Range {
+            min: 10.0,
+            max: 5.0,
+        };
+        t.ip = "IP6".into();
+        t.function = "Q".into();
+        let fields: Vec<_> = t.problems().into_iter().map(|(f, _)| f).collect();
+        assert_eq!(fields, ["range", "function", "ip"]);
+        assert!(t.problem().is_some_and(|p| p.contains("LRV")));
+    }
 
     #[test]
     fn iec_60751_tolerances() {
