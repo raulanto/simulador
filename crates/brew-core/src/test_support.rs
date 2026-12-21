@@ -50,6 +50,7 @@ pub fn sensor(id: &str, on: &str) -> Sensor {
         on_delay_s: 3.0,
         off_delay_s: 0.0,
         mode: AlarmMode::InService,
+        ..Default::default()
     };
     Sensor {
         instrument: None,
@@ -74,6 +75,8 @@ pub fn sensor(id: &str, on: &str) -> Sensor {
         display: None,
         fault: None,
         location: Default::default(),
+        pipe: None,
+        calibration: None,
     }
 }
 

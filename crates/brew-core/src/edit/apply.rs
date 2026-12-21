@@ -35,8 +35,9 @@ impl Edit {
             }
             Self::Remove(p) => {
                 let id = &p.equipment.id;
+                let gone: Vec<_> = p.sensors.iter().map(|(_, s)| s.id.clone()).collect();
                 project.connections.retain(|c| !touches(c, id));
-                project.sensors.retain(|s| &s.equipment_id != id);
+                project.sensors.retain(|s| !gone.contains(&s.id));
                 project.equipment.retain(|e| &e.id != id);
             }
             Self::Move { id, to, .. } => {
@@ -120,6 +121,12 @@ impl Edit {
                     .as_ref()
                     .and_then(|f| project.instruments.iter().position(|t| t.id == f.id));
                 put(&mut project.instruments, at, *index, to.as_deref());
+            }
+            Self::Interlock { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.interlocks.iter().position(|i| i.id == f.id));
+                put(&mut project.interlocks, at, *index, to.as_deref());
             }
             Self::Mount { index, from, to } => {
                 let at = from

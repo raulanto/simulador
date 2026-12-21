@@ -53,4 +53,6 @@ pub enum ProjectError {
     DuplicateStep(String, ElementId),
     #[error("{owner} se refiere a un elemento inexistente: {id}")]
     UnknownReference { owner: String, id: ElementId },
+    #[error("interbloqueo {0}")]
+    InvalidInterlock(String),
 }

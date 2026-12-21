@@ -1,7 +1,7 @@
 //! El evento que deja cada cambio del plano.
 
 use super::Edit;
-use crate::event::EventKind;
+use crate::event::{EventKind, SafetyEvent};
 use crate::id::ElementId;
 
 impl Edit {
@@ -65,12 +65,34 @@ impl Edit {
                 }
             }
             Self::Style { id, .. } => (id.clone(), EventKind::StyleChanged),
+            Self::Sensor { from, to } if from.alarms != to.alarms => (
+                to.id.clone(),
+                EventKind::Safety(SafetyEvent::AlarmsChanged {
+                    tag: to.tag.clone(),
+                    count: to.alarms.len(),
+                }),
+            ),
             Self::Sensor { to, .. } => (
                 to.id.clone(),
                 EventKind::SensorChanged {
                     tag: to.tag.clone(),
                 },
             ),
+            Self::Interlock { from, to, .. } => match (from, to) {
+                (_, Some(i)) => (
+                    i.equipment_id.clone(),
+                    EventKind::Safety(SafetyEvent::InterlockSaved {
+                        description: i.description.clone(),
+                    }),
+                ),
+                (Some(i), None) => (
+                    i.equipment_id.clone(),
+                    EventKind::Safety(SafetyEvent::InterlockRemoved {
+                        description: i.description.clone(),
+                    }),
+                ),
+                (None, None) => (ElementId::new("plano"), EventKind::Restacked),
+            },
             Self::Power { id, from, to } => (
                 id.clone(),
                 EventKind::PowerChanged {
@@ -127,7 +149,10 @@ impl Edit {
                     s.id.clone(),
                     EventKind::SensorMounted {
                         tag: s.tag.clone(),
-                        on: s.equipment_id.0.clone(),
+                        on: s
+                            .pipe
+                            .as_ref()
+                            .map_or(s.equipment_id.0.clone(), |m| m.connection_id.0.clone()),
                     },
                 ),
                 (Some(s), None) => (

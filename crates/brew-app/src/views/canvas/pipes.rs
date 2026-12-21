@@ -21,8 +21,9 @@ pub struct Pipe {
     dashed: bool,
 }
 
-/// Las tuberías con estilo, en píxeles de la vista.
-pub fn styled(w: &PlantWindow, plant: &Plant, cx: &App) -> Vec<Pipe> {
+/// Recorrido en codo de la tubería, en píxeles de la vista: de la derecha del equipo de origen
+/// a la izquierda del de destino. `None` si uno de los dos está oculto.
+pub fn route(w: &PlantWindow, plant: &Plant, c: &Connection) -> Option<[(f32, f32); 4]> {
     let view = w.viewport;
     let side = |id, right: bool| {
         let e = plant.project.equipment(id)?;
@@ -34,19 +35,44 @@ pub fn styled(w: &PlantWindow, plant: &Plant, cx: &App) -> Vec<Pipe> {
         let y = e.position.y + dy + e.size.height / 2.0;
         Some(view.to_view(scale::to_canvas(brew_core::PositionMm { x, y })))
     };
+    let (a, b) = (
+        side(&c.from.element_id, true)?,
+        side(&c.to.element_id, false)?,
+    );
+    let mid = (a.0 + b.0) / 2.0;
+    Some([a, (mid, a.1), (mid, b.1), b])
+}
+
+/// El punto a `pct` % del largo del recorrido.
+pub fn along(points: &[(f32, f32); 4], pct: f64) -> (f32, f32) {
+    let len = |a: (f32, f32), b: (f32, f32)| ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
+    let total: f32 = points.windows(2).map(|p| len(p[0], p[1])).sum();
+    let mut left = total * (pct.clamp(0.0, 100.0) as f32) / 100.0;
+    for p in points.windows(2) {
+        let l = len(p[0], p[1]);
+        if left <= l && l > 0.0 {
+            let t = left / l;
+            return (
+                p[0].0 + t * (p[1].0 - p[0].0),
+                p[0].1 + t * (p[1].1 - p[0].1),
+            );
+        }
+        left -= l;
+    }
+    points[3]
+}
+
+/// Las tuberías con estilo, en píxeles de la vista.
+pub fn styled(w: &PlantWindow, plant: &Plant, cx: &App) -> Vec<Pipe> {
+    let view = w.viewport;
     plant
         .project
         .connections
         .iter()
         .filter(|c| !drawn_by_ely(c) && !c.style.hidden)
         .filter_map(|c| {
-            let (a, b) = (
-                side(&c.from.element_id, true)?,
-                side(&c.to.element_id, false)?,
-            );
-            let mid = (a.0 + b.0) / 2.0;
             Some(Pipe {
-                points: [a, (mid, a.1), (mid, b.1), b],
+                points: route(w, plant, c)?,
                 width: (c.style.width_mm as f32 * view.zoom).max(1.5),
                 color: c.style.color.map_or(cx.theme().colors.fg_muted, user_color),
                 dashed: c.style.line == Line::Dashed,
@@ -69,5 +95,18 @@ pub fn paint(pipes: &[Pipe], bounds: Bounds<Pixels>, window: &mut Window) {
         if let Ok(path) = path.build() {
             window.paint_path(path, p.color);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::along;
+
+    #[test]
+    fn along_walks_the_elbow_by_length() {
+        let p = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (20.0, 10.0)];
+        assert_eq!(along(&p, 0.0), (0.0, 0.0));
+        assert_eq!(along(&p, 50.0), (10.0, 5.0));
+        assert_eq!(along(&p, 100.0), (20.0, 10.0));
     }
 }

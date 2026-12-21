@@ -43,7 +43,8 @@ pub(super) fn plant_with(sequences: Vec<Sequence>, stages: Vec<StageRule>) -> Pl
         equipment_id: id("eh-101"),
         description: "sin sobretemperatura".into(),
         conditions: vec![at_most(95.0)],
-        on_bad_signal: Default::default(),
+        id: ElementId::new("il-001"),
+        ..Default::default()
     });
     p.sequences = sequences;
     p.stages = stages;

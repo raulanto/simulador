@@ -1,6 +1,7 @@
 //! Ventana principal: estado de la sesión y composición de las vistas.
 
 mod actions;
+pub mod alarm_edit;
 mod catalog_edit;
 mod design;
 pub mod dock;
@@ -8,10 +9,12 @@ pub mod documents;
 mod drag;
 pub mod home;
 mod instrument_edit;
+pub mod interlock_edit;
 mod keys;
 mod layout;
 mod operate;
 mod resize;
+pub mod rules_form;
 mod sequence_diagram;
 mod sequence_edit;
 pub mod sequence_window;
@@ -100,6 +103,7 @@ pub enum Side {
     Batches,
     Users,
     Requests,
+    Interlocks,
 }
 
 pub struct PlantWindow {
@@ -114,6 +118,8 @@ pub struct PlantWindow {
     pub selected: Option<ElementId>,
     /// Selección múltiple (Mayús + clic o panel de capas); incluye `selected`.
     pub picked: Vec<ElementId>,
+    /// Tubería elegida en el plano; el inspector la muestra si no hay equipo elegido.
+    pub selected_pipe: Option<ElementId>,
     /// Equipos copiados con Ctrl+C.
     pub clipboard: Vec<ElementId>,
     pub side: Side,
@@ -208,6 +214,7 @@ impl PlantWindow {
             fitted: false,
             selected: None,
             picked: Vec::new(),
+            selected_pipe: None,
             clipboard: Vec::new(),
             side: Side::Board,
             show_side: true,

@@ -1,14 +1,19 @@
 //! Comandos del usuario. La interfaz solo los construye; `Plant` los valida.
 
+mod error;
+
+pub use error::CommandError;
+
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 
 use crate::auth::AuthCommand;
 use crate::connection::PortRef;
 use crate::id::ElementId;
-use crate::materials::{InventoryCommand, MaterialError};
+use crate::interlock::{Interlock, InterlockCommand};
+use crate::materials::InventoryCommand;
 use crate::production::BatchCommand;
 use crate::project::Mode;
+use crate::sensor::Alarm;
 use crate::sensor::{Sensor, SensorFault};
 use crate::sequence::Sequence;
 use crate::stage::Stage;
@@ -65,6 +70,13 @@ pub enum Command {
     Inventory(InventoryCommand),
     Batch(BatchCommand),
     Auth(AuthCommand),
+    Interlock(InterlockCommand),
+    /// Calibrar: offset y ganancia nuevos; deja el registro en el sensor y un evento.
+    Calibrate {
+        sensor_id: ElementId,
+        offset: f64,
+        gain: f64,
+    },
 }
 
 /// Edición del plano. Posiciones y tamaños en mm; se ajustan a la cuadrícula.
@@ -99,6 +111,24 @@ pub enum EditCommand {
     /// Quita un sensor que ninguna regla, interbloqueo ni secuencia use.
     RemoveSensor {
         sensor_id: ElementId,
+    },
+    /// Montar un instrumento en una tubería, a `at_pct` de su largo desde el origen.
+    AddSensorOnPipe {
+        instrument_id: ElementId,
+        connection_id: ElementId,
+        at_pct: f64,
+    },
+    /// Reemplaza todas las alarmas del sensor (ISA-18.2), validadas por campo.
+    SetAlarms {
+        sensor_id: ElementId,
+        alarms: Vec<Alarm>,
+    },
+    /// Crea (id nuevo) o reemplaza un interbloqueo.
+    SetInterlock {
+        interlock: Box<Interlock>,
+    },
+    RemoveInterlock {
+        interlock_id: ElementId,
     },
     /// Nombre y configuración del proyecto.
     SetProjectInfo {
@@ -191,6 +221,8 @@ impl Command {
             Self::Edit(edit) => edit.subject(),
             Self::Inventory(i) => i.subject(),
             Self::Batch(b) => b.subject(),
+            Self::Interlock(c) => Some(c.subject()),
+            Self::Calibrate { sensor_id, .. } => Some(sensor_id),
             _ => None,
         }
     }
@@ -223,97 +255,11 @@ impl EditCommand {
             Self::RemoveInstrumentType { instrument_id } => Some(instrument_id),
             Self::AddSensor { equipment_id, .. } => Some(equipment_id),
             Self::RemoveSensor { sensor_id } => Some(sensor_id),
+            Self::AddSensorOnPipe { connection_id, .. } => Some(connection_id),
+            Self::SetAlarms { sensor_id, .. } => Some(sensor_id),
+            Self::SetInterlock { interlock } => Some(&interlock.equipment_id),
+            Self::RemoveInterlock { interlock_id } => Some(interlock_id),
             Self::SetProjectInfo { .. } => None,
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Error)]
-pub enum CommandError {
-    #[error("equipo inexistente: {0}")]
-    UnknownEquipment(ElementId),
-    #[error("{id} no puede pasar de «{from}» a «{to}»")]
-    InvalidTransition {
-        id: ElementId,
-        from: &'static str,
-        to: &'static str,
-    },
-    #[error("{0} está encendido: apágalo antes de quitarlo")]
-    EquipmentRunning(ElementId),
-    #[error("conexión inexistente: {0}")]
-    UnknownConnection(ElementId),
-    #[error("puerto inexistente: {0}.{1}")]
-    UnknownPort(ElementId, String),
-    #[error("solo se une una salida con una entrada del mismo tipo, en equipos distintos")]
-    IncompatiblePorts,
-    #[error("la entrada {0}.{1} ya tiene una conexión")]
-    InputTaken(ElementId, String),
-    #[error("no hay nada que deshacer")]
-    NothingToUndo,
-    #[error("no hay nada que rehacer")]
-    NothingToRedo,
-    #[error("{0} bloqueado: {1}")]
-    Interlock(ElementId, String),
-    #[error("paro de emergencia activo: restablécelo antes de operar")]
-    EmergencyActive,
-    #[error("modo real sin hardware: no se opera en la fase 1")]
-    RealMode,
-    #[error("alerta inexistente: {0}")]
-    UnknownAlert(ElementId),
-    #[error("la alerta {0} no está activa")]
-    AlertNotActive(ElementId),
-    #[error("secuencia inexistente: {0}")]
-    UnknownSequence(ElementId),
-    #[error("ya hay una secuencia en marcha")]
-    SequenceBusy,
-    #[error("la secuencia no está «{0}»")]
-    SequenceNotIn(&'static str),
-    #[error("{0} no está en falla")]
-    NotFaulted(ElementId),
-    #[error("secuencia inválida: {0}")]
-    InvalidSequence(String),
-    #[error("sensor inexistente: {0}")]
-    UnknownSensor(ElementId),
-    #[error("parámetro inválido: {0}")]
-    InvalidParameter(String),
-    #[error("{0} está bloqueado en el plano: desbloquéalo para cambiarlo")]
-    Locked(String),
-    #[error("estilo inválido: {0}")]
-    InvalidStyle(&'static str),
-    #[error("la etiqueta «{0}» está vacía o ya existe")]
-    InvalidTag(String),
-    #[error("el orden debe incluir cada equipo una sola vez")]
-    InvalidOrder,
-    #[error("medidas inválidas: deben ser números y el tamaño mayor que 0")]
-    InvalidFrame,
-    #[error("no hay cambios que aplicar")]
-    EmptyBatch,
-    // Fase 1d.
-    #[error("usuario desconocido: {0}")]
-    UnknownUser(String),
-    #[error("{user} no tiene permiso para «{permission}»")]
-    Denied {
-        user: String,
-        permission: &'static str,
-    },
-    #[error(transparent)]
-    Material(#[from] MaterialError),
-    #[error("receta inexistente: {0}")]
-    UnknownRecipe(ElementId),
-    #[error("lote de producción inexistente: {0}")]
-    UnknownBatch(ElementId),
-    #[error("ya hay un lote abierto: {0}")]
-    BatchOpen(String),
-    #[error("el lote {0} no está abierto")]
-    BatchNotOpen(String),
-    #[error("solo se puede {0}")]
-    WrongStage(&'static str),
-    #[error("solicitud inexistente o ya resuelta: {0}")]
-    UnknownRequest(ElementId),
-    #[error("rol inexistente: {0}")]
-    UnknownRole(ElementId),
-    #[error("el usuario {0} ya existe o su nombre está vacío")]
-    InvalidUser(String),
-    #[error("sin al menos un rol con «Gestionar usuarios» nadie podría administrar")]
-    LastAdmin,
 }

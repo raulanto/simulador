@@ -131,6 +131,8 @@ mod tests {
             display: None,
             fault: None,
             location: Default::default(),
+            pipe: None,
+            calibration: None,
         }
     }
 

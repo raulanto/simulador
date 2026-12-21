@@ -1,7 +1,8 @@
 //! Burbujas ISA-5.1 de los instrumentos montados en un equipo: círculo con las letras arriba y
 //! el número abajo; sin línea si se lee en campo, con línea si en el tablero principal y además
 //! dentro de un cuadrado si en el sistema de control. Van a la derecha del equipo, unidas a él
-//! por la línea de conexión al proceso, y son de tamaño fijo como la etiqueta. Clic: graficar.
+//! por la línea de conexión al proceso, y son de tamaño fijo como la etiqueta. Las de un sensor
+//! en tubería van sobre la tubería, en su posición. Clic: graficar; doble clic: su pestaña.
 
 use brew_core::{Equipment, Location, Ne107, Plant, Sensor};
 use ely_gpui_component::theme::ActiveTheme;
@@ -60,10 +61,15 @@ fn bubble(plant: &Plant, s: &Sensor, this: Entity<PlantWindow>, cx: &App) -> imp
     framed
         .id(format!("burbuja-{}", s.id))
         .cursor_pointer()
-        .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+        .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
             cx.stop_propagation();
+            let double = ev.click_count >= 2;
             this.update(cx, |w, cx| {
-                w.show_trend(id.clone());
+                if double {
+                    w.open_sensor(id.clone(), cx);
+                } else {
+                    w.show_trend(id.clone());
+                }
                 cx.notify();
             })
         })
@@ -82,7 +88,7 @@ pub fn bubbles(
         .project
         .sensors
         .iter()
-        .filter(|s| s.equipment_id == e.id)
+        .filter(|s| s.equipment_id == e.id && s.pipe.is_none())
         .collect();
     let top = (bh - own.len() as f32 * (D + GAP)).max(0.0) / 2.0;
     own.into_iter()
@@ -105,6 +111,91 @@ pub fn bubbles(
                     .child(bubble(plant, s, this.clone(), cx))
                     .into_any_element(),
             ]
+        })
+        .collect()
+}
+
+/// Las burbujas de los sensores en tuberías, sobre su punto de la tubería con su línea.
+pub fn on_pipes(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<gpui::AnyElement> {
+    let ink = cx.theme().colors.fg_muted;
+    plant
+        .project
+        .sensors
+        .iter()
+        .filter_map(|s| {
+            let m = s.pipe.as_ref()?;
+            let c = plant
+                .project
+                .connections
+                .iter()
+                .find(|c| c.id == m.connection_id)?;
+            let (x, y) = super::pipes::along(&super::pipes::route(w, plant, c)?, m.at_pct);
+            Some([
+                div()
+                    .absolute()
+                    .left(px(x))
+                    .top(px(y - LEAD))
+                    .w(px(1.0))
+                    .h(px(LEAD))
+                    .bg(ink)
+                    .into_any_element(),
+                div()
+                    .absolute()
+                    .left(px(x - D / 2.0))
+                    .top(px(y - LEAD - D))
+                    .child(bubble(plant, s, this.clone(), cx))
+                    .into_any_element(),
+            ])
+        })
+        .flatten()
+        .collect()
+}
+
+/// Un punto para elegir cada tubería, en su mitad; la elegida se resalta.
+pub fn pipe_handles(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<gpui::AnyElement> {
+    let colors = &cx.theme().colors;
+    plant
+        .project
+        .connections
+        .iter()
+        .filter(|c| !c.style.hidden)
+        .filter_map(|c| {
+            let (x, y) = super::pipes::along(&super::pipes::route(w, plant, c)?, 50.0);
+            let on = w.selected_pipe.as_ref() == Some(&c.id);
+            let (id, this) = (c.id.clone(), this.clone());
+            let size = if on { 12.0 } else { 8.0 };
+            Some(
+                div()
+                    .id(format!("tuberia-{}", c.id))
+                    .absolute()
+                    .left(px(x - size / 2.0))
+                    .top(px(y - size / 2.0))
+                    .size(px(size))
+                    .rounded_full()
+                    .border_1()
+                    .border_color(if on { colors.accent } else { colors.fg_muted })
+                    .bg(colors.surface)
+                    .cursor_pointer()
+                    .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                        cx.stop_propagation();
+                        this.update(cx, |w, cx| {
+                            w.select_pipe(id.clone());
+                            w.show_inspector = true;
+                            cx.notify();
+                        })
+                    })
+                    .into_any_element(),
+            )
         })
         .collect()
 }

@@ -93,6 +93,7 @@ impl PlantWindow {
             Shortcut::Escape => {
                 self.picked.clear();
                 self.selected = None;
+                self.selected_pipe = None;
                 self.gesture = super::Gesture::Idle;
             }
         }

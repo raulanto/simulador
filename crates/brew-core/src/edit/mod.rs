@@ -6,6 +6,7 @@ mod event;
 mod history;
 mod params;
 mod plan;
+mod rules;
 mod sensor;
 mod style;
 
@@ -107,6 +108,12 @@ pub enum Edit {
         from: Option<Box<crate::catalog::InstrumentType>>,
         to: Option<Box<crate::catalog::InstrumentType>>,
     },
+    /// Crear (`from` vacío), reemplazar o borrar (`to` vacío) un interbloqueo.
+    Interlock {
+        index: usize,
+        from: Option<Box<crate::interlock::Interlock>>,
+        to: Option<Box<crate::interlock::Interlock>>,
+    },
     /// Montar (`from` vacío) o quitar (`to` vacío) un sensor, en su posición de la lista.
     Mount {
         index: usize,
@@ -195,6 +202,11 @@ impl Edit {
                 to: from,
             },
             Self::Instrument { index, from, to } => Self::Instrument {
+                index,
+                from: to,
+                to: from,
+            },
+            Self::Interlock { index, from, to } => Self::Interlock {
                 index,
                 from: to,
                 to: from,

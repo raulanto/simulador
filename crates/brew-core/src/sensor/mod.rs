@@ -2,14 +2,17 @@
 //! NAMUR NE 107 / NE 43.
 
 mod alarm;
+pub mod alarm_check;
 pub mod diagnostic;
 mod kind;
 mod location;
+mod mount;
 
 pub use alarm::{Alarm, AlarmMode, Limit, Priority};
 pub use diagnostic::{Diagnosis, Ne107, SensorFault};
 pub use kind::SensorKind;
 pub use location::Location;
+pub use mount::{Calibration, PipeMount};
 
 use serde::{Deserialize, Serialize};
 
@@ -46,6 +49,11 @@ pub struct Sensor {
     /// Dónde se lee, para la burbuja ISA-5.1 del plano.
     #[serde(default, skip_serializing_if = "Location::is_field")]
     pub location: Location,
+    /// En una tubería (esquema 11); sin esto, en su equipo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipe: Option<PipeMount>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calibration: Option<Calibration>,
 }
 
 impl Sensor {

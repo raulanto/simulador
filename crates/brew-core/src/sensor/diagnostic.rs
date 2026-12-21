@@ -95,6 +95,17 @@ impl Ne107 {
         }
     }
 
+    /// Qué significa para quien opera (NE 107).
+    pub fn meaning(self) -> &'static str {
+        match self {
+            Self::Ok => "el instrumento no reporta problemas",
+            Self::Failure => "la salida no vale: se trata como lectura perdida",
+            Self::FunctionCheck => "la salida no vale por un rato (prueba, ajuste o simulación)",
+            Self::OutOfSpecification => "la salida es dudosa: fuera de rango o de condiciones",
+            Self::MaintenanceRequired => "la salida todavía vale, pero pide mantenimiento",
+        }
+    }
+
     /// La lectura sirve para interbloqueos, etapas y secuencias. F y C no.
     pub fn reliable(self) -> bool {
         !matches!(self, Self::Failure | Self::FunctionCheck)

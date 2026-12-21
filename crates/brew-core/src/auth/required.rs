@@ -2,6 +2,7 @@
 
 use super::{AuthCommand, Permission};
 use crate::command::{Command, EditCommand};
+use crate::interlock::InterlockCommand;
 use crate::materials::InventoryCommand;
 
 pub fn required(command: &Command) -> Option<Permission> {
@@ -16,12 +17,18 @@ pub fn required(command: &Command) -> Option<Permission> {
         | Command::AbortSequence
         | Command::InjectFault { .. }
         | Command::ResetFault { .. }
-        | Command::SetSensorFault { .. } => OperateEquipment,
+        | Command::SetSensorFault { .. }
+        | Command::Interlock(InterlockCommand::Reset { .. }) => OperateEquipment,
+        Command::Interlock(_) => BypassInterlocks,
+        Command::Edit(EditCommand::SetAlarms { .. }) => EditAlarms,
         Command::Edit(
             EditCommand::SetSequence { .. }
             | EditCommand::RemoveSequence { .. }
-            | EditCommand::SetSensor { .. },
+            | EditCommand::SetSensor { .. }
+            | EditCommand::SetInterlock { .. }
+            | EditCommand::RemoveInterlock { .. },
         )
+        | Command::Calibrate { .. }
         | Command::SetMode { .. } => EditRules,
         Command::Edit(_) | Command::Undo | Command::Redo => EditPlan,
         Command::AcknowledgeAlert { .. } => AcknowledgeAlerts,

@@ -227,6 +227,7 @@ fn version_7_brewery_keeps_everything_and_gets_default_settings() {
 
 /// `new` conserva todo lo de `old`: mismos valores; los objetos pueden traer campos de más.
 /// Los umbrales del esquema 9 no se comparan aquí: pasan a alarmas (prueba en `esquema10.rs`).
+/// Una lista de textos (los permisos de un rol) puede crecer: el esquema 11 agrega dos.
 fn keeps(new: &serde_json::Value, old: &serde_json::Value) -> bool {
     use serde_json::Value::{Array, Object};
     match (new, old) {
@@ -234,6 +235,9 @@ fn keeps(new: &serde_json::Value, old: &serde_json::Value) -> bool {
             .iter()
             .filter(|(k, _)| k.as_str() != "thresholds")
             .all(|(k, v)| n.get(k).is_some_and(|nv| keeps(nv, v))),
+        (Array(n), Array(o)) if o.iter().all(serde_json::Value::is_string) && !o.is_empty() => {
+            o.iter().all(|v| n.contains(v))
+        }
         (Array(n), Array(o)) => n.len() == o.len() && n.iter().zip(o).all(|(a, b)| keeps(a, b)),
         _ => new == old,
     }

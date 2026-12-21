@@ -4,8 +4,10 @@
 mod access;
 mod alerts;
 mod batch;
+mod calibrate;
 mod display;
 mod editing;
+mod interlocks;
 mod inventory;
 mod operate;
 mod safety;
@@ -38,6 +40,8 @@ mod edit_tests;
 mod graph_tests;
 #[cfg(test)]
 mod instrument_tests;
+#[cfg(test)]
+mod rules_tests;
 #[cfg(test)]
 mod run_tests;
 #[cfg(test)]
@@ -91,6 +95,8 @@ pub struct Plant {
     /// Arranques que esperan autorización.
     requests: Vec<AuthorizationRequest>,
     next_request: u32,
+    /// Retardo, disparo y enclavamiento de cada interbloqueo.
+    interlocks: interlocks::Runtimes,
 }
 
 impl Plant {
@@ -114,6 +120,7 @@ impl Plant {
             wall_time,
             requests: Vec::new(),
             next_request: 0,
+            interlocks: Default::default(),
             project,
         };
         plant.emit(
@@ -200,6 +207,12 @@ impl Plant {
             Command::Inventory(c) => self.inventory(c),
             Command::Batch(c) => self.batch(c),
             Command::Auth(c) => self.access(c),
+            Command::Interlock(c) => self.interlock_command(c),
+            Command::Calibrate {
+                sensor_id,
+                offset,
+                gain,
+            } => self.calibrate(sensor_id, *offset, *gain),
         };
         match result {
             Ok((source, kind)) => {

@@ -182,7 +182,7 @@ impl PlantWindow {
         for t in tabs.filter(|t| t.fields.is_none()) {
             let terminal = match t.kind {
                 ViewKind::Terminal => true,
-                ViewKind::Log | ViewKind::Movements => false,
+                ViewKind::Log | ViewKind::Movements | ViewKind::Instruments => false,
                 _ => continue,
             };
             let hint = if terminal {

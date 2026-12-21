@@ -83,6 +83,12 @@ pub enum Sheet {
     Receive,
     Adjust,
     NewUser,
+    /// «Alarmas de <tag>» (`RulesForm::sensor`).
+    Alarms,
+    /// Un interbloqueo nuevo o en edición (`RulesForm::interlock`).
+    Interlock,
+    /// «Sensor <tag>»: estado, tendencia, alarmas, usos y calibración (`RulesForm::view`).
+    Sensor,
 }
 
 #[derive(Default)]
@@ -112,6 +118,8 @@ pub struct StoreForm {
     pub rtd: Option<brew_core::catalog::RtdClass>,
     /// Instrumento elegido para montar en el equipo del inspector.
     pub mount: Option<ElementId>,
+    /// Alarmas, interbloqueos y vista del sensor.
+    pub rules: super::rules_form::RulesForm,
 }
 
 impl StoreForm {
@@ -152,8 +160,10 @@ impl PlantWindow {
             .chain(&INSTRUMENT)
             .chain(&super::setup::FIELDS)
             .chain(&super::home::FIELDS)
+            .copied()
+            .chain(super::rules_form::rules_fields())
         {
-            let f = cx.new(|cx| TextInput::new(window, cx).placeholder(*hint));
+            let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
             self.form.fields.push((key, f));
         }
     }

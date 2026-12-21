@@ -67,6 +67,34 @@ pub(super) fn remove_instrument(p: &Project, id: &ElementId) -> Result<Edit, Com
     })
 }
 
+/// En una tubería: el número del tag sale del equipo aguas arriba (se cambia después con
+/// `SetSensor`, por ejemplo al número del lazo).
+pub(super) fn add_sensor_on_pipe(
+    p: &Project,
+    instrument_id: &ElementId,
+    connection_id: &ElementId,
+    at_pct: f64,
+) -> Result<Edit, CommandError> {
+    let c = p
+        .connections
+        .iter()
+        .find(|c| &c.id == connection_id)
+        .ok_or_else(|| CommandError::UnknownConnection(connection_id.clone()))?;
+    if !(at_pct.is_finite() && (0.0..=100.0).contains(&at_pct)) {
+        return Err(CommandError::InvalidParameter(
+            "la posición en la tubería va de 0 a 100 %".into(),
+        ));
+    }
+    let mut edit = add_sensor(p, instrument_id, &c.from.element_id)?;
+    if let Edit::Mount { to: Some(s), .. } = &mut edit {
+        s.pipe = Some(crate::sensor::PipeMount {
+            connection_id: connection_id.clone(),
+            at_pct,
+        });
+    }
+    validated(p, edit)
+}
+
 /// El sensor nuevo toma del tipo su variable, rango, resolución y ruido (por la exactitud).
 pub(super) fn add_sensor(
     p: &Project,
@@ -103,6 +131,8 @@ pub(super) fn add_sensor(
         display: None,
         fault: None,
         location: Default::default(),
+        pipe: None,
+        calibration: None,
     };
     validated(
         p,

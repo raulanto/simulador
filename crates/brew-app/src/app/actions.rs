@@ -20,6 +20,18 @@ impl PlantWindow {
         }
         self.picked
             .retain(|id| plant.project.equipment(id).is_some());
+        if let Some(id) = &self.selected_pipe
+            && !plant.project.connections.iter().any(|c| &c.id == id)
+        {
+            self.selected_pipe = None;
+        }
+    }
+
+    /// Elige una tubería en el plano (deja de haber equipo elegido).
+    pub fn select_pipe(&mut self, id: ElementId) {
+        self.selected = None;
+        self.picked.clear();
+        self.selected_pipe = Some(id);
     }
 
     pub fn edit(&mut self, command: EditCommand) {

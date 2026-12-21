@@ -17,10 +17,11 @@ pub enum ViewKind {
     Movements,
     Kpis,
     Requests,
+    Instruments,
 }
 
 impl ViewKind {
-    pub const ALL: [ViewKind; 7] = [
+    pub const ALL: [ViewKind; 8] = [
         Self::Log,
         Self::Alerts,
         Self::Sensors,
@@ -28,6 +29,7 @@ impl ViewKind {
         Self::Movements,
         Self::Kpis,
         Self::Requests,
+        Self::Instruments,
     ];
 
     pub fn title(self) -> &'static str {
@@ -39,6 +41,7 @@ impl ViewKind {
             Self::Movements => "Movimientos",
             Self::Kpis => "KPIs",
             Self::Requests => "Solicitudes",
+            Self::Instruments => "Estado de instrumentos",
         }
     }
 
@@ -51,6 +54,7 @@ impl ViewKind {
             Self::Movements => IconName::History,
             Self::Kpis => IconName::ChartColumn,
             Self::Requests => IconName::Inbox,
+            Self::Instruments => IconName::Table,
         }
     }
 }
@@ -78,6 +82,8 @@ pub struct Tab {
     /// Lo anterior a este evento no se muestra («limpiar»); la bitácora no cambia.
     pub cleared: Option<u64>,
     pub fields: Option<Fields>,
+    /// Orden de la tabla de instrumentos: columna y si va de mayor a menor.
+    pub sort: Option<(usize, bool)>,
     pub said: Vec<Said>,
     pub history: Vec<String>,
     /// Posición al recorrer el historial con las flechas; `history.len()` es la línea nueva.
@@ -92,6 +98,7 @@ impl Tab {
             log: LogView::default(),
             cleared: None,
             fields: None,
+            sort: None,
             said: Vec::new(),
             history: Vec::new(),
             back: 0,

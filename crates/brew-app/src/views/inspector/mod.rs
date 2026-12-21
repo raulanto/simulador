@@ -3,9 +3,12 @@
 //! con su propio desplazamiento. La sección elegida se conserva al cambiar de elemento.
 
 mod general;
+mod pipe;
 mod pipes;
-mod sensor_detail;
+pub(crate) mod sensor_detail;
 mod sensors;
+
+pub(crate) use sensors::normalized;
 
 use brew_core::{Command, EditCommand, Equipment, EquipmentState, Plant};
 use ely_gpui_component::{
@@ -73,10 +76,17 @@ pub fn inspector(
         .as_ref()
         .and_then(|id| plant.project.equipment(id))
     else {
+        if let Some(c) = w
+            .selected_pipe
+            .as_ref()
+            .and_then(|id| plant.project.connections.iter().find(|c| &c.id == id))
+        {
+            return panel.child(pipe::pipe_inspector(w, plant, c, this, cx));
+        }
         return panel
             .child(header(Heading::h4("Elemento"), vec![], &this))
             .child(muted(
-                "Selecciona un equipo en el plano para ver sus parámetros y su bitácora.",
+                "Selecciona un equipo en el plano, o el punto de una tubería, para ver sus parámetros y su bitácora.",
                 cx,
             ));
     };

@@ -104,16 +104,21 @@ pub fn detail(
                     .on_click(run(this, cmd)),
             )
         });
+    let edit_alarms = plant.can(&w.user, Permission::EditAlarms);
     let alarms = s.alarms.iter().enumerate().map(|(i, a)| {
+        // Suprimir o sacar de servicio pide motivo: esos modos abren el editor de alarmas.
         let modes = AlarmMode::ALL.iter().fold(Menu::new(), |m, mode| {
-            let mut sensor = s.clone();
-            if let Some(x) = sensor.alarms.get_mut(i) {
-                x.mode = *mode;
-            }
+            let (this, id, mode) = (this.clone(), s.id.clone(), *mode);
             m.item(
                 MenuItem::new(mode.label())
-                    .disabled(!rules)
-                    .on_click(run(this, set(sensor))),
+                    .disabled(!edit_alarms)
+                    .on_click(move |_, cx| {
+                        let id = id.clone();
+                        this.update(cx, |w, cx| {
+                            w.set_alarm_mode(id, i, mode, cx);
+                            cx.notify();
+                        })
+                    }),
             )
         });
         let unit = plant.unit_of(s).symbol();

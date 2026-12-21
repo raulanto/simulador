@@ -1,5 +1,5 @@
 {
-  "schema": 10,
+  "schema": 11,
   "name": "Proyecto vacío",
   "mode": "Test",
   "equipment": [],
@@ -31,7 +31,9 @@
         "AdjustInventory",
         "ManageBatches",
         "AcknowledgeAlerts",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     },
     {
@@ -49,7 +51,9 @@
         "ManageBatches",
         "AcknowledgeAlerts",
         "ManageUsers",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     }
   ],

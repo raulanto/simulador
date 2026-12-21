@@ -67,6 +67,18 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             equipment_id,
         } => super::sensor::add_sensor(p, instrument_id, equipment_id),
         EditCommand::RemoveSensor { sensor_id } => super::sensor::remove_sensor(p, sensor_id),
+        EditCommand::AddSensorOnPipe {
+            instrument_id,
+            connection_id,
+            at_pct,
+        } => super::sensor::add_sensor_on_pipe(p, instrument_id, connection_id, *at_pct),
+        EditCommand::SetAlarms { sensor_id, alarms } => {
+            super::rules::set_alarms(p, sensor_id, alarms)
+        }
+        EditCommand::SetInterlock { interlock } => super::rules::set_interlock(p, interlock),
+        EditCommand::RemoveInterlock { interlock_id } => {
+            super::rules::remove_interlock(p, interlock_id)
+        }
         EditCommand::RemoveComponentType { component_id } => {
             super::params::remove_component(p, component_id)
         }
@@ -105,15 +117,7 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             equipment_id,
             power_w,
         } => super::params::set_power(p, equipment_id, *power_w),
-        EditCommand::Disconnect { connection_id } => p
-            .connections
-            .iter()
-            .position(|c| &c.id == connection_id)
-            .map(|index| Edit::Disconnect {
-                index,
-                connection: p.connections[index].clone(),
-            })
-            .ok_or_else(|| CommandError::UnknownConnection(connection_id.clone())),
+        EditCommand::Disconnect { connection_id } => super::rules::disconnect(p, connection_id),
         // Los de diseño ya los atendió `plan_design`.
         _ => Err(CommandError::EmptyBatch),
     }
@@ -133,10 +137,18 @@ fn remove(p: &Project, id: &ElementId) -> Result<Edit, CommandError> {
         return Err(CommandError::EquipmentRunning(id.clone()));
     }
     let index = p.equipment.iter().position(|e| &e.id == id).unwrap_or(0);
+    // Los sensores de sus tuberías se van con ellas.
+    let piped = |s: &crate::sensor::Sensor| {
+        s.pipe.as_ref().is_some_and(|m| {
+            p.connections
+                .iter()
+                .any(|c| c.id == m.connection_id && touches(c, id))
+        })
+    };
     Ok(Edit::Remove(Placed {
         index,
         equipment: e.clone(),
-        sensors: indexed(&p.sensors, |s| &s.equipment_id == id),
+        sensors: indexed(&p.sensors, |s| &s.equipment_id == id || piped(s)),
         connections: indexed(&p.connections, |c| touches(c, id)),
     }))
 }

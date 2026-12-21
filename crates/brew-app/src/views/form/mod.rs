@@ -203,5 +203,8 @@ pub fn open(
         Sheet::Receive => crate::views::store_forms::receive_form(w, plant, &this, cx),
         Sheet::Adjust => crate::views::store_forms::adjust_form(w, plant, &this, cx),
         Sheet::NewUser => crate::views::store_forms::user_form(w, plant, &this, cx),
+        Sheet::Alarms => crate::views::rules::alarm_form(w, plant, &this, cx),
+        Sheet::Interlock => crate::views::rules::interlock_form(w, plant, &this, cx),
+        Sheet::Sensor => crate::views::rules::sensor_sheet(w, plant, &this, cx),
     })
 }

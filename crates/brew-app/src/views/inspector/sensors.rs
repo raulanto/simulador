@@ -14,7 +14,7 @@ use gpui::{App, Entity, IntoElement, ParentElement, Styled, div};
 
 use crate::app::PlantWindow;
 use crate::views::trend::trend;
-use crate::views::{act, readout};
+use crate::views::{act, act_cx, readout};
 
 fn sensor_line(s: &Sensor) -> String {
     let unit = s.unit.symbol();
@@ -26,7 +26,7 @@ fn sensor_line(s: &Sensor) -> String {
 
 /// Qué mide y con qué, normalizado: magnitud ISO 80000, unidad con su código UCUM y el
 /// instrumento del catálogo con su principio, norma y señal.
-fn normalized(plant: &Plant, s: &Sensor) -> Vec<String> {
+pub(crate) fn normalized(plant: &Plant, s: &Sensor) -> Vec<String> {
     let letters: String = s.tag.chars().take_while(char::is_ascii_uppercase).collect();
     let function = letters.get(1..).unwrap_or_default();
     let mut out = vec![
@@ -79,6 +79,7 @@ pub fn sensors(
         .map(|s| {
             let id = s.id.clone();
             let gone = s.id.clone();
+            let (view, alarms) = (s.id.clone(), s.id.clone());
             let on = charted.is_some_and(|c| c.id == s.id);
             // Etiqueta, lectura y gráfica en una línea; los datos del sensor debajo.
             div()
@@ -110,6 +111,22 @@ pub fn sensors(
                                     ButtonVariant::Ghost
                                 })
                                 .on_click(act(this, move |w| w.show_trend(id.clone()))),
+                        )
+                        .child(
+                            IconButton::new(format!("ver-{}", s.id), IconName::Eye)
+                                .tooltip(format!("Ver el estado de {} en su pestaña", s.tag))
+                                .variant(ButtonVariant::Ghost)
+                                .on_click(act_cx(this, move |w, cx| {
+                                    w.open_sensor(view.clone(), cx)
+                                })),
+                        )
+                        .child(
+                            IconButton::new(format!("alarmas-{}", s.id), IconName::Bell)
+                                .tooltip(format!("Editar las alarmas de {}", s.tag))
+                                .variant(ButtonVariant::Ghost)
+                                .on_click(act_cx(this, move |w, cx| {
+                                    w.open_alarms(alarms.clone(), cx)
+                                })),
                         )
                         .child(
                             IconButton::new(format!("quitar-{}", s.id), IconName::Trash2)

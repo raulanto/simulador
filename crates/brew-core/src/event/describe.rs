@@ -129,6 +129,7 @@ impl EventKind {
             Self::Material(m) => m.describe(source),
             Self::Batch(b) => b.describe(source),
             Self::Access(a) => a.describe(source),
+            Self::Safety(s) => s.describe(source),
         }
     }
 }

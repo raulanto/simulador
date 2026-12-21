@@ -106,3 +106,36 @@ pub fn glycol_cooled(project: &Project, vessel: &ElementId) -> bool {
                         .any(|up| &up.to.element_id == v && fed(&up.from.element_id)))
         })
 }
+
+/// Las tuberías que recorre lo que mueve una bomba o una toma, desde el recipiente de origen
+/// hasta el de destino, y si ya pasó por un intercambiador.
+pub fn route(project: &Project, start: &ElementId) -> Vec<(ElementId, bool)> {
+    let mut back = Vec::new();
+    let mut at = start.clone();
+    for _ in 0..project.equipment.len() {
+        let Some(c) = project.connections.iter().find(|c| c.to.element_id == at) else {
+            break;
+        };
+        back.push((c.id.clone(), false));
+        at = c.from.element_id.clone();
+        if kind(project, &at).is_some_and(holds_liquid) {
+            break;
+        }
+    }
+    back.reverse();
+    let (mut at, mut cooled) = (start.clone(), false);
+    for _ in 0..project.equipment.len() {
+        let Some(c) = project.connections.iter().find(|c| c.from.element_id == at) else {
+            break;
+        };
+        back.push((c.id.clone(), cooled));
+        at = c.to.element_id.clone();
+        match kind(project, &at) {
+            Some(k) if holds_liquid(k) => break,
+            Some(EquipmentKind::HeatExchanger) => cooled = true,
+            None => break,
+            _ => {}
+        }
+    }
+    back
+}

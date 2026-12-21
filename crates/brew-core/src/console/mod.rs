@@ -10,6 +10,8 @@ use crate::{Command, ElementId, Project, Stage, UserId};
 
 /// Lo que pide una línea de la consola.
 #[derive(Debug, Clone, PartialEq)]
+// Vive lo que dura una orden escrita; no vale la pena guardar el comando en una caja.
+#[allow(clippy::large_enum_variant)]
 pub enum Request {
     /// Una orden del dominio.
     Run(Command),

@@ -64,6 +64,12 @@ impl Project {
         for i in &self.interlocks {
             self.require_equipment(&i.description, &i.equipment_id)?;
             self.validate_conditions(&i.description, &i.conditions)?;
+            if let Some((field, text)) = i.problems(self).into_iter().next() {
+                return Err(ProjectError::InvalidInterlock(format!(
+                    "«{}», {field}: {text}",
+                    i.description
+                )));
+            }
         }
         for r in &self.stages {
             let owner = r.stage.code();
@@ -95,7 +101,8 @@ impl Project {
             .map(|e| (&e.id, Some(&e.tag)))
             .chain(self.sensors.iter().map(|s| (&s.id, Some(&s.tag))))
             .chain(self.connections.iter().map(|c| (&c.id, None)))
-            .chain(self.sequences.iter().map(|s| (&s.id, None)));
+            .chain(self.sequences.iter().map(|s| (&s.id, None)))
+            .chain(self.interlocks.iter().map(|i| (&i.id, None)));
         for (id, tag) in elements {
             if !ids.insert(id) {
                 return Err(ProjectError::DuplicateId(id.clone()));
@@ -155,6 +162,15 @@ impl Project {
             return Err(ProjectError::UnknownEquipment {
                 sensor: s.id.clone(),
                 equipment: s.equipment_id.clone(),
+            });
+        }
+        if let Some(m) = &s.pipe
+            && (self.connections.iter().all(|c| c.id != m.connection_id)
+                || !(0.0..=100.0).contains(&m.at_pct))
+        {
+            return Err(ProjectError::UnknownReference {
+                owner: s.tag.clone(),
+                id: m.connection_id.clone(),
             });
         }
         if s.unit != s.kind.unit() {

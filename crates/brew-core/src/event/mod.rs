@@ -3,9 +3,11 @@
 mod access;
 mod describe;
 mod material;
+mod safety;
 
 pub use access::AccessEvent;
 pub use material::{BatchEvent, MaterialEvent};
+pub use safety::SafetyEvent;
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -216,6 +218,7 @@ pub enum EventKind {
     Material(MaterialEvent),
     Batch(BatchEvent),
     Access(AccessEvent),
+    Safety(SafetyEvent),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

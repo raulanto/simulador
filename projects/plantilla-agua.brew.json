@@ -1,5 +1,5 @@
 {
-  "schema": 10,
+  "schema": 11,
   "name": "Planta de agua simple",
   "mode": "Test",
   "equipment": [
@@ -272,6 +272,7 @@
   ],
   "interlocks": [
     {
+      "id": "il-001",
       "equipment_id": "ba-101",
       "description": "La bomba no trabaja en seco",
       "conditions": [
@@ -282,7 +283,11 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     }
   ],
   "stages": [],
@@ -406,7 +411,9 @@
         "AdjustInventory",
         "ManageBatches",
         "AcknowledgeAlerts",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     },
     {
@@ -424,7 +431,9 @@
         "ManageBatches",
         "AcknowledgeAlerts",
         "ManageUsers",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     }
   ],

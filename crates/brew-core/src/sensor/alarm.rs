@@ -5,12 +5,15 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::event::Severity;
+use crate::event::{Severity, UserId};
 
 /// Límite de la alarma: dos altos y dos bajos.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Default,
+)]
 pub enum Limit {
     HighHigh,
+    #[default]
     High,
     Low,
     LowLow,
@@ -35,9 +38,12 @@ impl Limit {
 }
 
 /// Prioridad ISA-18.2: dice qué tan pronto hay que responder.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Default,
+)]
 pub enum Priority {
     Low,
+    #[default]
     Medium,
     High,
     Urgent,
@@ -51,7 +57,7 @@ impl Priority {
             Self::Low => "Baja",
             Self::Medium => "Media",
             Self::High => "Alta",
-            Self::Urgent => "Urgente",
+            Self::Urgent => "Crítica",
         }
     }
 
@@ -88,7 +94,7 @@ impl AlarmMode {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Alarm {
     pub limit: Limit,
     /// Valor del límite, en la unidad SI del sensor.
@@ -106,6 +112,16 @@ pub struct Alarm {
     pub off_delay_s: f64,
     #[serde(default)]
     pub mode: AlarmMode,
+    /// Por qué está suprimida o fuera de servicio, y quién la puso así.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub mode_reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode_by: Option<UserId>,
+    /// Mensaje que ve el operador y qué debe hacer (ISA-18.2, racionalización).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub message: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub action: String,
 }
 
 impl Alarm {
@@ -158,13 +174,14 @@ mod tests {
             on_delay_s: 3.0,
             off_delay_s: 0.0,
             mode: AlarmMode::InService,
+            ..Default::default()
         };
         assert!(hi.is_crossed(80.5) && !hi.is_crossed(80.0));
         assert!(!hi.is_cleared(79.5) && hi.is_cleared(78.9));
         let lo = Alarm {
             limit: Limit::LowLow,
             value: 5.0,
-            ..hi
+            ..hi.clone()
         };
         assert!(lo.is_crossed(4.0) && lo.is_cleared(6.5) && !lo.is_cleared(5.5));
         assert_eq!(Priority::Urgent.severity(), Severity::Critical);

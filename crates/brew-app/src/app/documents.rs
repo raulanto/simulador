@@ -12,12 +12,15 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 5] = [
+    pub const ALL: [Sheet; 8] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
         Sheet::Adjust,
         Sheet::NewUser,
+        Sheet::Alarms,
+        Sheet::Interlock,
+        Sheet::Sensor,
     ];
 
     pub fn id(self) -> &'static str {
@@ -27,6 +30,9 @@ impl Sheet {
             Sheet::Receive => "doc-recepcion",
             Sheet::Adjust => "doc-ajuste",
             Sheet::NewUser => "doc-usuario",
+            Sheet::Alarms => "doc-alarmas",
+            Sheet::Interlock => "doc-interbloqueo",
+            Sheet::Sensor => "doc-sensor",
         }
     }
 
@@ -40,6 +46,9 @@ impl Sheet {
             Sheet::Instrument => IconName::Gauge,
             Sheet::Receive | Sheet::Adjust => IconName::Package,
             Sheet::NewUser => IconName::Users,
+            Sheet::Alarms => IconName::Bell,
+            Sheet::Interlock => IconName::Shield,
+            Sheet::Sensor => IconName::Gauge,
         }
     }
 }
@@ -64,6 +73,24 @@ impl PlantWindow {
             Sheet::Receive => "Recibir material".into(),
             Sheet::Adjust => "Ajuste o devolución".into(),
             Sheet::NewUser => "Usuario nuevo".into(),
+            Sheet::Alarms => self
+                .form
+                .rules
+                .sensor
+                .as_ref()
+                .and_then(|id| plant?.project.sensor(id))
+                .map_or("Alarmas".into(), |s| format!("Alarmas de {}", s.tag)),
+            Sheet::Interlock => match &self.form.rules.interlock {
+                Some(i) if !i.id.0.is_empty() => format!("Interbloqueo {}", i.id),
+                _ => "Nuevo interbloqueo".into(),
+            },
+            Sheet::Sensor => self
+                .form
+                .rules
+                .view
+                .as_ref()
+                .and_then(|id| plant?.project.sensor(id))
+                .map_or("Sensor".into(), |s| format!("Sensor {}", s.tag)),
         }
     }
 

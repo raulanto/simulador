@@ -1,6 +1,7 @@
 //! El proyecto de proceso: equipos, sensores, tuberías, interbloqueos, etapas y secuencias.
 
 mod references;
+mod usage;
 mod validate;
 
 #[cfg(test)]
@@ -21,7 +22,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 10;
+pub const SCHEMA_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {

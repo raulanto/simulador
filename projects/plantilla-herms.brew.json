@@ -1,5 +1,5 @@
 {
-  "schema": 10,
+  "schema": 11,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -959,7 +959,11 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.002,
-      "alarms": []
+      "alarms": [],
+      "pipe": {
+        "connection_id": "l-009",
+        "at_pct": 60.0
+      }
     },
     {
       "id": "tt-104",
@@ -1201,6 +1205,50 @@
           "mode": "InService"
         }
       ]
+    },
+    {
+      "id": "ft-101",
+      "tag": "FT-101",
+      "kind": "Flow",
+      "unit": "LiterPerSecond",
+      "equipment_id": "p-101",
+      "instrument": "inst-flujo-magnetico",
+      "range": {
+        "min": 0.0,
+        "max": 2.0
+      },
+      "resolution": 0.001,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
+      "noise": 0.0033333333333333335,
+      "alarms": [],
+      "pipe": {
+        "connection_id": "l-003",
+        "at_pct": 50.0
+      }
+    },
+    {
+      "id": "tt-104a",
+      "tag": "TT-104A",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "hx-104",
+      "instrument": "inst-pt100",
+      "range": {
+        "min": -50.0,
+        "max": 250.0
+      },
+      "resolution": 0.1,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
+      "noise": 0.21666666666666667,
+      "alarms": [],
+      "pipe": {
+        "connection_id": "l-009",
+        "at_pct": 15.0
+      }
     }
   ],
   "connections": [
@@ -1479,6 +1527,7 @@
   ],
   "interlocks": [
     {
+      "id": "il-001",
       "equipment_id": "eh-101",
       "description": "Nivel mínimo del 20 % antes de calentar",
       "conditions": [
@@ -1489,9 +1538,14 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-002",
       "equipment_id": "eh-101",
       "description": "Sin sobretemperatura en el HLT",
       "conditions": [
@@ -1502,9 +1556,14 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-003",
       "equipment_id": "eh-103",
       "description": "Nivel mínimo del 20 % antes de calentar",
       "conditions": [
@@ -1515,9 +1574,14 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-004",
       "equipment_id": "p-101",
       "description": "La bomba no trabaja en seco",
       "conditions": [
@@ -1528,9 +1592,14 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-005",
       "equipment_id": "p-102",
       "description": "La bomba no trabaja en seco",
       "conditions": [
@@ -1541,9 +1610,14 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-006",
       "equipment_id": "p-104",
       "description": "Bomba con olla y válvula de salida abiertas",
       "conditions": [
@@ -1560,9 +1634,14 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-007",
       "equipment_id": "xv-301",
       "description": "Presión del tanque de gasificado bajo 200 kPa",
       "conditions": [
@@ -1573,7 +1652,11 @@
           }
         }
       ],
-      "on_bad_signal": "Trip"
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     }
   ],
   "stages": [
@@ -2499,7 +2582,9 @@
         "AdjustInventory",
         "ManageBatches",
         "AcknowledgeAlerts",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     },
     {
@@ -2517,7 +2602,9 @@
         "ManageBatches",
         "AcknowledgeAlerts",
         "ManageUsers",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     }
   ],

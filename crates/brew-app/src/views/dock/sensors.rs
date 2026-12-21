@@ -41,6 +41,7 @@ pub fn sensors(
             None => Badge::new("Normal").tone(severity_tone(Severity::Info)),
         };
         let id = s.id.clone();
+        let view = s.id.clone();
         let on = w.chart.as_ref() == Some(&s.id);
         div()
             .flex()
@@ -56,6 +57,14 @@ pub fn sensors(
             .child(div().w_20().text_color(muted).child(owner))
             .child(div().w_24().child(readout::reading(plant, s)))
             .child(div().flex_1().child(mark.dot()))
+            .child(
+                IconButton::new(format!("ver-{tab}-{}", s.id), IconName::Eye)
+                    .tooltip(format!("Ver el estado de {} en su pestaña", s.tag))
+                    .variant(ButtonVariant::Ghost)
+                    .on_click(crate::views::act_cx(this, move |w, cx| {
+                        w.open_sensor(view.clone(), cx)
+                    })),
+            )
             .child(
                 IconButton::new(format!("graficar-{tab}-{}", s.id), IconName::ChartLine)
                     .tooltip(format!("Graficar {} en vivo", s.tag))
