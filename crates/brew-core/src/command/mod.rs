@@ -199,6 +199,30 @@ pub enum EditCommand {
         connection_id: ElementId,
         spec: Box<crate::piping::PipeSpec>,
     },
+    /// Crea o reemplaza una clase de material (por id).
+    SetMaterialClass {
+        class: Box<crate::materials::MaterialClass>,
+    },
+    RemoveMaterialClass {
+        class_id: ElementId,
+    },
+    /// Pone (o quita, con `None`) la clase de un material.
+    AssignMaterialClass {
+        material_id: ElementId,
+        class_id: Option<ElementId>,
+    },
+    /// Crea o reemplaza un almacén con sus ubicaciones (por id).
+    SetWarehouse {
+        warehouse: Box<crate::materials::Warehouse>,
+    },
+    RemoveWarehouse {
+        warehouse_id: ElementId,
+    },
+    /// Las etapas del proyecto en orden, con sus condiciones (alta, edición, orden y bajas).
+    SetStages {
+        defs: Vec<crate::stage::StageDef>,
+        rules: Vec<crate::stage::StageRule>,
+    },
     /// Crea o reemplaza una clase de tubería (por id).
     SetPipeClass {
         class: Box<crate::piping::PipeClass>,
@@ -283,7 +307,12 @@ impl EditCommand {
             Self::SetAlarms { sensor_id, .. } => Some(sensor_id),
             Self::SetInterlock { interlock } => Some(&interlock.equipment_id),
             Self::RemoveInterlock { interlock_id } => Some(interlock_id),
-            Self::SetProjectInfo { .. } => None,
+            Self::SetProjectInfo { .. } | Self::SetStages { .. } => None,
+            Self::SetWarehouse { warehouse } => Some(&warehouse.id),
+            Self::RemoveWarehouse { warehouse_id } => Some(warehouse_id),
+            Self::SetMaterialClass { class } => Some(&class.id),
+            Self::RemoveMaterialClass { class_id } => Some(class_id),
+            Self::AssignMaterialClass { material_id, .. } => Some(material_id),
         }
     }
 }

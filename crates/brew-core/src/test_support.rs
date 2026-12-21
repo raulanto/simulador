@@ -134,6 +134,7 @@ pub fn store_project() -> Project {
         unit,
         reorder_point,
         supplier_id: Some(ElementId::new("prov-1")),
+        class: None,
     };
     p.inventory.materials = vec![
         material(

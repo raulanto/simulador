@@ -26,7 +26,8 @@ const AMOUNT: [Field; 2] = [
     Field::new("caduca", "", "Caducidad")
         .help("AAAA-MM-DD; el consumo sigue FEFO: primero lo que caduca antes"),
 ];
-const PLACE: Field = Field::new("ubicacion", "", "Ubicación").help("Por ejemplo «Bodega A · R1»");
+const PLACE: Field = Field::new("ubicacion", "", "Ubicación")
+    .help("Código o nombre de una ubicación; vacío: la primera del almacén de la configuración");
 const ADJUST: [Field; 3] = [
     Field::new("ajuste-lote", "", "Lote interno")
         .required()
@@ -148,15 +149,40 @@ pub fn adjust_form(
     } else {
         None
     };
+    let inv = &plant.project.inventory;
+    let to = w.form.warehouse.transfer_to.as_ref();
     let body = vec![
         form::section("Movimiento", "", cx)
             .child(form::grid("ajuste").children(ADJUST.iter().map(|f| field(w, f, None, &[], cx))))
             .into_any_element(),
+        form::section(
+            "Traspaso",
+            "Mueve el lote entero; la cantidad no se usa. Salir de cuarentena lo libera.",
+            cx,
+        )
+        .child(crate::views::rules::menu(
+            "traspaso-destino",
+            format!(
+                "Destino: {}",
+                to.and_then(|t| inv.locations().find(|(_, l)| &l.id == t))
+                    .map_or("elige una ubicación".to_string(), |(a, l)| format!(
+                        "{} › {}",
+                        a.code,
+                        a.path(&l.id)
+                    ))
+            ),
+            inv.locations()
+                .map(|(a, l)| (l.id.clone(), format!("{} › {}", a.code, a.path(&l.id)))),
+            can,
+            this,
+            |w, id, _| w.form.warehouse.transfer_to = Some(id),
+        ))
+        .into_any_element(),
     ];
     form::sheet(
         "dlg-ajuste",
-        "Ajuste o devolución".into(),
-        "Corrige existencias o devuelve al proveedor. El movimiento original no cambia.",
+        "Ajuste, devolución o traspaso".into(),
+        "Corrige existencias, devuelve al proveedor o cambia de ubicación. El movimiento original no cambia.",
         body,
         Submit {
             label: "Ajustar",
@@ -164,12 +190,20 @@ pub fn adjust_form(
             allowed: can,
             blocked: blocked.clone(),
             notice: w.status.clone(),
-            extra: vec![(
-                "Devolver al proveedor",
-                ButtonVariant::Secondary,
-                can && blocked.is_none(),
-                |w, cx| w.adjust(true, cx),
-            )],
+            extra: vec![
+                (
+                    "Devolver al proveedor",
+                    ButtonVariant::Secondary,
+                    can && blocked.is_none(),
+                    |w, cx| w.adjust(true, cx),
+                ),
+                (
+                    "Traspasar",
+                    ButtonVariant::Secondary,
+                    can && to.is_some() && !missing(w, &["ajuste-lote"], cx),
+                    |w, cx| w.transfer_lot(cx),
+                ),
+            ],
         },
         this,
         cx,

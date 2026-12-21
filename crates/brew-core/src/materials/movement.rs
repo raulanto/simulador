@@ -22,6 +22,8 @@ pub enum MovementKind {
     Adjustment,
     /// Devolución al proveedor.
     Return,
+    /// Traspaso del lote entero a otra ubicación (`to`); no cambia la existencia.
+    Transfer,
 }
 
 impl MovementKind {
@@ -33,6 +35,7 @@ impl MovementKind {
             Self::Consumption => "Consumo",
             Self::Adjustment => "Ajuste",
             Self::Return => "Devolución",
+            Self::Transfer => "Traspaso",
         }
     }
 }
@@ -50,6 +53,9 @@ pub struct Movement {
     pub stage: Option<Stage>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
+    /// Ubicación de destino de un traspaso.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<ElementId>,
     pub user: UserId,
     pub wall_time: Timestamp,
     pub sim_time_s: f64,

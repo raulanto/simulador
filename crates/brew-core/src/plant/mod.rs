@@ -17,6 +17,7 @@ mod sequence_material;
 mod sequence_node;
 mod sequence_step;
 mod stage;
+mod storage;
 mod tick;
 
 pub use access::AuthorizationRequest;
@@ -32,6 +33,8 @@ mod batch_tests;
 #[cfg(test)]
 mod catalog_tests;
 #[cfg(test)]
+mod class_tests;
+#[cfg(test)]
 mod design_tests;
 #[cfg(test)]
 mod diagnostic_tests;
@@ -42,6 +45,8 @@ mod graph_tests;
 #[cfg(test)]
 mod instrument_tests;
 #[cfg(test)]
+mod lot_rules_tests;
+#[cfg(test)]
 mod piping_tests;
 #[cfg(test)]
 mod rules_tests;
@@ -50,7 +55,11 @@ mod run_tests;
 #[cfg(test)]
 mod sequence_tests;
 #[cfg(test)]
+mod stages_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod warehouse_tests;
 
 use jiff::Timestamp;
 
@@ -109,7 +118,7 @@ impl Plant {
         project.validate()?;
         let name = project.name.clone();
         let mut plant = Self {
-            stage: Stage::E0Preparation,
+            stage: project.first_stage(),
             sim_time_s: 0.0,
             log: Log::default(),
             history: History::default(),
@@ -194,7 +203,7 @@ impl Plant {
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),
             Command::AcknowledgeAlert { alert_id } => self.acknowledge(alert_id),
-            Command::ForceStage { stage } => Ok(self.change_stage(*stage, true)),
+            Command::ForceStage { stage } => self.force_stage(*stage),
             Command::StartSequence { sequence_id } => self.start_sequence(sequence_id),
             Command::PauseSequence => self.pause_sequence(),
             Command::ResumeSequence => self.resume_sequence(),
@@ -225,7 +234,7 @@ impl Plant {
                 let severity = severity_of(&kind);
                 let seq = self.emit(source, severity, kind).seq as usize;
                 if let Command::ForceStage { stage } = command {
-                    self.consume_for(stage);
+                    self.entered(stage);
                 }
                 Ok(&self.log.all()[seq])
             }

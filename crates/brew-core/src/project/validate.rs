@@ -38,6 +38,13 @@ impl Project {
         if let Some(problem) = self.settings.problems().first() {
             return Err(ProjectError::InvalidSettings(problem.text.clone()));
         }
+        if let Some(problem) = self
+            .inventory
+            .warehouse_problem()
+            .or_else(|| self.inventory.class_problem())
+        {
+            return Err(ProjectError::InvalidCatalog(problem));
+        }
         if let Some(problem) = self.catalog.iter().find_map(|t| t.problem()) {
             return Err(ProjectError::InvalidCatalog(problem));
         }
@@ -92,7 +99,7 @@ impl Project {
             }
         }
         for r in &self.stages {
-            let owner = r.stage.code();
+            let owner = &self.stage_code(r.stage);
             self.validate_conditions(owner, &r.entry)?;
             self.validate_conditions(owner, &r.exit)?;
         }

@@ -1,5 +1,5 @@
 {
-  "schema": 13,
+  "schema": 14,
   "name": "Proyecto vacío",
   "mode": "Test",
   "equipment": [],
@@ -7,6 +7,14 @@
   "connections": [],
   "interlocks": [],
   "stages": [],
+  "stage_defs": [
+    {
+      "id": 0,
+      "code": "P0",
+      "name": "Operación",
+      "can_force": true
+    }
+  ],
   "sequences": [],
   "roles": [
     {
@@ -75,6 +83,113 @@
     }
   ],
   "inventory": {
+    "warehouses": [
+      {
+        "id": "alm-principal",
+        "code": "AP",
+        "name": "Almacén principal",
+        "kind": "RawMaterial",
+        "locations": [
+          {
+            "id": "Recepción",
+            "code": "Recepción",
+            "name": "Recepción"
+          }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "id": "mc-malt",
+        "code": "MAL",
+        "name": "Malta",
+        "unit": "Kilogram",
+        "model": "Malt",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-hops",
+        "code": "LÚP",
+        "name": "Lúpulo",
+        "unit": "Kilogram",
+        "model": "Hops",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-yeast",
+        "code": "LEV",
+        "name": "Levadura",
+        "unit": "Piece",
+        "model": "Yeast",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-water",
+        "code": "AGU",
+        "name": "Agua",
+        "unit": "Liter",
+        "model": "Water",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-co2",
+        "code": "CO₂",
+        "name": "CO₂",
+        "unit": "Kilogram",
+        "model": "Co2",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-sanitizer",
+        "code": "SAN",
+        "name": "Sanitizante",
+        "unit": "Liter",
+        "model": "Sanitizer",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-bottle",
+        "code": "BOT",
+        "name": "Botella",
+        "unit": "Piece",
+        "model": "Bottle",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-cap",
+        "code": "TAP",
+        "name": "Tapa",
+        "unit": "Piece",
+        "model": "Cap",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-label",
+        "code": "ETI",
+        "name": "Etiqueta",
+        "unit": "Piece",
+        "model": "Label",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      }
+    ],
     "suppliers": [],
     "materials": [],
     "lots": [],

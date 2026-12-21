@@ -9,7 +9,7 @@ use brew_core::{ElementId, Project};
 use super::Simulation;
 use super::pipe::{PUMP_HEAD_PA, PipeState, water};
 use crate::flow::{self, PUMP_LPS, SUPPLY_LPS};
-use crate::vessel::{AMBIENT_C, Liquid, WATER_DENSITY};
+use crate::vessel::{Liquid, WATER_DENSITY};
 
 /// NPSH requerido por defecto, m (la ficha de la bomba no lo trae).
 const NPSH_REQUIRED_M: f64 = 2.0;
@@ -200,9 +200,9 @@ impl Simulation {
         if segs.iter().any(|s| s.data.is_some() && s.line.is_none()) {
             return;
         }
-        let (arrived, _) = self.walk(&segs, SUPPLY_LPS * dt, water(), dt, None);
+        let (arrived, _) = self.walk(&segs, SUPPLY_LPS * dt, water(self.ambient_c), dt, None);
         if let Some(dst) = self.vessels.get_mut(&path.to) {
-            dst.fill(arrived, AMBIENT_C, WATER_DENSITY);
+            dst.fill(arrived, self.ambient_c, WATER_DENSITY);
         }
     }
 

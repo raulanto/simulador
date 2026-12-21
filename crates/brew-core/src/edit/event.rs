@@ -167,6 +167,46 @@ impl Edit {
                 ),
                 (None, None) => (ElementId::new("catalogo"), EventKind::Restacked),
             },
+            Self::Warehouse { from, to, .. } => match (from, to) {
+                (_, Some(w)) => (
+                    w.id.clone(),
+                    EventKind::WarehouseSaved {
+                        code: w.code.clone(),
+                    },
+                ),
+                (Some(w), None) => (
+                    w.id.clone(),
+                    EventKind::WarehouseRemoved {
+                        code: w.code.clone(),
+                    },
+                ),
+                (None, None) => (ElementId::new("almacen"), EventKind::Restacked),
+            },
+            Self::MaterialClass { from, to, .. } => match (from, to) {
+                (_, Some(c)) => (
+                    c.id.clone(),
+                    EventKind::MaterialClassSaved {
+                        code: c.code.clone(),
+                    },
+                ),
+                (Some(c), None) => (
+                    c.id.clone(),
+                    EventKind::MaterialClassRemoved {
+                        code: c.code.clone(),
+                    },
+                ),
+                (None, None) => (ElementId::new("clases"), EventKind::Restacked),
+            },
+            Self::ClassOf { material, to, .. } => (
+                material.clone(),
+                EventKind::MaterialClassAssigned { class: to.clone() },
+            ),
+            Self::Stages { to, .. } => (
+                ElementId::new("etapas"),
+                EventKind::StagesChanged {
+                    codes: to.0.iter().map(|d| d.code.clone()).collect(),
+                },
+            ),
             Self::Mount { from, to, .. } => match (from, to) {
                 (_, Some(s)) => (
                     s.id.clone(),

@@ -97,6 +97,12 @@ pub enum Sheet {
     LineList,
     /// Configuración del proyecto abierto.
     Settings,
+    /// Las etapas del proyecto (`StageForm`).
+    Stages,
+    /// Almacenes y ubicaciones (`WarehouseForm`).
+    Warehouses,
+    /// Clases de material (`ClassForm`).
+    MaterialClasses,
 }
 
 #[derive(Default)]
@@ -130,6 +136,9 @@ pub struct StoreForm {
     pub rules: super::rules_form::RulesForm,
     /// Líneas, clases de tubería y problemas de línea.
     pub pipe: super::pipe_edit::PipeForm,
+    pub stages: super::stage_edit::StageForm,
+    pub warehouse: super::warehouse_edit::WarehouseForm,
+    pub class: super::class_edit::ClassForm,
 }
 
 impl StoreForm {
@@ -173,6 +182,9 @@ impl PlantWindow {
             .copied()
             .chain(super::rules_form::rules_fields())
             .chain(super::pipe_edit::pipe_fields())
+            .chain(super::stage_edit::stage_fields())
+            .chain(super::warehouse_edit::warehouse_fields())
+            .chain(super::class_edit::class_fields())
         {
             let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
             self.form.fields.push((key, f));

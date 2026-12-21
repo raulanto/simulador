@@ -22,7 +22,10 @@ pub const FIELDS: [(&str, &str); 12] = [
     ("np-fecha", "Formato de fecha, por ejemplo AAAA-MM-DD"),
     ("np-almacen", "Nombre del almacén principal"),
     ("np-prefijo", "Prefijo del lote interno, por ejemplo L"),
-    ("np-formato", "Formato: {prefijo}, {n} y {fecha}"),
+    (
+        "np-formato",
+        "Formato: {prefijo}, {n}, {fecha}, {aammdd}, {material}, {almacen}",
+    ),
     ("np-usuario", "Nombre del usuario nuevo"),
 ];
 

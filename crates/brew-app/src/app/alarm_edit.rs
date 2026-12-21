@@ -152,11 +152,17 @@ impl PlantWindow {
             self.form.rules.alarms.remove(at);
             return;
         }
-        let span = s.range.max - s.range.min;
+        // Banda muerta y retardo: los de la configuración del proyecto (sección Alertas).
+        let defaults = self
+            .plant
+            .as_ref()
+            .map(|p| p.project.settings.alerts.clone())
+            .unwrap_or_default();
         let a = Alarm {
             limit,
             value: suggested(&s, limit),
-            deadband: 0.01 * span,
+            deadband: defaults.hysteresis,
+            on_delay_s: defaults.delay_s,
             priority: if matches!(limit, Limit::HighHigh | Limit::LowLow) {
                 brew_core::Priority::High
             } else {

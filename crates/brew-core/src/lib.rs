@@ -68,6 +68,6 @@ pub use sequence::{
     RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepParams, Token,
 };
 pub use settings::{PickPolicy, Settings};
-pub use stage::{Stage, StageRule};
+pub use stage::{Stage, StageDef, StageRule, brewing_stages};
 pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};
 pub use units::{DisplayUnit, PositionMm, Range, SizeMm, Unit, UnitContext};

@@ -99,11 +99,7 @@ impl Plant {
             supplier_lot: format!("SIM-{n:03}"),
             quantity: p.quantity,
             expires: None,
-            location: if p.location.is_empty() {
-                "Recepción".into()
-            } else {
-                p.location.clone()
-            },
+            location: p.location.clone(),
             order: None,
         };
         let done = self.inventory(&receive);

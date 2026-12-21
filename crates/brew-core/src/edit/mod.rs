@@ -4,12 +4,15 @@
 mod apply;
 mod event;
 mod history;
+mod material_class;
 mod params;
 mod piping;
 mod plan;
 mod rules;
 mod sensor;
+mod stages;
 mod style;
+mod warehouse;
 
 pub use history::History;
 pub(crate) use plan::plan;
@@ -127,6 +130,29 @@ pub enum Edit {
         from: Option<Box<crate::piping::PipeClass>>,
         to: Option<Box<crate::piping::PipeClass>>,
     },
+    /// Crear (`from` vacío), reemplazar o borrar (`to` vacío) un almacén con sus ubicaciones.
+    Warehouse {
+        index: usize,
+        from: Option<Box<crate::materials::Warehouse>>,
+        to: Option<Box<crate::materials::Warehouse>>,
+    },
+    /// Crear, reemplazar o borrar una clase de material.
+    MaterialClass {
+        index: usize,
+        from: Option<Box<crate::materials::MaterialClass>>,
+        to: Option<Box<crate::materials::MaterialClass>>,
+    },
+    /// La clase de un material, antes y después.
+    ClassOf {
+        material: ElementId,
+        from: Option<ElementId>,
+        to: Option<ElementId>,
+    },
+    /// La lista de etapas y sus condiciones, antes y después.
+    Stages {
+        from: Box<(Vec<crate::stage::StageDef>, Vec<crate::stage::StageRule>)>,
+        to: Box<(Vec<crate::stage::StageDef>, Vec<crate::stage::StageRule>)>,
+    },
     /// Montar (`from` vacío) o quitar (`to` vacío) un sensor, en su posición de la lista.
     Mount {
         index: usize,
@@ -234,11 +260,27 @@ impl Edit {
                 from: to,
                 to: from,
             },
+            Self::Warehouse { index, from, to } => Self::Warehouse {
+                index,
+                from: to,
+                to: from,
+            },
+            Self::MaterialClass { index, from, to } => Self::MaterialClass {
+                index,
+                from: to,
+                to: from,
+            },
+            Self::ClassOf { material, from, to } => Self::ClassOf {
+                material,
+                from: to,
+                to: from,
+            },
             Self::Mount { index, from, to } => Self::Mount {
                 index,
                 from: to,
                 to: from,
             },
+            Self::Stages { from, to } => Self::Stages { from: to, to: from },
             Self::Batch { label, edits } => Self::Batch {
                 label,
                 edits: edits.iter().rev().map(Edit::inverse).collect(),

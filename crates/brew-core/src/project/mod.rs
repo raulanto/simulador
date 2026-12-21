@@ -1,6 +1,8 @@
 //! El proyecto de proceso: equipos, sensores, tuberías, interbloqueos, etapas y secuencias.
 
 mod references;
+mod stages;
+mod store;
 mod usage;
 mod validate;
 
@@ -22,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 13;
+pub const SCHEMA_VERSION: u32 = 14;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -51,7 +53,11 @@ pub struct Project {
     pub sensors: Vec<Sensor>,
     pub connections: Vec<Connection>,
     pub interlocks: Vec<Interlock>,
+    /// Condiciones de cada etapa, por id.
     pub stages: Vec<StageRule>,
+    /// Las etapas del proceso en orden (esquema 14); sin la lista, las de la cervecería.
+    #[serde(default = "crate::stage::brewing_stages")]
+    pub stage_defs: Vec<crate::stage::StageDef>,
     pub sequences: Vec<Sequence>,
     // Fase 1d. Vacíos en archivos anteriores; la migración v3_a_v4 pone los roles base.
     #[serde(default)]
@@ -89,6 +95,7 @@ impl Project {
             connections: Vec::new(),
             interlocks: Vec::new(),
             stages: Vec::new(),
+            stage_defs: crate::stage::brewing_stages(),
             sequences: Vec::new(),
             roles: Vec::new(),
             users: Vec::new(),

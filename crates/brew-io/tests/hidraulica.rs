@@ -114,3 +114,16 @@ fn leak_loses_product_and_rupture_loses_all_with_events() {
         EventKind::Piping(brew_core::event::PipingEvent::Rupture)
     )));
 }
+
+/// La temperatura ambiente de la configuración es la de los recipientes vacíos y hacia la que
+/// se enfrían.
+#[test]
+fn ambient_temperature_comes_from_the_project_settings() {
+    let mut project = brew_store::load(TEMPLATE).unwrap_or_else(|e| panic!("{e}"));
+    project.settings.simulation.ambient_c = 30.0;
+    let driver = SimDriver::new(&project, 7, 1.0);
+    let sim = driver.simulation();
+    assert_eq!(sim.ambient_c(), 30.0);
+    let tank = sim.vessel(&id("tk-101")).map(|v| v.temp_c);
+    assert_eq!(tank, Some(30.0));
+}

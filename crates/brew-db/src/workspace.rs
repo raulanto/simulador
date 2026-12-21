@@ -36,8 +36,11 @@ impl Workspace {
 
     fn ready(mut conn: Connection) -> Result<Self, DbError> {
         conn.pragma_update(None, "foreign_keys", true)?;
-        crate::schema::migrate(&mut conn)?;
+        let was = crate::schema::migrate(&mut conn)?;
         let mut ws = Self { conn };
+        if was < crate::schema::TABLES_SINCE {
+            ws.resync_all()?;
+        }
         ws.seed()?;
         Ok(ws)
     }

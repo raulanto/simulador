@@ -1,6 +1,6 @@
-//! La etapa actual entre E0 y E9, con el avance de sus condiciones de salida.
+//! La etapa actual entre las del proyecto, con el avance de sus condiciones de salida.
 
-use brew_core::{Command, Plant, Stage};
+use brew_core::{Command, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     forms::Choice,
@@ -16,7 +16,7 @@ use crate::app::PlantWindow;
 /// La etapa y el avance en una línea, para la franja compacta.
 pub fn summary(plant: &Plant) -> String {
     let (met, total) = plant.stage_progress();
-    let head = format!("{} · {}", plant.stage.code(), plant.stage.label());
+    let head = plant.project.stage_text(plant.stage);
     match plant.stage_blocker() {
         Some(reason) => format!("{head} · {met} de {total} condiciones · falta: {reason}"),
         None if total == 0 => format!("{head} · sin condiciones de salida"),
@@ -26,7 +26,12 @@ pub fn summary(plant: &Plant) -> String {
 
 pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
     let colors = &cx.theme().colors;
-    let steps = Stage::ALL.map(|s| Choice::new(s.code(), s.code()));
+    let defs = &plant.project.stage_defs;
+    let steps: Vec<Choice> = defs
+        .iter()
+        .map(|d| Choice::new(d.code.clone(), d.code.clone()))
+        .collect();
+    let at = plant.project.stage_position(plant.stage).unwrap_or(0);
     let (met, total) = plant.stage_progress();
     let progress = if total == 0 {
         0.0
@@ -38,7 +43,10 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
         None if total == 0 => "Sin condiciones de salida: avanza solo si se fuerza".into(),
         None => format!("{met} de {total} condiciones"),
     };
-    let next = plant.stage.next();
+    let next = plant
+        .project
+        .next_stage(plant.stage)
+        .filter(|s| plant.project.stage_def(*s).is_some_and(|d| d.can_force));
     div()
         .flex()
         .items_center()
@@ -50,7 +58,7 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
                 .flex_shrink(1.0)
                 .min_w(px(360.0))
                 .w(px(720.0))
-                .child(Steps::new("etapas", steps, plant.stage as usize)),
+                .child(Steps::new("etapas", steps, at)),
         )
         .child(
             div()
@@ -59,11 +67,11 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
                 .flex_1()
                 .min_w(px(220.0))
                 .gap_1()
-                .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(format!(
-                    "{} · {}",
-                    plant.stage.code(),
-                    plant.stage.label()
-                )))
+                .child(
+                    div()
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .child(plant.project.stage_text(plant.stage)),
+                )
                 .child(ProgressBar::new("avance-etapa", progress))
                 .child(
                     div()
@@ -74,11 +82,21 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
                         .child(detail),
                 ),
         )
+        .child(
+            div().flex_none().child(
+                Button::new("editar-etapas", "Etapas…")
+                    .variant(ButtonVariant::Ghost)
+                    .on_click(super::act_cx(&this, |w, cx| w.open_stages(cx))),
+            ),
+        )
         .children(next.map(|stage| {
             div().flex_none().child(
-                Button::new("forzar", format!("Forzar {}", stage.code()))
-                    .variant(ButtonVariant::Outline)
-                    .on_click(act(&this, move |w| w.run(Command::ForceStage { stage }))),
+                Button::new(
+                    "forzar",
+                    format!("Forzar {}", plant.project.stage_code(stage)),
+                )
+                .variant(ButtonVariant::Outline)
+                .on_click(act(&this, move |w| w.run(Command::ForceStage { stage }))),
             )
         }))
 }

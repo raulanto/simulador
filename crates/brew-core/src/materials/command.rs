@@ -31,6 +31,12 @@ pub enum InventoryCommand {
         delta: f64,
         reason: String,
     },
+    /// Traspaso del lote entero a otra ubicación (id, código o nombre).
+    Transfer {
+        lot_id: ElementId,
+        to: String,
+        reason: String,
+    },
     /// Devolución al proveedor de lo que no está apartado.
     Return {
         lot_id: ElementId,
@@ -45,13 +51,18 @@ impl InventoryCommand {
             Self::Receive { .. } => None,
             Self::Inspect { lot_id, .. }
             | Self::Adjust { lot_id, .. }
-            | Self::Return { lot_id, .. } => Some(lot_id),
+            | Self::Return { lot_id, .. }
+            | Self::Transfer { lot_id, .. } => Some(lot_id),
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Error)]
 pub enum MaterialError {
+    #[error("ubicación inexistente: {0}")]
+    UnknownLocation(String),
+    #[error("{0}")]
+    Rule(String),
     #[error("material inexistente: {0}")]
     UnknownMaterial(ElementId),
     #[error("proveedor inexistente: {0}")]

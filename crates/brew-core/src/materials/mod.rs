@@ -2,21 +2,25 @@
 //! Las existencias se calculan siempre a partir de los movimientos; una corrección es un
 //! ajuste nuevo con motivo, nunca una edición.
 
+mod class;
 mod command;
 mod lot;
 mod movement;
 mod stock;
 mod trace;
+mod warehouse;
 mod warnings;
 
 #[cfg(test)]
 mod tests;
 
+pub use class::MaterialClass;
 pub use command::{InventoryCommand, MaterialError};
 pub use lot::{Inspection, Lot, LotStatus};
 pub use movement::{Movement, MovementKind};
 pub use stock::Pick;
 pub use trace::Trace;
+pub use warehouse::{Location, Warehouse, WarehouseKind};
 pub use warnings::{StockWarning, WarningKind};
 
 use serde::{Deserialize, Serialize};
@@ -74,6 +78,8 @@ pub enum MaterialUnit {
 }
 
 impl MaterialUnit {
+    pub const ALL: [MaterialUnit; 3] = [Self::Kilogram, Self::Liter, Self::Piece];
+
     pub fn symbol(self) -> &'static str {
         match self {
             Self::Kilogram => "kg",
@@ -94,6 +100,9 @@ pub struct Material {
     pub reorder_point: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supplier_id: Option<ElementId>,
+    /// Clase del proyecto (`Inventory::classes`) con las reglas de almacén del material.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class: Option<ElementId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -106,6 +115,10 @@ pub struct Supplier {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Inventory {
+    /// Almacenes con sus ubicaciones; sin ninguno, la ubicación de un lote es texto libre.
+    pub warehouses: Vec<Warehouse>,
+    /// Clases de material con sus reglas.
+    pub classes: Vec<MaterialClass>,
     pub suppliers: Vec<Supplier>,
     pub materials: Vec<Material>,
     pub lots: Vec<Lot>,
@@ -114,6 +127,18 @@ pub struct Inventory {
 }
 
 impl Inventory {
+    /// El catálogo sin existencias: materiales, proveedores, clases y almacenes; sin lotes ni
+    /// movimientos.
+    pub fn catalog_only(&self) -> Inventory {
+        Inventory {
+            warehouses: self.warehouses.clone(),
+            classes: self.classes.clone(),
+            suppliers: self.suppliers.clone(),
+            materials: self.materials.clone(),
+            ..Inventory::default()
+        }
+    }
+
     pub fn material(&self, id: &ElementId) -> Option<&Material> {
         self.materials.iter().find(|m| &m.id == id)
     }
@@ -135,7 +160,9 @@ impl Inventory {
         &self.movements[self.movements.len() - 1]
     }
 
-    /// Código del siguiente lote interno: L-0001, L-0002…
+    /// Código del siguiente lote interno: L-0001, L-0002… (la planta usa el formato del
+    /// proyecto, `Plant::next_lot_code`).
+    #[cfg(test)]
     pub(crate) fn next_lot_id(&self) -> ElementId {
         ElementId::new(format!("L-{:04}", self.lots.len() + 1))
     }

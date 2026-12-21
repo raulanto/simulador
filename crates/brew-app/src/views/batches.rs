@@ -183,11 +183,11 @@ pub fn batches(
         .min_h_0()
         .gap_2()
         .overflow_y_scroll()
-        .child(div().text_sm().child(format!(
-            "Etapa {} · {}",
-            plant.stage.code(),
-            plant.stage.label()
-        )))
+        .child(
+            div()
+                .text_sm()
+                .child(format!("Etapa {}", plant.project.stage_text(plant.stage))),
+        )
         .children(create)
         .child(
             div()

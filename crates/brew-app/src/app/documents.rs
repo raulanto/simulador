@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 12] = [
+    pub const ALL: [Sheet; 15] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -25,6 +25,9 @@ impl Sheet {
         Sheet::PipeClasses,
         Sheet::LineList,
         Sheet::Settings,
+        Sheet::Stages,
+        Sheet::Warehouses,
+        Sheet::MaterialClasses,
     ];
 
     pub fn id(self) -> &'static str {
@@ -41,6 +44,9 @@ impl Sheet {
             Sheet::PipeClasses => "doc-clases-tuberia",
             Sheet::LineList => "doc-lista-lineas",
             Sheet::Settings => "doc-configuracion",
+            Sheet::Stages => "doc-etapas",
+            Sheet::Warehouses => "doc-almacenes",
+            Sheet::MaterialClasses => "doc-clases-material",
         }
     }
 
@@ -60,6 +66,9 @@ impl Sheet {
             Sheet::Line | Sheet::PipeClasses => IconName::Spline,
             Sheet::LineList => IconName::Table,
             Sheet::Settings => IconName::Settings,
+            Sheet::Stages => IconName::ListChecks,
+            Sheet::Warehouses => IconName::Package,
+            Sheet::MaterialClasses => IconName::Table,
         }
     }
 }
@@ -82,7 +91,7 @@ impl PlantWindow {
                 .and_then(|id| plant?.project.instruments.iter().find(|i| &i.id == id))
                 .map_or("Nuevo instrumento".into(), |i| i.name.clone()),
             Sheet::Receive => "Recibir material".into(),
-            Sheet::Adjust => "Ajuste o devolución".into(),
+            Sheet::Adjust => "Ajuste, devolución o traspaso".into(),
             Sheet::NewUser => "Usuario nuevo".into(),
             Sheet::Alarms => self
                 .form
@@ -113,6 +122,9 @@ impl PlantWindow {
             Sheet::PipeClasses => "Especificaciones de tubería".into(),
             Sheet::LineList => "Lista de líneas".into(),
             Sheet::Settings => format!("Configuración de «{}»", self.setup.np.name),
+            Sheet::Stages => "Etapas del proceso".into(),
+            Sheet::Warehouses => "Almacenes y ubicaciones".into(),
+            Sheet::MaterialClasses => "Clases de material".into(),
         }
     }
 

@@ -49,6 +49,10 @@ impl Plant {
     }
 
     pub(super) fn record(&mut self, e: Entry) {
+        self.record_to(e, None);
+    }
+
+    pub(super) fn record_to(&mut self, e: Entry, to: Option<ElementId>) {
         let m = Movement {
             seq: self.project.inventory.movements().len() as u64,
             kind: e.kind,
@@ -57,6 +61,7 @@ impl Plant {
             batch_id: e.batch.cloned(),
             stage: e.stage,
             reason: e.reason.into(),
+            to,
             user: self.user_or_plant(),
             wall_time: self.wall_time,
             sim_time_s: self.sim_time_s,
@@ -83,19 +88,38 @@ impl Plant {
                 inv.supplier(supplier_id)
                     .ok_or_else(|| MaterialError::UnknownSupplier(supplier_id.clone()))?;
                 let quantity = positive(*quantity)?;
+                let class = inv.class_of(material_id);
+                let supplier_lot = match supplier_lot.trim() {
+                    "" if class.is_some_and(|c| !c.requires_lot) => "S/L",
+                    t => t,
+                };
+                if let Some(p) = crate::settings::supplier_lot_problem(supplier_lot) {
+                    return Err(MaterialError::Rule(p).into());
+                }
+                if expires.is_none() && class.is_some_and(|c| c.requires_expiry) {
+                    return Err(MaterialError::Missing("la caducidad (la pide la clase)").into());
+                }
+                let place = self.receiving_location(location, material_id)?;
+                self.check_receipt_fits(&place, quantity)?;
+                self.check_storage(material_id, &place)?;
+                let inspect = self.project.inspection_required(material_id);
                 let lot = Lot {
-                    id: inv.next_lot_id(),
+                    id: self.next_lot_code(material_id, &place),
                     material_id: material_id.clone(),
                     supplier_id: supplier_id.clone(),
-                    supplier_lot: required(supplier_lot, "el lote del proveedor")?,
+                    supplier_lot: supplier_lot.into(),
                     document: required(document, "la factura o remisión")?,
                     order: order
                         .as_ref()
                         .map(|o| o.trim().to_string())
                         .filter(|o| !o.is_empty()),
                     expires: *expires,
-                    location: required(location, "la ubicación")?,
-                    status: LotStatus::Quarantine,
+                    location: place,
+                    status: if inspect {
+                        LotStatus::Quarantine
+                    } else {
+                        LotStatus::Approved
+                    },
                     notes: String::new(),
                     received_by: self.user_or_plant(),
                     received_at: self.wall_time,
@@ -105,6 +129,7 @@ impl Plant {
                     quantity,
                     unit: material.unit.symbol().into(),
                     supplier_lot: lot.supplier_lot.clone(),
+                    approved: !inspect,
                 };
                 let id = lot.id.clone();
                 self.project.inventory.lots.push(lot);
@@ -139,6 +164,9 @@ impl Plant {
                     status: lot.status,
                     notes: lot.notes.clone(),
                 };
+                if lot.status == LotStatus::Rejected {
+                    self.quarantine_rejected(lot_id);
+                }
                 Ok((lot_id.clone(), EventKind::Material(kind)))
             }
             InventoryCommand::Adjust {
@@ -171,6 +199,7 @@ impl Plant {
                     }),
                 ))
             }
+            InventoryCommand::Transfer { lot_id, to, reason } => self.transfer(lot_id, to, reason),
             InventoryCommand::Return {
                 lot_id,
                 quantity,

@@ -143,7 +143,17 @@ pub fn materials(
                         .on_click(act(&this, |w| w.open_sheet(Sheet::Receive))),
                 )
                 .child(
-                    Button::new("abrir-ajuste", "Ajuste o devolución")
+                    Button::new("abrir-almacenes", "Almacenes y ubicaciones")
+                        .variant(ButtonVariant::Outline)
+                        .on_click(super::act_cx(&this, |w, cx| w.open_warehouses(cx))),
+                )
+                .child(
+                    Button::new("abrir-clases", "Clases de material")
+                        .variant(ButtonVariant::Outline)
+                        .on_click(super::act_cx(&this, |w, cx| w.open_classes(cx))),
+                )
+                .child(
+                    Button::new("abrir-ajuste", "Ajuste, devolución o traspaso")
                         .variant(ButtonVariant::Outline)
                         .disabled(!adjust_ok)
                         .on_click(act(&this, |w| w.open_sheet(Sheet::Adjust))),

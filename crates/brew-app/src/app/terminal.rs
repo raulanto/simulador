@@ -95,9 +95,8 @@ impl PlantWindow {
                     .stage_blocker()
                     .map_or(String::new(), |b| format!(" · falta: {b}"));
                 ok(format!(
-                    "{} · {} · {met} de {all} condiciones{why}",
-                    plant.stage.code(),
-                    plant.stage.label()
+                    "{} · {met} de {all} condiciones{why}",
+                    plant.project.stage_text(plant.stage)
                 ))
             }
             Request::Alerts => {

@@ -3,11 +3,13 @@
 //! Lo demás se guarda desde ya y lo consume la segunda ronda (varios almacenes, reglas de lote).
 
 mod check;
+mod lot;
 mod units;
 
 use serde::{Deserialize, Serialize};
 
 pub use check::Problem;
+pub use lot::{LOT_TOKENS, supplier_lot_problem};
 pub use units::Units;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -115,7 +117,8 @@ pub struct Store {
     pub warehouse: String,
     /// Prefijo del lote interno, por ejemplo `L`.
     pub lot_prefix: String,
-    /// Formato del lote interno: `{prefijo}`, `{n}` (contador) y `{fecha}`.
+    /// Formato del lote interno: `{prefijo}`, `{n}` (contador), `{fecha}`, `{aammdd}`,
+    /// `{material}` y `{almacen}` (`lot.rs`).
     pub lot_format: String,
     /// Días antes de la caducidad en que se avisa.
     pub expiry_alert_days: u32,

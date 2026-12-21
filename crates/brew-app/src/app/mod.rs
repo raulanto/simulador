@@ -3,6 +3,7 @@
 mod actions;
 pub mod alarm_edit;
 mod catalog_edit;
+pub mod class_edit;
 mod design;
 pub mod dock;
 pub mod documents;
@@ -24,10 +25,12 @@ pub mod sequence_window;
 pub mod session;
 pub mod setup;
 mod snap;
+pub mod stage_edit;
 pub mod store_form;
 pub mod strip;
 mod terminal;
 mod terminal_store;
+pub mod warehouse_edit;
 pub mod workspace;
 
 use std::cell::Cell;

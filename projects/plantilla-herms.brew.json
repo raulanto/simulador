@@ -1,5 +1,5 @@
 {
-  "schema": 13,
+  "schema": 14,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -1997,7 +1997,7 @@
   ],
   "stages": [
     {
-      "stage": "E0Preparation",
+      "stage": 0,
       "entry": [],
       "exit": [
         "NoEquipmentFault",
@@ -2005,7 +2005,7 @@
       ]
     },
     {
-      "stage": "E1WaterHeating",
+      "stage": 1,
       "entry": [],
       "exit": [
         {
@@ -2017,7 +2017,7 @@
       ]
     },
     {
-      "stage": "E2Mashing",
+      "stage": 2,
       "entry": [],
       "exit": [
         {
@@ -2029,7 +2029,7 @@
       ]
     },
     {
-      "stage": "E3Lautering",
+      "stage": 3,
       "entry": [],
       "exit": [
         {
@@ -2047,7 +2047,7 @@
       ]
     },
     {
-      "stage": "E4Boil",
+      "stage": 4,
       "entry": [],
       "exit": [
         {
@@ -2059,7 +2059,7 @@
       ]
     },
     {
-      "stage": "E5CoolingPitching",
+      "stage": 5,
       "entry": [],
       "exit": [
         {
@@ -2077,7 +2077,7 @@
       ]
     },
     {
-      "stage": "E6Fermentation",
+      "stage": 6,
       "entry": [],
       "exit": [
         {
@@ -2089,7 +2089,7 @@
       ]
     },
     {
-      "stage": "E7Conditioning",
+      "stage": 7,
       "entry": [],
       "exit": [
         {
@@ -2099,6 +2099,68 @@
           }
         }
       ]
+    }
+  ],
+  "stage_defs": [
+    {
+      "id": 0,
+      "code": "E0",
+      "name": "Preparación",
+      "can_force": true
+    },
+    {
+      "id": 1,
+      "code": "E1",
+      "name": "Calentamiento de agua",
+      "can_force": true
+    },
+    {
+      "id": 2,
+      "code": "E2",
+      "name": "Macerado",
+      "can_force": true
+    },
+    {
+      "id": 3,
+      "code": "E3",
+      "name": "Recirculado y lavado",
+      "can_force": true
+    },
+    {
+      "id": 4,
+      "code": "E4",
+      "name": "Hervor",
+      "can_force": true
+    },
+    {
+      "id": 5,
+      "code": "E5",
+      "name": "Enfriado e inoculación",
+      "can_force": true
+    },
+    {
+      "id": 6,
+      "code": "E6",
+      "name": "Fermentación",
+      "can_force": true
+    },
+    {
+      "id": 7,
+      "code": "E7",
+      "name": "Madurado y carbonatación",
+      "can_force": true
+    },
+    {
+      "id": 8,
+      "code": "E8",
+      "name": "Listo para envasado",
+      "can_force": true
+    },
+    {
+      "id": 9,
+      "code": "E9",
+      "name": "Cierre del lote",
+      "can_force": true
     }
   ],
   "sequences": [
@@ -2962,6 +3024,158 @@
     }
   ],
   "inventory": {
+    "warehouses": [
+      {
+        "id": "alm-principal",
+        "code": "AP",
+        "name": "Almacén principal",
+        "kind": "RawMaterial",
+        "locations": [
+          {
+            "id": "Recepción",
+            "code": "Recepción",
+            "name": "Recepción"
+          },
+          {
+            "id": "Toma de red",
+            "code": "Toma de red",
+            "name": "Toma de red"
+          },
+          {
+            "id": "Bodega A · R1",
+            "code": "Bodega A · R1",
+            "name": "Bodega A · R1"
+          },
+          {
+            "id": "Bodega A · R2",
+            "code": "Bodega A · R2",
+            "name": "Bodega A · R2"
+          },
+          {
+            "id": "Refrigerador 1",
+            "code": "Refrigerador 1",
+            "name": "Refrigerador 1"
+          },
+          {
+            "id": "Patio de gases",
+            "code": "Patio de gases",
+            "name": "Patio de gases"
+          },
+          {
+            "id": "Bodega B",
+            "code": "Bodega B",
+            "name": "Bodega B"
+          },
+          {
+            "id": "Andén de recepción",
+            "code": "Andén de recepción",
+            "name": "Andén de recepción"
+          },
+          {
+            "id": "Bodega A",
+            "code": "Bodega A",
+            "name": "Bodega A"
+          },
+          {
+            "id": "Jaula de cuarentena",
+            "code": "Jaula de cuarentena",
+            "name": "Jaula de cuarentena"
+          }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "id": "mc-malt",
+        "code": "MAL",
+        "name": "Malta",
+        "unit": "Kilogram",
+        "model": "Malt",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-hops",
+        "code": "LÚP",
+        "name": "Lúpulo",
+        "unit": "Kilogram",
+        "model": "Hops",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-yeast",
+        "code": "LEV",
+        "name": "Levadura",
+        "unit": "Piece",
+        "model": "Yeast",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-water",
+        "code": "AGU",
+        "name": "Agua",
+        "unit": "Liter",
+        "model": "Water",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-co2",
+        "code": "CO₂",
+        "name": "CO₂",
+        "unit": "Kilogram",
+        "model": "Co2",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-sanitizer",
+        "code": "SAN",
+        "name": "Sanitizante",
+        "unit": "Liter",
+        "model": "Sanitizer",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-bottle",
+        "code": "BOT",
+        "name": "Botella",
+        "unit": "Piece",
+        "model": "Bottle",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-cap",
+        "code": "TAP",
+        "name": "Tapa",
+        "unit": "Piece",
+        "model": "Cap",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-label",
+        "code": "ETI",
+        "name": "Etiqueta",
+        "unit": "Piece",
+        "model": "Label",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      }
+    ],
     "suppliers": [
       {
         "id": "prov-malteria",
@@ -2992,7 +3206,8 @@
         "kind": "Water",
         "unit": "Liter",
         "reorder_point": 100.0,
-        "supplier_id": "prov-agua"
+        "supplier_id": "prov-agua",
+        "class": "mc-water"
       },
       {
         "id": "malta-pale",
@@ -3001,7 +3216,8 @@
         "kind": "Malt",
         "unit": "Kilogram",
         "reorder_point": 10.0,
-        "supplier_id": "prov-malteria"
+        "supplier_id": "prov-malteria",
+        "class": "mc-malt"
       },
       {
         "id": "lupulo-cascade",
@@ -3010,7 +3226,8 @@
         "kind": "Hops",
         "unit": "Kilogram",
         "reorder_point": 0.1,
-        "supplier_id": "prov-lupulos"
+        "supplier_id": "prov-lupulos",
+        "class": "mc-hops"
       },
       {
         "id": "levadura-us05",
@@ -3019,7 +3236,8 @@
         "kind": "Yeast",
         "unit": "Piece",
         "reorder_point": 2.0,
-        "supplier_id": "prov-lupulos"
+        "supplier_id": "prov-lupulos",
+        "class": "mc-yeast"
       },
       {
         "id": "co2",
@@ -3028,7 +3246,8 @@
         "kind": "Co2",
         "unit": "Kilogram",
         "reorder_point": 1.0,
-        "supplier_id": "prov-gases"
+        "supplier_id": "prov-gases",
+        "class": "mc-co2"
       },
       {
         "id": "sanitizante",
@@ -3037,7 +3256,8 @@
         "kind": "Sanitizer",
         "unit": "Liter",
         "reorder_point": 0.5,
-        "supplier_id": "prov-lupulos"
+        "supplier_id": "prov-lupulos",
+        "class": "mc-sanitizer"
       },
       {
         "id": "botella-355",
@@ -3046,7 +3266,8 @@
         "kind": "Bottle",
         "unit": "Piece",
         "reorder_point": 0.0,
-        "supplier_id": "prov-envases"
+        "supplier_id": "prov-envases",
+        "class": "mc-bottle"
       },
       {
         "id": "tapa-26",
@@ -3055,7 +3276,8 @@
         "kind": "Cap",
         "unit": "Piece",
         "reorder_point": 0.0,
-        "supplier_id": "prov-envases"
+        "supplier_id": "prov-envases",
+        "class": "mc-cap"
       },
       {
         "id": "etiqueta-pale",
@@ -3064,7 +3286,8 @@
         "kind": "Label",
         "unit": "Piece",
         "reorder_point": 0.0,
-        "supplier_id": "prov-envases"
+        "supplier_id": "prov-envases",
+        "class": "mc-label"
       }
     ],
     "lots": [
@@ -3237,31 +3460,31 @@
         {
           "material_id": "agua",
           "quantity": 30.0,
-          "stage": "E1WaterHeating",
+          "stage": 1,
           "into": "tk-101"
         },
         {
           "material_id": "malta-pale",
           "quantity": 5.0,
-          "stage": "E2Mashing",
+          "stage": 2,
           "into": "tk-102"
         },
         {
           "material_id": "lupulo-cascade",
           "quantity": 0.06,
-          "stage": "E4Boil",
+          "stage": 4,
           "into": "tk-103"
         },
         {
           "material_id": "levadura-us05",
           "quantity": 1.0,
-          "stage": "E5CoolingPitching",
+          "stage": 5,
           "into": "fv-201"
         },
         {
           "material_id": "co2",
           "quantity": 0.2,
-          "stage": "E7Conditioning",
+          "stage": 7,
           "into": "bt-301"
         }
       ]

@@ -1,5 +1,5 @@
 {
-  "schema": 13,
+  "schema": 14,
   "name": "Planta de agua simple",
   "mode": "Test",
   "equipment": [
@@ -354,6 +354,37 @@
     }
   ],
   "stages": [],
+  "stage_defs": [
+    {
+      "id": 0,
+      "code": "A0",
+      "name": "Preparación",
+      "description": "Equipos revisados y sin fallas",
+      "can_force": true
+    },
+    {
+      "id": 1,
+      "code": "A1",
+      "name": "Captación y llenado",
+      "description": "Llenado del tanque de reserva",
+      "can_force": true,
+      "sequence": "sq-llenado"
+    },
+    {
+      "id": 2,
+      "code": "A2",
+      "name": "Cloración y contacto",
+      "description": "Dosificación y tiempo de contacto del cloro",
+      "can_force": true
+    },
+    {
+      "id": 3,
+      "code": "A3",
+      "name": "Distribución",
+      "description": "Agua tratada a la red",
+      "can_force": true
+    }
+  ],
   "sequences": [
     {
       "id": "sq-llenado",
@@ -518,6 +549,113 @@
     }
   ],
   "inventory": {
+    "warehouses": [
+      {
+        "id": "alm-principal",
+        "code": "AP",
+        "name": "Almacén principal",
+        "kind": "RawMaterial",
+        "locations": [
+          {
+            "id": "Recepción",
+            "code": "Recepción",
+            "name": "Recepción"
+          }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "id": "mc-malt",
+        "code": "MAL",
+        "name": "Malta",
+        "unit": "Kilogram",
+        "model": "Malt",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-hops",
+        "code": "LÚP",
+        "name": "Lúpulo",
+        "unit": "Kilogram",
+        "model": "Hops",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-yeast",
+        "code": "LEV",
+        "name": "Levadura",
+        "unit": "Piece",
+        "model": "Yeast",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-water",
+        "code": "AGU",
+        "name": "Agua",
+        "unit": "Liter",
+        "model": "Water",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-co2",
+        "code": "CO₂",
+        "name": "CO₂",
+        "unit": "Kilogram",
+        "model": "Co2",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-sanitizer",
+        "code": "SAN",
+        "name": "Sanitizante",
+        "unit": "Liter",
+        "model": "Sanitizer",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-bottle",
+        "code": "BOT",
+        "name": "Botella",
+        "unit": "Piece",
+        "model": "Bottle",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-cap",
+        "code": "TAP",
+        "name": "Tapa",
+        "unit": "Piece",
+        "model": "Cap",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-label",
+        "code": "ETI",
+        "name": "Etiqueta",
+        "unit": "Piece",
+        "model": "Label",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      }
+    ],
     "suppliers": [
       {
         "id": "prov-red",
@@ -536,7 +674,8 @@
         "kind": "Water",
         "unit": "Liter",
         "reorder_point": 200.0,
-        "supplier_id": "prov-red"
+        "supplier_id": "prov-red",
+        "class": "mc-water"
       },
       {
         "id": "hipoclorito",
@@ -545,7 +684,8 @@
         "kind": "Sanitizer",
         "unit": "Liter",
         "reorder_point": 5.0,
-        "supplier_id": "prov-quimicos"
+        "supplier_id": "prov-quimicos",
+        "class": "mc-sanitizer"
       }
     ],
     "lots": [],

@@ -139,6 +139,34 @@ impl Edit {
                     .and_then(|f| project.pipe_classes.iter().position(|c| c.id == f.id));
                 put(&mut project.pipe_classes, at, *index, to.as_deref());
             }
+            Self::Warehouse { index, from, to } => {
+                let list = &mut project.inventory.warehouses;
+                let at = from
+                    .as_ref()
+                    .and_then(|f| list.iter().position(|w| w.id == f.id));
+                put(list, at, *index, to.as_deref());
+            }
+            Self::MaterialClass { index, from, to } => {
+                let list = &mut project.inventory.classes;
+                let at = from
+                    .as_ref()
+                    .and_then(|f| list.iter().position(|c| c.id == f.id));
+                put(list, at, *index, to.as_deref());
+            }
+            Self::ClassOf { material, to, .. } => {
+                if let Some(m) = project
+                    .inventory
+                    .materials
+                    .iter_mut()
+                    .find(|m| &m.id == material)
+                {
+                    m.class = to.clone();
+                }
+            }
+            Self::Stages { to, .. } => {
+                project.stage_defs = to.0.clone();
+                project.stages = to.1.clone();
+            }
             Self::Mount { index, from, to } => {
                 let at = from
                     .as_ref()

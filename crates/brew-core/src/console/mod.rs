@@ -9,7 +9,7 @@ mod store;
 
 pub use sensor::{parse_profile, profile_text};
 
-use crate::{Command, ElementId, Project, Stage, UserId};
+use crate::{Command, ElementId, Project, UserId};
 
 /// Lo que pide una línea de la consola.
 #[derive(Debug, Clone, PartialEq)]
@@ -70,7 +70,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 25] = [
+pub const HELP: [(&str, &str); 26] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -109,6 +109,10 @@ pub const HELP: [(&str, &str); 25] = [
     ),
     ("devolver L-0001 2 MOTIVO", "devolución al proveedor"),
     (
+        "transferir L-0001 a UBICACIÓN [MOTIVO]",
+        "traspaso del lote entero (código o nombre de la ubicación)",
+    ),
+    (
         "lote",
         "lote abierto; «lote crear», «lote cerrar», «lote cancelar»",
     ),
@@ -119,7 +123,7 @@ pub const HELP: [(&str, &str); 25] = [
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 26] = [
+const WORDS: [&str; 27] = [
     "encender",
     "apagar",
     "estado",
@@ -141,6 +145,7 @@ const WORDS: [&str; 26] = [
     "inspeccionar",
     "ajustar",
     "devolver",
+    "transferir",
     "lote",
     "traza",
     "usuario",
@@ -196,12 +201,11 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),
-            ["forzar", code] => Stage::ALL
-                .into_iter()
-                .find(|s| s.code().eq_ignore_ascii_case(code))
+            ["forzar", code] => project
+                .stage_by_code(code)
                 .map(|stage| Request::Run(Command::ForceStage { stage }))
                 .ok_or_else(|| ConsoleError::Invalid((*code).into())),
-            ["forzar"] => Err(ConsoleError::Missing("la etapa (E0 a E9)")),
+            ["forzar"] => Err(ConsoleError::Missing("el código de la etapa")),
             [other, ..] => Err(ConsoleError::Invalid((*other).into())),
         },
         "alertas" => Ok(Request::Alerts),

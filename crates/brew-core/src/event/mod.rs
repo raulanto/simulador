@@ -170,11 +170,35 @@ pub enum EventKind {
         mode: Mode,
     },
     SimulationReset,
+    /// Almacén con sus ubicaciones guardado o quitado.
+    WarehouseSaved {
+        code: String,
+    },
+    WarehouseRemoved {
+        code: String,
+    },
+    /// Clase de material guardada, quitada o puesta a un material (el origen).
+    MaterialClassSaved {
+        code: String,
+    },
+    MaterialClassRemoved {
+        code: String,
+    },
+    MaterialClassAssigned {
+        class: Option<ElementId>,
+    },
     // Etapas.
+    /// La lista de etapas del proyecto cambió; sus códigos en orden.
+    StagesChanged {
+        codes: Vec<String>,
+    },
     StageChanged {
         from: Stage,
         to: Stage,
         forced: bool,
+        /// «E0 · Preparación → E1 · Calentamiento de agua», con los nombres del proyecto.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        text: String,
     },
     // Secuencias.
     SequenceStarted {

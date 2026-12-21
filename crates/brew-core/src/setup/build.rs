@@ -34,7 +34,10 @@ pub fn build(np: &NewProject, template: &Project) -> Result<Project, ProjectErro
         p.recipes.clear();
     }
     if !parts.materials || !parts.suppliers {
+        // Clases y almacenes son estructura: se quedan siempre.
         let mut store = Inventory::default();
+        store.warehouses = std::mem::take(&mut p.inventory.warehouses);
+        store.classes = std::mem::take(&mut p.inventory.classes);
         if parts.suppliers {
             store.suppliers = std::mem::take(&mut p.inventory.suppliers);
         }

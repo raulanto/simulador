@@ -6,9 +6,7 @@ use brew_core::piping::Insulation;
 use brew_core::{ElementId, Project, SensorKind};
 
 use super::Simulation;
-use crate::vessel::{
-    AMBIENT_C, Liquid, WATER_CONDUCTIVITY, WATER_DENSITY, WATER_PH, WATER_TURBIDITY,
-};
+use crate::vessel::{Liquid, WATER_CONDUCTIVITY, WATER_DENSITY, WATER_PH, WATER_TURBIDITY};
 
 /// Presión manométrica en una tubería sin datos de bomba ni de línea, Pa (modelo de juguete).
 pub(super) const PUMP_HEAD_PA: f64 = 50_000.0;
@@ -66,7 +64,7 @@ impl Simulation {
         inlet: Liquid,
     ) -> Liquid {
         let held = self.held.entry(pipe.clone()).or_insert(Held {
-            liquid: water(),
+            liquid: water(self.ambient_c),
             volume_l: state.volume_l,
         });
         held.volume_l = state.volume_l;
@@ -108,7 +106,7 @@ impl Simulation {
             let area = std::f64::consts::PI * data.line.d_m * data.line.length_m;
             let heat_capacity = held.volume_l / 1000.0 * held.liquid.density * SPECIFIC_HEAT;
             let k = (u * area / heat_capacity * dt).min(1.0);
-            held.liquid.temp_c += (AMBIENT_C - held.liquid.temp_c) * k;
+            held.liquid.temp_c += (self.ambient_c - held.liquid.temp_c) * k;
         }
     }
 
@@ -124,7 +122,9 @@ impl Simulation {
 
     /// Temperatura de lo que retiene la línea, °C.
     pub fn pipe_temp_c(&self, pipe: &ElementId) -> f64 {
-        self.held.get(pipe).map_or(AMBIENT_C, |h| h.liquid.temp_c)
+        self.held
+            .get(pipe)
+            .map_or(self.ambient_c, |h| h.liquid.temp_c)
     }
 
     /// Lo que ve un sensor en una tubería: el fluido que pasa; sin caudal, lo retenido (o agua
@@ -134,7 +134,7 @@ impl Simulation {
         let l = now
             .map(|p| p.liquid)
             .or_else(|| self.held.get(pipe).map(|h| h.liquid))
-            .unwrap_or_else(water);
+            .unwrap_or_else(|| water(self.ambient_c));
         match kind {
             SensorKind::Flow => now.map_or(0.0, |p| p.state.lps),
             SensorKind::Pressure => now.map_or(0.0, |p| p.state.pressure_pa),
@@ -158,12 +158,12 @@ pub(super) struct InPipe {
 }
 
 /// Agua de red a temperatura ambiente, saturada de aire.
-pub(super) fn water() -> Liquid {
+pub(super) fn water(ambient_c: f64) -> Liquid {
     Liquid {
-        temp_c: AMBIENT_C,
+        temp_c: ambient_c,
         density: WATER_DENSITY,
         ph: WATER_PH,
-        oxygen_mg_l: brew_core::units::display::oxygen_saturation(AMBIENT_C),
+        oxygen_mg_l: brew_core::units::display::oxygen_saturation(ambient_c),
         co2_g_l: 0.0,
         conductivity: WATER_CONDUCTIVITY,
         turbidity: WATER_TURBIDITY,

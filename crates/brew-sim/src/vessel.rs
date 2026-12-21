@@ -1,7 +1,8 @@
 //! Un recipiente: volumen, temperatura, densidad, presión y química del líquido (pH, oxígeno
 //! y CO₂ disueltos, conductividad y turbidez), con su balance de calor.
 
-/// Temperatura del ambiente y del agua de red, en °C.
+/// Temperatura del ambiente y del agua de red por defecto, en °C; la del proyecto está en
+/// `Settings::simulation.ambient_c`.
 pub const AMBIENT_C: f64 = 18.0;
 pub const WATER_DENSITY: f64 = 998.0;
 /// Agua de red: pH, conductividad en µS/cm y turbidez en NTU.
@@ -145,8 +146,14 @@ impl Vessel {
         self.temp_c += (target_c - self.temp_c) * (rate * dt_s).min(1.0);
     }
 
-    pub fn lose_heat(&mut self, dt_s: f64) {
-        self.approach(AMBIENT_C, LOSS_PER_S, dt_s);
+    pub fn lose_heat(&mut self, ambient_c: f64, dt_s: f64) {
+        self.approach(ambient_c, LOSS_PER_S, dt_s);
+    }
+
+    /// El mismo recipiente vacío a otra temperatura.
+    pub fn at(mut self, temp_c: f64) -> Self {
+        self.temp_c = temp_c;
+        self
     }
 }
 

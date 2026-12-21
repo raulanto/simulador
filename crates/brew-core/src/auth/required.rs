@@ -23,11 +23,19 @@ pub fn required(command: &Command) -> Option<Permission> {
         Command::Interlock(_) => BypassInterlocks,
         Command::Edit(EditCommand::SetAlarms { .. }) => EditAlarms,
         Command::Edit(
+            EditCommand::SetWarehouse { .. }
+            | EditCommand::RemoveWarehouse { .. }
+            | EditCommand::SetMaterialClass { .. }
+            | EditCommand::RemoveMaterialClass { .. }
+            | EditCommand::AssignMaterialClass { .. },
+        ) => AdjustInventory,
+        Command::Edit(
             EditCommand::SetSequence { .. }
             | EditCommand::RemoveSequence { .. }
             | EditCommand::SetSensor { .. }
             | EditCommand::SetInterlock { .. }
-            | EditCommand::RemoveInterlock { .. },
+            | EditCommand::RemoveInterlock { .. }
+            | EditCommand::SetStages { .. },
         )
         | Command::Calibrate { .. }
         | Command::SetMode { .. } => EditRules,
@@ -39,7 +47,9 @@ pub fn required(command: &Command) -> Option<Permission> {
         Command::Inventory(i) => match i {
             InventoryCommand::Receive { .. } => ReceiveMaterial,
             InventoryCommand::Inspect { .. } => InspectMaterial,
-            InventoryCommand::Adjust { .. } | InventoryCommand::Return { .. } => AdjustInventory,
+            InventoryCommand::Adjust { .. }
+            | InventoryCommand::Return { .. }
+            | InventoryCommand::Transfer { .. } => AdjustInventory,
         },
         Command::Batch(_) => ManageBatches,
         Command::Auth(AuthCommand::Resolve { .. }) => AuthorizeCritical,

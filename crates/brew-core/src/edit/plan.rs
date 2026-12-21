@@ -123,6 +123,19 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             spec,
         } => super::piping::set_spec(p, connection_id, spec),
         EditCommand::SetPipeClass { class } => super::piping::set_class(p, class),
+        EditCommand::SetMaterialClass { class } => super::material_class::set_class(p, class),
+        EditCommand::RemoveMaterialClass { class_id } => {
+            super::material_class::remove_class(p, class_id)
+        }
+        EditCommand::AssignMaterialClass {
+            material_id,
+            class_id,
+        } => super::material_class::assign(p, material_id, class_id.as_ref()),
+        EditCommand::SetStages { defs, rules } => super::stages::set_stages(p, defs, rules),
+        EditCommand::SetWarehouse { warehouse } => super::warehouse::set_warehouse(p, warehouse),
+        EditCommand::RemoveWarehouse { warehouse_id } => {
+            super::warehouse::remove_warehouse(p, warehouse_id)
+        }
         EditCommand::RemovePipeClass { class_id } => super::piping::remove_class(p, class_id),
         EditCommand::SplitPipe {
             connection_id,

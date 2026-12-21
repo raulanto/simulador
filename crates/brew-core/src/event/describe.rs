@@ -95,13 +95,30 @@ impl EventKind {
                 format!("{source}: falla de instrumento quitada")
             }
             Self::ModeChanged { mode } => format!("Modo {}", mode.label()),
-            Self::SimulationReset => "Simulación reiniciada: todo apagado, etapa E0".into(),
-            Self::StageChanged { from, to, forced } => format!(
-                "Etapa {} {} → {} {}{}",
-                from.code(),
-                from.label(),
-                to.code(),
-                to.label(),
+            Self::SimulationReset => "Simulación reiniciada: todo apagado, primera etapa".into(),
+            Self::WarehouseSaved { code } => format!("Almacén {code} guardado"),
+            Self::WarehouseRemoved { code } => format!("Almacén {code} quitado"),
+            Self::MaterialClassSaved { code } => format!("Clase de material {code} guardada"),
+            Self::MaterialClassRemoved { code } => format!("Clase de material {code} quitada"),
+            Self::MaterialClassAssigned { class } => match class {
+                Some(c) => format!("{source}: ahora es de la clase {c}"),
+                None => format!("{source}: sin clase"),
+            },
+            Self::StagesChanged { codes } => {
+                format!("Etapas del proyecto: {}", codes.join(" → "))
+            }
+            Self::StageChanged {
+                from,
+                to,
+                forced,
+                text,
+            } => format!(
+                "Etapa {}{}",
+                if text.is_empty() {
+                    format!("{from} → {to}")
+                } else {
+                    text.clone()
+                },
                 if *forced { " (forzada)" } else { "" }
             ),
             Self::SequenceStarted { name } => format!("Secuencia «{name}» iniciada"),

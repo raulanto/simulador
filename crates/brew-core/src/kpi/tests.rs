@@ -26,6 +26,7 @@ fn stage_time_energy_alerts_and_availability() {
         e.power_w = Some(3600.0);
     }
     let stage = |from, to| EventKind::StageChanged {
+        text: String::new(),
         from,
         to,
         forced: false,
@@ -114,6 +115,7 @@ fn yield_and_mash_efficiency_use_what_was_consumed() {
         unit: MaterialUnit::Kilogram,
         reorder_point: 0.0,
         supplier_id: None,
+        class: None,
     });
     inv.lots.push(Lot {
         id: ElementId::new("L-0001"),
@@ -137,6 +139,7 @@ fn yield_and_mash_efficiency_use_what_was_consumed() {
         batch_id: Some(ElementId::new("b")),
         stage: Some(Stage::E2Mashing),
         reason: String::new(),
+        to: None,
         user: crate::event::UserId("ana".into()),
         wall_time: Timestamp::UNIX_EPOCH,
         sim_time_s: 0.0,

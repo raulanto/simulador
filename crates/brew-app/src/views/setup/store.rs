@@ -13,16 +13,20 @@ pub fn store(w: &PlantWindow, this: &Entity<PlantWindow>) -> impl IntoElement {
     let policies = [PickPolicy::Fefo, PickPolicy::Fifo]
         .map(|p| Choice::new(format!("{p:?}"), p.label()))
         .to_vec();
-    let example = w.setup.np.settings.lot_code(1, "2026-12-18");
+    let example = w
+        .setup
+        .np
+        .settings
+        .lot_code(1, jiff::civil::date(2026, 12, 18), "MAL", "AP");
     div().flex().flex_col().gap_3().child(grid(vec![
         text(w, "np-almacen", "almacen", "Almacén principal", "Nombre del almacén").into_any_element(),
         choose(w, this, ("politica", "Salida de material", "Qué lote se consume primero"), policies, format!("{:?}", s.policy), |np: &mut NewProject, v| np.settings.store.policy = if v == "Fifo" { PickPolicy::Fifo } else { PickPolicy::Fefo }).into_any_element(),
         text(w, "np-prefijo", "prefijo", "Prefijo del lote interno", "Letras o números, por ejemplo L").into_any_element(),
-        text(w, "np-formato", "formato", "Formato del lote interno", "Con {prefijo}, {n} (contador) y {fecha}").into_any_element(),
+        text(w, "np-formato", "formato", "Formato del lote interno", "Con {prefijo}, {n} (contador), {fecha}, {aammdd}, {material} y {almacen}").into_any_element(),
         number(w, this, Num { key: "caducidad", label: "Aviso de caducidad", help: "Días antes de que caduque un lote", range: (0.0, 3650.0), step: 1.0, suffix: "días" }, f64::from(s.expiry_alert_days), |np, v| np.settings.store.expiry_alert_days = v.max(0.0) as u32).into_any_element(),
         div().pt_6().child(switch(this, "inspeccion", "Inspección obligatoria al recibir (cuarentena)", s.inspection_required, |np, v| np.settings.store.inspection_required = v)).into_any_element(),
         div().text_sm().child(format!("Ejemplo de lote interno: {example}")).into_any_element(),
-        div().text_sm().child("Estos datos ya se guardan en el proyecto. Varios almacenes con ubicaciones, la numeración y la política por almacén se aplican en la segunda ronda; hoy el consumo sigue siendo FEFO.").into_any_element(),
+        div().text_sm().child("El formato numera cada lote que entra, la política decide qué lote se aparta primero y, sin inspección obligatoria, lo recibido entra aprobado. Los almacenes y ubicaciones se editan en Materiales › Almacenes y ubicaciones.").into_any_element(),
     ]))
 }
 

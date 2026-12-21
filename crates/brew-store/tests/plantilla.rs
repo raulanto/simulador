@@ -228,6 +228,7 @@ fn version_7_brewery_keeps_everything_and_gets_default_settings() {
 /// `new` conserva todo lo de `old`: mismos valores; los objetos pueden traer campos de más.
 /// Los umbrales del esquema 9 no se comparan aquí: pasan a alarmas (prueba en `esquema10.rs`).
 /// Una lista de textos (los permisos de un rol) puede crecer: el esquema 11 agrega dos.
+/// Una etapa por nombre (`"E2Mashing"`) pasa a su id (2) en el esquema 14.
 fn keeps(new: &serde_json::Value, old: &serde_json::Value) -> bool {
     use serde_json::Value::{Array, Object};
     match (new, old) {
@@ -239,6 +240,11 @@ fn keeps(new: &serde_json::Value, old: &serde_json::Value) -> bool {
             o.iter().all(|v| n.contains(v))
         }
         (Array(n), Array(o)) => n.len() == o.len() && n.iter().zip(o).all(|(a, b)| keeps(a, b)),
+        (serde_json::Value::Number(_), serde_json::Value::String(_)) => {
+            let stage =
+                |v: &serde_json::Value| serde_json::from_value::<brew_core::Stage>(v.clone()).ok();
+            stage(new).is_some() && stage(new) == stage(old)
+        }
         _ => new == old,
     }
 }

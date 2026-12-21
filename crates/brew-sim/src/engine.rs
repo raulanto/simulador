@@ -20,7 +20,7 @@ use brew_core::piping::PipeObservation;
 use crate::flow;
 use crate::process::{condition, ferment, mash};
 use crate::sensors::{Probe, measure};
-use crate::vessel::{AMBIENT_C, Vessel, WATER_CONDUCTIVITY, WATER_DENSITY, WATER_PH};
+use crate::vessel::{Vessel, WATER_CONDUCTIVITY, WATER_DENSITY, WATER_PH};
 
 /// Paso por defecto, en s.
 pub const DEFAULT_DT_S: f64 = 1.0;
@@ -60,6 +60,8 @@ pub struct Simulation {
     currents: BTreeMap<ElementId, f64>,
     /// Sensores que tomaron una lectura nueva en el último paso.
     fresh: Vec<ElementId>,
+    /// Temperatura ambiente y del agua de red, °C (configuración del proyecto).
+    ambient_c: f64,
 }
 
 impl Simulation {
@@ -83,9 +85,14 @@ impl Simulation {
             probes: BTreeMap::new(),
             currents: BTreeMap::new(),
             fresh: Vec::new(),
+            ambient_c: project.settings.simulation.ambient_c,
         };
         sim.sync_vessels(project);
         sim
+    }
+
+    pub fn ambient_c(&self) -> f64 {
+        self.ambient_c
     }
 
     /// Tiempo de simulación en s. Se calcula por pasos para no acumular error de redondeo.
@@ -145,7 +152,7 @@ impl Simulation {
                 .map_or(DEFAULT_CAPACITY_L, |s| s.range.max);
             self.vessels
                 .entry(e.id.clone())
-                .or_insert_with(|| Vessel::empty(capacity));
+                .or_insert_with(|| Vessel::empty(capacity).at(self.ambient_c));
         }
     }
 
@@ -186,7 +193,7 @@ impl Simulation {
             if flow::glycol_cooled(project, id) {
                 v.approach(GLYCOL_C, GLYCOL_RATE, dt);
             }
-            v.lose_heat(dt);
+            v.lose_heat(self.ambient_c, dt);
             if v.volume_l > 0.0 {
                 condition(v, dt);
                 match kind {
@@ -243,7 +250,7 @@ impl Simulation {
             SensorKind::Temperature => v
                 .map(|v| v.temp_c)
                 .or_else(|| self.hx_out.get(on).copied())
-                .unwrap_or(AMBIENT_C),
+                .unwrap_or(self.ambient_c),
             SensorKind::Level => v.map_or(0.0, |v| v.volume_l),
             SensorKind::Pressure => v.map_or(0.0, |v| v.pressure_pa),
             SensorKind::Density => v.map_or(WATER_DENSITY, |v| v.density),

@@ -9,6 +9,7 @@ use crate::error::StoreError;
 mod v10_a_v11;
 mod v11_a_v12;
 mod v12_a_v13;
+mod v13_a_v14;
 mod v1_a_v2;
 mod v2_a_v3;
 mod v3_a_v4;
@@ -35,6 +36,7 @@ const MIGRATIONS: &[Migration] = &[
     v10_a_v11::migrate,
     v11_a_v12::migrate,
     v12_a_v13::migrate,
+    v13_a_v14::migrate,
 ];
 
 const _: () = assert!(MIGRATIONS.len() + 1 == SCHEMA_VERSION as usize);

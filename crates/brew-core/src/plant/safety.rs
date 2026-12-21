@@ -129,7 +129,7 @@ impl Plant {
         self.run = None;
         self.alerts = crate::alert::AlertBook::default();
         self.readings.clear();
-        self.stage = crate::stage::Stage::E0Preparation;
+        self.stage = self.project.first_stage();
         self.stage_started_s = self.sim_time_s;
         (ElementId::new(PLANT_SOURCE), EventKind::SimulationReset)
     }
