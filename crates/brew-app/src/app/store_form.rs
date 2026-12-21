@@ -210,6 +210,21 @@ impl PlantWindow {
             .chain(super::pid_form::pid_form_fields())
         {
             let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
+            // Intro guarda el texto de una anotación o el nombre de un área (en sitio o en el panel).
+            if matches!(key, super::pid_form::MARK_TEXT | super::pid_form::AREA_NAME) {
+                cx.subscribe(
+                    &f,
+                    move |w, _, ev: &ely_gpui_component::forms::InputEvent, cx| {
+                        match ev {
+                            ely_gpui_component::forms::InputEvent::Submit => w.commit_text(key, cx),
+                            ely_gpui_component::forms::InputEvent::Blur => w.pid.editing = None,
+                            _ => return,
+                        }
+                        cx.notify();
+                    },
+                )
+                .detach();
+            }
             self.form.fields.push((key, f));
         }
     }

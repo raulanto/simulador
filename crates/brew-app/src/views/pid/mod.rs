@@ -6,6 +6,7 @@ mod guide;
 mod legend;
 mod marks;
 mod page_setup;
+mod side;
 
 pub use areas::areas_page;
 pub(crate) use areas::tree as area_tree;
@@ -13,6 +14,7 @@ pub use guide::naming_guide;
 pub use legend::legend_page;
 pub use marks::marks_page;
 pub use page_setup::page_setup;
+pub(crate) use side::drawing_panel;
 
 use ely_gpui_component::buttons::{Button, ButtonVariant};
 

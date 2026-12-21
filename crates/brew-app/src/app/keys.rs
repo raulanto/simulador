@@ -59,7 +59,7 @@ pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
 
 impl PlantWindow {
     /// Devuelve si la tecla se usó.
-    pub fn key(&mut self, k: &Keystroke) -> bool {
+    pub fn key(&mut self, k: &Keystroke, cx: &mut gpui::Context<Self>) -> bool {
         if self.screen != super::Screen::Editor {
             return false;
         }
@@ -93,7 +93,7 @@ impl PlantWindow {
                 self.show_bottom = true;
                 self.dock.split_active();
             }
-            Shortcut::Finish => self.pid_finish(),
+            Shortcut::Finish => self.pid_finish(cx),
             Shortcut::Escape => {
                 // Primero suelta el trazo a medias; con nada a medias, vuelve a seleccionar.
                 if !self.pid.draw.is_empty() {

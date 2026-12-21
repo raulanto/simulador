@@ -15,6 +15,7 @@ mod help;
 mod home;
 mod inspector;
 mod interlocks;
+mod layer_kinds;
 mod layers;
 mod material_classes;
 pub(crate) mod materials;

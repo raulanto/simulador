@@ -18,7 +18,7 @@ use super::{
 use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
 
-const SECTIONS: [(Side, &str, IconName, &str); 11] = [
+const SECTIONS: [(Side, &str, IconName, &str); 12] = [
     (
         Side::Projects,
         "proyectos",
@@ -49,6 +49,7 @@ const SECTIONS: [(Side, &str, IconName, &str); 11] = [
         IconName::Inbox,
         "Solicitudes",
     ),
+    (Side::Drawing, "dibujo", IconName::Pencil, "Dibujo P&ID"),
     (Side::Help, "ayuda", IconName::Info, "Ayuda"),
 ];
 
@@ -134,6 +135,9 @@ pub fn side_panel(
         Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
         Side::Interlocks => interlocks(w, plant, this.clone(), cx).into_any_element(),
         Side::Help => crate::views::help::help(w, this.clone(), cx).into_any_element(),
+        Side::Drawing => {
+            crate::views::pid::drawing_panel(w, plant, this.clone(), cx).into_any_element()
+        }
     };
     let title = SECTIONS.iter().find(|s| s.0 == w.side).map_or("", |s| s.3);
     div()

@@ -88,18 +88,25 @@ pub fn overlay(
                 .filter(|e| w.shows(plant, e))
                 .map(|e| equipment(w, plant, e, this.clone(), cx)),
         )
-        .children(if w.show_pipe_labels {
+        .children(if w.show_pipe_labels && w.pid.show_pipes {
             super::pipe_marks::labels(w, plant, cx)
         } else {
             Vec::new()
         })
-        .children(super::bubbles::pipe_handles(w, plant, this.clone(), cx))
-        .children(super::pipe_marks::waypoints(w, plant, this.clone(), cx))
-        .children(if w.show_instruments {
-            super::bubbles::on_pipes(w, plant, this.clone(), cx)
+        .children(if w.pid.show_pipes {
+            let mut v = super::bubbles::pipe_handles(w, plant, this.clone(), cx);
+            v.extend(super::pipe_marks::waypoints(w, plant, this.clone(), cx));
+            v
         } else {
             Vec::new()
         })
+        .children(
+            if w.show_instruments && w.pid.show_pipes && w.pid.show_pipe_sensors {
+                super::bubbles::on_pipes(w, plant, this.clone(), cx)
+            } else {
+                Vec::new()
+            },
+        )
         .children(guides(w))
         .children(super::drawing_input::input(w, plant, this, cx))
 }
@@ -143,7 +150,10 @@ fn equipment(
     let focus = w.focus.clone();
     let grip =
         (primary && w.tool == Tool::Select && !e.style.locked).then(|| handle(e, this.clone(), cx));
-    let fig = if w.show_symbols {
+    // Capa «Equipos» apagada: la caja queda vacía y sin clics; sus burbujas siguen su capa.
+    let fig = if !w.pid.show_equipment {
+        gpui::div()
+    } else if w.show_symbols {
         figure::symbol(e, &plant.project, chosen, (bw, bh), view.zoom, cx)
     } else {
         figure::body(e, chosen, (bw, bh), view.zoom, cx)
@@ -159,7 +169,7 @@ fn equipment(
         .w(px(bw))
         .h(px(bh))
         // Con la mano el clic pasa al plano, que mueve la vista.
-        .when(w.tool != Tool::Hand, |body| {
+        .when(w.tool != Tool::Hand && w.pid.show_equipment, |body| {
             body.cursor_grab()
                 .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
                     cx.stop_propagation();
@@ -172,25 +182,30 @@ fn equipment(
                     })
                 })
         })
-        .child(
-            div()
-                .absolute()
-                .left_0()
-                .top(px(-24.0))
-                .child(Badge::new(e.tag.clone()).tone(state_tone(e.state)).dot()),
-        )
-        .children(
-            crate::views::readout::equipment_readings(plant, &e.id).map(|r| {
-                // Lecturas en vivo bajo el equipo, de tamaño fijo como la etiqueta.
+        .when(w.pid.show_equipment, |body| {
+            body.child(
                 div()
                     .absolute()
                     .left_0()
-                    .top(px(bh + 4.0))
-                    .text_xs()
+                    .top(px(-24.0))
                     .whitespace_nowrap()
-                    .text_color(colors.fg)
-                    .child(r)
-            }),
+                    .child(Badge::new(e.tag.clone()).tone(state_tone(e.state)).dot()),
+            )
+        })
+        .children(
+            crate::views::readout::equipment_readings(plant, &e.id)
+                .filter(|_| w.pid.show_readings)
+                .map(|r| {
+                    // Lecturas en vivo bajo el equipo, de tamaño fijo como la etiqueta.
+                    div()
+                        .absolute()
+                        .left_0()
+                        .top(px(bh + 4.0))
+                        .text_xs()
+                        .whitespace_nowrap()
+                        .text_color(colors.fg)
+                        .child(r)
+                }),
         )
         .when(w.tool == Tool::Connect, |body| {
             body.children(ports(w, e, bh, this, cx))

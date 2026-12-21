@@ -100,7 +100,7 @@ pub fn styled(w: &PlantWindow, plant: &Plant, cx: &App) -> Vec<Pipe> {
     let p = &plant.project;
     p.connections
         .iter()
-        .filter(|c| !drawn_by_ely(c) && !c.style.hidden)
+        .filter(|c| w.pid.show_pipes && !drawn_by_ely(c) && !c.style.hidden)
         .filter_map(|c| {
             let spec = c.spec.as_ref();
             let od_mm = spec

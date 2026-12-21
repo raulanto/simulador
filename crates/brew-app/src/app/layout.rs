@@ -38,7 +38,7 @@ impl Render for PlantWindow {
                     return;
                 }
                 keys.update(cx, |w, cx| {
-                    if w.key(&ev.keystroke) {
+                    if w.key(&ev.keystroke, cx) {
                         cx.stop_propagation();
                         cx.notify();
                     }

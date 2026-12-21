@@ -7,13 +7,30 @@ use brew_core::{EditCommand, ElementId, Equipment, Plant, PositionMm};
 use ely_gpui_component::canvas::{Frame, Viewport};
 use gpui::Context;
 
-use super::store_form::Sheet;
 use super::{PlantWindow, Tool};
 use crate::scale;
 
 pub const SEARCH: &str = "pid-buscar";
 /// Alto de la regla, en px, donde soltar una guía la quita.
 const RULER_HIT: f32 = 22.0;
+
+/// Da el foco al campo del editor en sitio, si hay uno abierto.
+pub fn focus_inline(
+    this: &gpui::Entity<PlantWindow>,
+    window: &mut gpui::Window,
+    cx: &mut gpui::App,
+) {
+    let w = this.read(cx);
+    let key = match w.pid.editing {
+        Some(Inline::Note(_)) => super::pid_form::MARK_TEXT,
+        Some(Inline::Area(_)) => super::pid_form::AREA_NAME,
+        None => return,
+    };
+    if let Some(f) = w.form.field(key) {
+        let handle = f.read(cx).focus().clone();
+        window.focus(&handle, cx);
+    }
+}
 
 pub fn pid_fields() -> impl Iterator<Item = (&'static str, &'static str)> {
     [(SEARCH, "Buscar tag: TK-101, TT-201…")].into_iter()
@@ -37,6 +54,21 @@ pub struct PidState {
     pub guide_drag: Option<(usize, f64)>,
     /// Si el puntero quedó sobre la regla al arrastrar la guía (entonces se quita).
     pub on_ruler: bool,
+    /// Capas por tipo: tuberías, sensores en tubería, equipos, lecturas en vivo y hoja.
+    pub show_pipes: bool,
+    pub show_pipe_sensors: bool,
+    pub show_equipment: bool,
+    pub show_readings: bool,
+    pub show_sheet: bool,
+    /// Texto que se edita en el lienzo.
+    pub editing: Option<Inline>,
+}
+
+/// Lo que se edita en sitio sobre el plano.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Inline {
+    Note(ElementId),
+    Area(ElementId),
 }
 
 impl Default for PidState {
@@ -52,6 +84,12 @@ impl Default for PidState {
             isolate: None,
             guide_drag: None,
             on_ruler: false,
+            show_pipes: true,
+            show_pipe_sensors: true,
+            show_equipment: true,
+            show_readings: true,
+            show_sheet: true,
+            editing: None,
         }
     }
 }
@@ -105,26 +143,78 @@ impl PlantWindow {
         }
         let n = self.pid.draw.len();
         match self.tool {
-            Tool::Area if n >= 2 => self.finish_area(),
-            Tool::Polygon if double && n >= 3 => self.finish_area(),
+            Tool::Area if n >= 2 => self.finish_area(cx),
+            Tool::Polygon if double && n >= 3 => self.finish_area(cx),
             Tool::Annotate(kind) if n >= kind.points() => self.finish_note(kind, cx),
             _ => {}
         }
     }
 
     /// Enter cierra el polígono en curso.
-    pub fn pid_finish(&mut self) {
+    pub fn pid_finish(&mut self, cx: &mut Context<Self>) {
         if self.tool == Tool::Polygon && self.pid.draw.len() >= 3 {
-            self.finish_area();
+            self.finish_area(cx);
+        }
+    }
+
+    /// Abre el panel lateral del dibujo (áreas, señales, anotaciones).
+    pub fn open_drawing_panel(&mut self) {
+        self.side = super::Side::Drawing;
+        self.show_side = true;
+    }
+
+    /// Con la herramienta Señal: el primer clic es el origen, el segundo el destino.
+    pub fn signal_pick(&mut self, id: ElementId) {
+        self.open_drawing_panel();
+        match self.form.pid.signal_from.clone() {
+            None => {
+                self.form.pid.signal_from = Some(id);
+                self.status = Some("Señal: ahora clic en el destino (Esc cancela)".into());
+            }
+            Some(from) if from == id => {}
+            Some(_) => {
+                self.form.pid.signal_to = Some(id);
+                self.status = None;
+                self.add_signal();
+                self.form.pid.signal_from = None;
+                self.form.pid.signal_to = None;
+            }
+        }
+    }
+
+    /// Doble clic en una anotación o en la etiqueta de un área: editar su texto ahí mismo.
+    pub fn start_inline(&mut self, target: Inline, cx: &mut Context<Self>) {
+        match &target {
+            Inline::Note(id) => self.pick_note(Some(id.clone()), cx),
+            Inline::Area(id) => self.pick_area(Some(id.clone()), cx),
+        }
+        self.open_drawing_panel();
+        self.pid.editing = Some(target);
+    }
+
+    /// Intro en el editor en sitio o en el campo del panel: guarda con deshacer.
+    pub fn commit_text(&mut self, key: &str, cx: &mut Context<Self>) {
+        let editing = self.pid.editing.take();
+        match key {
+            super::pid_form::MARK_TEXT => self.save_note(cx),
+            super::pid_form::AREA_NAME
+                if editing.is_some() || self.form.pid.area_draft.is_some() =>
+            {
+                self.save_area(cx)
+            }
+            _ => {}
         }
     }
 
     pub fn pid_cancel(&mut self) {
         self.pid.draw.clear();
+        self.pid.editing = None;
+        self.form.pid.signal_from = None;
+        self.form.pid.signal_to = None;
         self.pid.guide_drag = None;
     }
 
-    fn finish_area(&mut self) {
+    fn finish_area(&mut self, cx: &mut Context<Self>) {
         let points = std::mem::take(&mut self.pid.draw);
         let Ok(plant) = &self.plant else { return };
         let d = &plant.project.drawing;
@@ -150,8 +240,8 @@ impl PlantWindow {
             area: Box::new(area),
         });
         if self.status.is_none() {
-            self.form.pid.area = Some(id);
-            self.open_areas();
+            // Recién dibujada: se elige y se escribe su nombre ahí mismo.
+            self.start_inline(Inline::Area(id), cx);
         }
     }
 
@@ -175,8 +265,12 @@ impl PlantWindow {
             }),
         });
         if self.status.is_none() {
-            self.pick_note(Some(id), cx);
-            self.open_sheet(Sheet::Marks);
+            if kind == AnnotationKind::Dimension {
+                self.pick_note(Some(id), cx);
+                self.open_drawing_panel();
+            } else {
+                self.start_inline(Inline::Note(id), cx);
+            }
         }
     }
 

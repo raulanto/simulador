@@ -63,6 +63,8 @@ pub enum Tool {
     Polygon,
     /// Anotación: texto (un clic), llamada, cota o nube (dos clics).
     Annotate(brew_core::drawing::AnnotationKind),
+    /// Línea de señal: clic en el origen (instrumento o equipo) y clic en el destino.
+    Signal,
 }
 
 /// Lo que hace el puntero ahora mismo sobre el plano.
@@ -133,6 +135,8 @@ pub enum Side {
     Requests,
     Interlocks,
     Help,
+    /// Propiedades del dibujo P&ID: áreas, señales y anotaciones.
+    Drawing,
 }
 
 pub struct PlantWindow {

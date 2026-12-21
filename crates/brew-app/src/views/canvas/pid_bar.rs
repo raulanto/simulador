@@ -15,7 +15,13 @@ use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Tool};
 use crate::views::rules::menu;
 
-const DRAW: [(Tool, &str, IconName, &str); 6] = [
+const DRAW: [(Tool, &str, IconName, &str); 7] = [
+    (
+        Tool::Signal,
+        "pid-senal",
+        IconName::Spline,
+        "Línea de señal: clic en el origen (burbuja o equipo) y clic en el destino",
+    ),
     (
         Tool::Area,
         "pid-area",
@@ -57,7 +63,7 @@ const DRAW: [(Tool, &str, IconName, &str); 6] = [
 const PAGES: [(Sheet, &str); 5] = [
     (Sheet::Areas, "Áreas del plano"),
     (Sheet::PageSetup, "Hoja y rótulo"),
-    (Sheet::Marks, "Señales y anotaciones"),
+    (Sheet::Marks, "Señales y anotaciones (panel lateral)"),
     (Sheet::Legend, "Leyenda"),
     (Sheet::NamingGuide, "Guía de nomenclatura"),
 ];
@@ -122,6 +128,8 @@ pub fn bar(w: &PlantWindow, this: &Entity<PlantWindow>, float: gpui::Div) -> Any
         .child(menu("pid-menu", "P&ID", PAGES.iter().map(|(s, t)| (*s, t.to_string())), true, this, |w, s, cx| match s {
             Sheet::PageSetup => w.open_page_setup(cx),
             Sheet::Areas => w.open_areas(),
+            // Señales y anotaciones se editan en el panel lateral, sin pestaña.
+            Sheet::Marks => w.open_drawing_panel(),
             s => w.open_sheet(s),
         }))
         .children(w.form.field(SEARCH).map(|f| {

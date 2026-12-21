@@ -10,7 +10,7 @@ use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div, px}
 use super::pick;
 use crate::app::pid_form::{AREA_CODE, AREA_COLOR, AREA_NAME, AREA_POINTS, AREA_SERIES};
 use crate::app::{PlantWindow, Tool};
-use crate::views::form::{self, Field, Submit, field};
+use crate::views::form::{self, Field, field};
 use crate::views::rules::menu;
 use crate::views::{act, act_cx};
 
@@ -62,6 +62,23 @@ pub fn areas_page(
     this: &Entity<PlantWindow>,
     cx: &App,
 ) -> AnyElement {
+    form::page(
+        "pagina-areas",
+        "Áreas del plano".into(),
+        "Secciones del plano con su numeración.",
+        vec![],
+        area_sections(w, plant, this, cx),
+        cx,
+    )
+}
+
+/// Lo que se ve y edita de las áreas, en la pestaña o en el panel lateral.
+pub(crate) fn area_sections(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<AnyElement> {
     let p = &plant.project;
     let d = &p.drawing;
     let can = plant.can(&w.user, Permission::EditPlan);
@@ -116,20 +133,13 @@ pub fn areas_page(
             ),
     );
     let Some(a) = s.area_draft.as_ref() else {
-        return form::page(
-            "pagina-areas",
-            "Áreas del plano".into(),
-            "Secciones del plano con su numeración.",
-            vec![],
-            vec![
-                list.into_any_element(),
-                div()
-                    .text_sm()
-                    .child("Elige un área o dibuja una nueva en el plano.")
-                    .into_any_element(),
-            ],
-            cx,
-        );
+        return vec![
+            list.into_any_element(),
+            div()
+                .text_sm()
+                .child("Elige un área (clic en su etiqueta) o dibuja una nueva en el plano.")
+                .into_any_element(),
+        ];
     };
     let id = a.id.clone();
     let f = |key, label| Field::new(key, "", label);
@@ -284,37 +294,35 @@ pub fn areas_page(
             .collect()
     });
     let saved = d.area(&id).is_some();
-    form::sheet(
-        "pagina-areas",
-        "Áreas del plano".into(),
-        "Secciones del plano con su numeración.",
-        vec![
-            list.into_any_element(),
-            chosen.into_any_element(),
-            numbering.into_any_element(),
-        ],
-        Submit {
-            label: "Guardar área",
-            run: |w, cx| w.save_area(cx),
-            allowed: can,
-            blocked: (!can).then(|| "Tu rol no puede editar el plano.".to_string()),
-            notice: w.status.clone(),
-            extra: vec![
-                (
-                    "Renumerar",
-                    ButtonVariant::Outline,
-                    can && saved && !preview.is_empty(),
-                    |w, cx| w.renumber_area(cx),
-                ),
-                (
-                    "Quitar área",
-                    ButtonVariant::Outline,
-                    can && saved,
-                    |w, cx| w.remove_area(cx),
-                ),
-            ],
-        },
-        this,
-        cx,
-    )
+    let why = (!can)
+        .then(|| "Tu rol no puede editar el plano.".to_string())
+        .or(w.status.clone());
+    let buttons = div()
+        .flex()
+        .flex_wrap()
+        .gap_2()
+        .child(
+            Button::new("area-guardar", "Guardar área")
+                .variant(ButtonVariant::Primary)
+                .disabled(!can)
+                .on_click(act_cx(this, |w, cx| w.save_area(cx))),
+        )
+        .child(
+            Button::new("area-renumerar", "Renumerar")
+                .variant(ButtonVariant::Outline)
+                .disabled(!(can && saved && !preview.is_empty()))
+                .on_click(act_cx(this, |w, cx| w.renumber_area(cx))),
+        )
+        .child(
+            Button::new("area-quitar", "Quitar área")
+                .variant(ButtonVariant::Outline)
+                .disabled(!(can && saved))
+                .on_click(act_cx(this, |w, cx| w.remove_area(cx))),
+        )
+        .children(why.map(|t| div().w_full().text_sm().child(t)));
+    vec![
+        list.into_any_element(),
+        chosen.child(buttons).into_any_element(),
+        numbering.into_any_element(),
+    ]
 }

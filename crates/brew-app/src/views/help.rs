@@ -39,6 +39,9 @@ fn tool_help(tool: Tool) -> &'static str {
             "Seleccionar: clic elige, arrastrar mueve (se pega a la cuadrícula, a otros equipos y a las guías), la esquina cambia el tamaño."
         }
         Tool::Hand => "Mano: arrastra para mover la vista.",
+        Tool::Signal => {
+            "Señal: clic en el instrumento (burbuja) o equipo de origen y clic en el destino; el tipo se elige en el panel «Dibujo P&ID»."
+        }
         Tool::Connect => "Conectar: de un puerto de salida (derecha) a uno de entrada (izquierda).",
         Tool::Measure => "Medir: clic en dos equipos para ver la distancia entre ellos.",
         Tool::Area => {

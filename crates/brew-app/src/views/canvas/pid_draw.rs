@@ -11,10 +11,12 @@ use gpui::{
 };
 
 use super::stroke::{Pattern, Stroke};
-use crate::app::store_form::Sheet;
+use crate::app::pid::{Inline, focus_inline};
+use crate::app::pid_form::{AREA_NAME, MARK_TEXT};
 use crate::app::{PlantWindow, Tool};
 use crate::scale::{self, format_length};
 use crate::theme::user_color;
+use ely_gpui_component::forms::Input;
 
 fn to_px(w: &PlantWindow, p: PositionMm) -> (f32, f32) {
     w.viewport.to_view(scale::to_canvas(p))
@@ -149,6 +151,30 @@ fn label(at: (f32, f32), color: gpui::Hsla, text: String) -> gpui::Div {
         .child(text)
 }
 
+/// Editor de texto en sitio: Intro guarda (con deshacer), salir del campo cancela.
+fn editor(w: &PlantWindow, key: &str, at: (f32, f32), cx: &App) -> Option<AnyElement> {
+    let f = w.form.field(key)?;
+    let colors = &cx.theme().colors;
+    Some(
+        div()
+            .absolute()
+            .left(px(at.0))
+            .top(px(at.1 - 4.0))
+            .w(px(240.0))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(Input::new(f))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(colors.fg_muted)
+                    .child("Intro guarda · clic fuera cancela"),
+            )
+            .into_any_element(),
+    )
+}
+
 pub fn labels(
     w: &PlantWindow,
     plant: &Plant,
@@ -164,6 +190,10 @@ pub fn labels(
             let color = a.color.map(user_color).unwrap_or(colors.accent);
             let (id, this) = (a.id.clone(), this.clone());
             let lock = if a.locked { " · bloqueada" } else { "" };
+            if w.pid.editing == Some(Inline::Area(a.id.clone())) {
+                out.extend(editor(w, AREA_NAME, to_px(w, min), cx));
+                continue;
+            }
             out.push(
                 label(
                     to_px(w, min),
@@ -173,13 +203,22 @@ pub fn labels(
                 .id(format!("etiqueta-{}", a.id))
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .cursor_pointer()
-                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                // Un poco hacia dentro del borde, para que no quede pegada a la línea.
+                .mt(px(4.0))
+                .ml(px(4.0))
+                .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
                     cx.stop_propagation();
+                    let double = ev.click_count >= 2;
                     this.update(cx, |w, cx| {
-                        w.pick_area(Some(id.clone()), cx);
-                        w.open_areas();
+                        if double {
+                            w.start_inline(Inline::Area(id.clone()), cx);
+                        } else {
+                            w.pick_area(Some(id.clone()), cx);
+                            w.open_drawing_panel();
+                        }
                         cx.notify();
-                    })
+                    });
+                    focus_inline(&this, window, cx);
                 })
                 .into_any_element(),
             );
@@ -212,6 +251,10 @@ pub fn labels(
         };
         let (id, this) = (n.id.clone(), this.clone());
         let picked = w.form.pid.note.as_ref() == Some(&n.id);
+        if w.pid.editing == Some(Inline::Note(n.id.clone())) {
+            out.extend(editor(w, MARK_TEXT, at, cx));
+            continue;
+        }
         out.push(
             label(
                 at,
@@ -225,13 +268,19 @@ pub fn labels(
             .id(format!("nota-{}", n.id))
             .when(picked, |d| d.border_1().border_color(colors.accent))
             .cursor_pointer()
-            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+            .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
                 cx.stop_propagation();
+                let double = ev.click_count >= 2;
                 this.update(cx, |w, cx| {
-                    w.pick_note(Some(id.clone()), cx);
-                    w.open_sheet(Sheet::Marks);
+                    if double {
+                        w.start_inline(Inline::Note(id.clone()), cx);
+                    } else {
+                        w.pick_note(Some(id.clone()), cx);
+                        w.open_drawing_panel();
+                    }
                     cx.notify();
-                })
+                });
+                focus_inline(&this, window, cx);
             })
             .into_any_element(),
         );

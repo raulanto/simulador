@@ -54,7 +54,7 @@ fn text(at: (f32, f32), size: f32, value: String, color: gpui::Hsla) -> AnyEleme
 
 pub fn sheet(w: &PlantWindow, plant: &Plant, cx: &App) -> (Vec<Stroke>, Vec<AnyElement>) {
     let s = &plant.project.drawing.sheet;
-    if !s.show || s.scale == 0 {
+    if !s.show || s.scale == 0 || !w.pid.show_sheet {
         return (vec![], vec![]);
     }
     let colors = &cx.theme().colors;

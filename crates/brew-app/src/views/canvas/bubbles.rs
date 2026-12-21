@@ -76,7 +76,9 @@ fn bubble(plant: &Plant, s: &Sensor, this: Entity<PlantWindow>, cx: &App) -> imp
             cx.stop_propagation();
             let double = ev.click_count >= 2;
             this.update(cx, |w, cx| {
-                if double {
+                if w.tool == crate::app::Tool::Signal {
+                    w.signal_pick(id.clone());
+                } else if double {
                     w.open_sensor(id.clone(), cx);
                 } else {
                     w.show_trend(id.clone());

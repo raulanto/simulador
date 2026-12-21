@@ -32,12 +32,13 @@ pub fn input(
                 .absolute()
                 .inset_0()
                 .cursor_crosshair()
-                .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+                .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
                     cx.stop_propagation();
                     down.update(cx, |w, cx| {
                         w.pid_click(xy(ev.position), ev.click_count >= 2, cx);
                         cx.notify();
-                    })
+                    });
+                    pid::focus_inline(&down, window, cx);
                 })
                 .on_mouse_move(move |ev, _, cx| {
                     hover.update(cx, |w, cx| {

@@ -101,9 +101,10 @@ pub fn controls(
             ButtonVariant::Ghost
         }
     };
-    let palette = float(cx)
-        .top(px(28.0))
-        .left(px(36.0))
+    let palette = div()
+        .flex()
+        .items_center()
+        .gap_1()
         .child(tools)
         .child(
             IconButton::new("minimapa-ver", IconName::Map)
@@ -180,9 +181,9 @@ pub fn controls(
     let note = w.measurement_text().or_else(|| w.status.clone());
     let note = note.map(|n| {
         float(cx)
-            .top(px(28.0))
-            .left(px(330.0))
-            .right(px(16.0))
+            .top(px(112.0))
+            .left(px(36.0))
+            .max_w(px(720.0))
             .px_2()
             .text_sm()
             .child(div().truncate().child(n))
@@ -213,7 +214,7 @@ pub fn controls(
     let on_align = this.clone();
     let align = (count >= 2).then(|| {
         float(cx)
-            .top(px(116.0))
+            .top(px(150.0))
             .left(px(36.0))
             .px_2()
             .child(
@@ -264,8 +265,16 @@ pub fn controls(
                     })
                 }),
         );
-    let pid = super::pid_bar::bar(w, &pid_this, float(cx).top(px(72.0)).left(px(36.0)));
-    let mut out = vec![palette.into_any_element(), pid, zoom.into_any_element()];
+    // Una sola caja: herramientas y capas arriba, el dibujo P&ID debajo.
+    let pid = super::pid_bar::bar(w, &pid_this, div().flex().items_center().gap_1());
+    let palette = float(cx)
+        .top(px(28.0))
+        .left(px(36.0))
+        .flex_col()
+        .items_start()
+        .child(palette)
+        .child(pid);
+    let mut out = vec![palette.into_any_element(), zoom.into_any_element()];
     out.extend(map.map(IntoElement::into_any_element));
     out.extend(note.map(IntoElement::into_any_element));
     out.extend(align.map(IntoElement::into_any_element));

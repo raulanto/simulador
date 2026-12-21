@@ -51,7 +51,9 @@ pub fn plant_canvas(
         .project
         .connections
         .iter()
-        .filter(|c| c.from.element_id != c.to.element_id && pipes::drawn_by_ely(c))
+        .filter(|c| {
+            w.pid.show_pipes && c.from.element_id != c.to.element_id && pipes::drawn_by_ely(c)
+        })
         .map(|c| {
             Link::new(
                 c.id.0.clone(),

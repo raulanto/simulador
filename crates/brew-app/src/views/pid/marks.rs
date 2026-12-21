@@ -28,6 +28,23 @@ pub fn marks_page(
     this: &Entity<PlantWindow>,
     cx: &App,
 ) -> AnyElement {
+    form::page(
+        "pagina-senales",
+        "Señales y anotaciones".into(),
+        "Lo que se dibuja sobre el proceso: señales de instrumentos y notas.",
+        vec![],
+        mark_sections(w, plant, this, cx),
+        cx,
+    )
+}
+
+/// Señales y anotaciones, en la pestaña o en el panel lateral.
+pub(crate) fn mark_sections(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<AnyElement> {
     let p = &plant.project;
     let d = &p.drawing;
     let can = plant.can(&w.user, Permission::EditPlan);
@@ -148,19 +165,12 @@ pub fn marks_page(
                     ),
             )
     }));
-    form::page(
-        "pagina-senales",
-        "Señales y anotaciones".into(),
-        "Lo que se dibuja sobre el proceso: señales de instrumentos y notas.",
-        vec![],
-        vec![
-            signals.into_any_element(),
-            notes.into_any_element(),
-            div()
-                .text_sm()
-                .child(w.status.clone().unwrap_or_default())
-                .into_any_element(),
-        ],
-        cx,
-    )
+    vec![
+        signals.into_any_element(),
+        notes.into_any_element(),
+        div()
+            .text_sm()
+            .child(w.status.clone().unwrap_or_default())
+            .into_any_element(),
+    ]
 }

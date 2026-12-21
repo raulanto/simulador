@@ -111,6 +111,7 @@ pub fn layers(
                 .text_color(cx.theme().colors.fg_muted)
                 .child("Clic elige (Mayús suma) · casilla oculta · F2 renombra · arrastra para ordenar"),
         )
+        .child(crate::views::layer_kinds::layer_kinds(w, &areas_this, cx))
         .child(areas(w, plant, &areas_this, cx))
         .child(div().flex().flex_col().flex_1().min_h_0().child(panel))
 }
@@ -210,7 +211,7 @@ fn areas(w: &PlantWindow, plant: &Plant, this: &Entity<PlantWindow>, cx: &App) -
                                 false,
                                 Box::new(move |w, cx| {
                                     w.pick_area(Some(i5.clone()), cx);
-                                    w.open_areas();
+                                    w.open_drawing_panel();
                                 }),
                             )),
                     )

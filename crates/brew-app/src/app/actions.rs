@@ -49,6 +49,7 @@ impl PlantWindow {
     pub fn press_equipment(&mut self, id: ElementId, at: (f32, f32), add: bool) {
         match self.tool {
             Tool::Measure => self.pick_for_measure(id),
+            Tool::Signal => self.signal_pick(id),
             Tool::Hand | Tool::Area | Tool::Polygon | Tool::Annotate(_) => {}
             Tool::Connect => self.select(id, false),
             Tool::Select => {
