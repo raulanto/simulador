@@ -14,3 +14,6 @@ jiff.workspace = true
 ely-gpui-component.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
+
+[build-dependencies]
+embed-resource = "3"

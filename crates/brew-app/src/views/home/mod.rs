@@ -75,7 +75,21 @@ fn side(rows: &[brew_db::ProjectRow], this: &Entity<PlantWindow>, cx: &App) -> i
         .flex()
         .flex_col()
         .gap_2()
-        .child(Heading::h3("Simulador de planta"))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap_3()
+                .child(
+                    gpui::img(std::sync::Arc::new(gpui::Image::from_bytes(
+                        gpui::ImageFormat::Png,
+                        include_bytes!("../../../assets/icon/app-icon-128.png").to_vec(),
+                    )))
+                    .size(px(40.0))
+                    .flex_none(),
+                )
+                .child(Heading::h3("Simulador de planta")),
+        )
         .child(div().text_sm().text_color(colors.fg_muted).child(format!(
             "Versión {} · diseña, simula y opera plantas de proceso en modo prueba",
             env!("CARGO_PKG_VERSION")
