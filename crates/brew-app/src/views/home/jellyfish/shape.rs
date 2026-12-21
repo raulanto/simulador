@@ -2,15 +2,17 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-pub(super) const CELL_X: f32 = 9.0;
-pub(super) const CELL_Y: f32 = 14.0;
-/// Posición de cada medusa (fracción del ancho y del recorrido), tamaño y latidos por segundo.
-const SPECS: [(f32, f32, f32, f32); 5] = [
-    (0.14, 0.10, 150.0, 0.34),
-    (0.52, 0.62, 210.0, 0.28),
-    (0.84, 0.30, 170.0, 0.31),
-    (0.70, 0.92, 120.0, 0.38),
-    (0.33, 0.40, 95.0, 0.42),
+/// Celda de la rejilla en px: el texto se escala para que cada carácter mida justo esto.
+pub(super) const CELL_X: f32 = 8.0;
+pub(super) const CELL_Y: f32 = 12.0;
+/// Posición de cada medusa (fracción del ancho y del recorrido), tamaño, latidos por segundo y
+/// cercanía (0 lejana, chica y tenue; 1 cercana y brillante).
+const SPECS: [(f32, f32, f32, f32, f32); 5] = [
+    (0.15, 0.12, 250.0, 0.34, 0.35),
+    (0.55, 0.62, 380.0, 0.26, 1.0),
+    (0.85, 0.30, 300.0, 0.30, 0.7),
+    (0.72, 0.95, 220.0, 0.38, 0.5),
+    (0.34, 0.40, 170.0, 0.42, 0.2),
 ];
 const ARMS: [(f32, f32); 4] = [(-0.3, 1.25), (-0.1, 1.6), (0.12, 1.45), (0.3, 1.15)];
 const TENTACLES: usize = 9;
@@ -26,6 +28,7 @@ pub(super) struct Jelly {
     pub cycle: f32,
     pub time: f32,
     pub phase: f32,
+    pub near: f32,
 }
 
 /// Contracción en un latido: rápida al empujar y lenta al relajarse (0 suelta, 1 cerrada).
@@ -46,7 +49,7 @@ fn stroke(cycle: f32) -> f32 {
 
 /// Coloca la medusa `i`: sube a impulsos, se inclina hacia donde deriva y vuelve a entrar por abajo.
 pub(super) fn place(i: usize, width: f32, height: f32, time: f32, scale: f32) -> Jelly {
-    let (fx, fy, size, beat) = SPECS[i];
+    let (fx, fy, size, beat, near) = SPECS[i];
     let seed = i as f32 * 1.73;
     let radius = size * scale * 0.5;
     let cycle = time * beat + seed;
@@ -61,6 +64,7 @@ pub(super) fn place(i: usize, width: f32, height: f32, time: f32, scale: f32) ->
         cycle,
         time,
         phase: seed,
+        near,
     }
 }
 
@@ -187,6 +191,7 @@ mod tests {
             cycle: 0.0,
             time: 0.0,
             phase: 0.0,
+            near: 1.0,
         }
     }
 

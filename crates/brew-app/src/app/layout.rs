@@ -67,20 +67,31 @@ impl PlantWindow {
         match self.screen {
             super::Screen::Welcome if self.db.is_some() => {
                 return root
+                    .child(views::app_title_bar())
                     .child(views::home(self, this.clone(), cx))
                     .children(dialog);
             }
-            super::Screen::Setup => return root.child(views::setup(self, this.clone(), cx)),
+            super::Screen::Setup => {
+                return root.child(views::app_title_bar()).child(views::setup(
+                    self,
+                    this.clone(),
+                    cx,
+                ));
+            }
             _ => {}
         }
         let root = root.children(dialog);
         let Ok(plant) = &self.plant else {
             let msg = self.plant.as_ref().err().cloned().unwrap_or_default();
-            return root
-                .p_6()
-                .gap_4()
-                .child(Heading::h2("No se pudo abrir el proyecto"))
-                .child(msg);
+            return root.child(views::app_title_bar()).child(
+                div()
+                    .p_6()
+                    .flex()
+                    .flex_col()
+                    .gap_4()
+                    .child(Heading::h2("No se pudo abrir el proyecto"))
+                    .child(msg),
+            );
         };
         let side = |w: gpui::Pixels| {
             div()
@@ -159,7 +170,7 @@ impl PlantWindow {
             (self.show_side, self.show_inspector, self.show_bottom);
         let full = self.dock.max;
         root.child(views::toolbar(self, plant, this.clone(), cx))
-            .child(views::stage_bar(plant, this.clone(), cx))
+            .children(views::status_strip(self, plant, this.clone(), cx))
             .child(
                 // Recibe el arrastre de cualquier asa de panel.
                 div()

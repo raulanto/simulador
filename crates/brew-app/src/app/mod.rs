@@ -24,6 +24,7 @@ pub mod session;
 pub mod setup;
 mod snap;
 pub mod store_form;
+pub mod strip;
 mod terminal;
 mod terminal_store;
 pub mod workspace;
@@ -151,6 +152,8 @@ pub struct PlantWindow {
     pub show_symbols: bool,
     /// Capa «Designaciones»: la designación de cada línea sobre la tubería.
     pub show_pipe_labels: bool,
+    /// Franja de estado bajo la barra: pestaña, fijada u oculta.
+    pub strip: strip::Strip,
     pub inspector_tab: InspectorTab,
     /// Medidas de los paneles en px, ajustables con su asa.
     pub panels: resize::PanelSizes,
@@ -240,6 +243,7 @@ impl PlantWindow {
             show_map: true,
             show_instruments: true,
             show_pipe_labels: true,
+            strip: strip::Strip::default(),
             show_symbols: true,
             inspector_tab: InspectorTab::General,
             panels: Default::default(),

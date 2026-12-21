@@ -1,4 +1,6 @@
-//! Barra superior en grupos: paneles, archivo e historial, simulación, modo y paro de emergencia.
+//! Barra de título del editor (`TitleBar` de Ely, una sola fila con la del sistema): a la
+//! izquierda el ícono, paneles, archivo e historial y simulación; el hueco del medio arrastra la
+//! ventana; a la derecha usuario, modo, paneles, paro de emergencia y los botones de la ventana.
 
 use brew_core::{Command, Mode, Plant};
 use ely_gpui_component::{
@@ -6,6 +8,7 @@ use ely_gpui_component::{
     data_display::{Badge, Tone},
     menus::{DropdownMenu, Menu, MenuItem},
     primitives::IconName,
+    shell::TitleBar,
     theme::ActiveTheme,
 };
 use gpui::{App, Entity, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
@@ -99,12 +102,11 @@ pub fn toolbar(
             .variant(ButtonVariant::Danger)
             .on_click(act(&this, |w| w.run(Command::EmergencyStop)))
     };
-    div()
+    let left = div()
         .flex()
         .items_center()
         .gap_1()
-        .px_2()
-        .py_1()
+        .child(super::app_icon(16.0))
         .child(panel_toggle(
             &this,
             "panel-izq",
@@ -175,8 +177,11 @@ pub fn toolbar(
             div()
                 .flex_none()
                 .child(sim_controls(w, plant, this.clone(), compact)),
-        )
-        .child(div().flex_1())
+        );
+    let right = div()
+        .flex()
+        .items_center()
+        .gap_1()
         .child(div().flex_none().child(user_menu(w, plant, &this, compact)))
         .child(separator(cx))
         .child(
@@ -191,6 +196,14 @@ pub fn toolbar(
                     w.run(Command::SetMode { mode: mode_to })
                 })),
         )
+        .child(panel_toggle(
+            &this,
+            "panel-franja",
+            IconName::Activity,
+            "Mostrar u ocultar la franja de proceso",
+            !w.strip.hidden,
+            |w| w.strip.hidden = !w.strip.hidden,
+        ))
         .child(panel_toggle(
             &this,
             "panel-abajo",
@@ -208,5 +221,6 @@ pub fn toolbar(
             |w| w.show_inspector = !w.show_inspector,
         ))
         .child(separator(cx))
-        .child(div().flex_none().child(estop))
+        .child(div().flex_none().pr_2().child(estop));
+    TitleBar::new("barra-titulo").child(left).action(right)
 }

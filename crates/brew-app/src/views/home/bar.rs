@@ -31,14 +31,7 @@ pub fn bar(this: &Entity<PlantWindow>, cx: &App) -> impl IntoElement {
                 .flex()
                 .items_center()
                 .gap_3()
-                .child(
-                    gpui::img(std::sync::Arc::new(gpui::Image::from_bytes(
-                        gpui::ImageFormat::Png,
-                        include_bytes!("../../../assets/icon/app-icon-128.png").to_vec(),
-                    )))
-                    .size(px(32.0))
-                    .flex_none(),
-                )
+                .child(crate::views::app_icon(32.0))
                 .child(
                     div()
                         .flex()

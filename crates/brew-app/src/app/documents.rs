@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 11] = [
+    pub const ALL: [Sheet; 12] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -24,6 +24,7 @@ impl Sheet {
         Sheet::Line,
         Sheet::PipeClasses,
         Sheet::LineList,
+        Sheet::Settings,
     ];
 
     pub fn id(self) -> &'static str {
@@ -39,6 +40,7 @@ impl Sheet {
             Sheet::Line => "doc-linea",
             Sheet::PipeClasses => "doc-clases-tuberia",
             Sheet::LineList => "doc-lista-lineas",
+            Sheet::Settings => "doc-configuracion",
         }
     }
 
@@ -57,6 +59,7 @@ impl Sheet {
             Sheet::Sensor => IconName::Gauge,
             Sheet::Line | Sheet::PipeClasses => IconName::Spline,
             Sheet::LineList => IconName::Table,
+            Sheet::Settings => IconName::Settings,
         }
     }
 }
@@ -109,6 +112,7 @@ impl PlantWindow {
                 .map_or("Línea".into(), |d| format!("Línea {d}")),
             Sheet::PipeClasses => "Especificaciones de tubería".into(),
             Sheet::LineList => "Lista de líneas".into(),
+            Sheet::Settings => format!("Configuración de «{}»", self.setup.np.name),
         }
     }
 

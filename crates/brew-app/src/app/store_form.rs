@@ -95,6 +95,8 @@ pub enum Sheet {
     PipeClasses,
     /// Lista de líneas en tabla, con filtro y exportación a CSV.
     LineList,
+    /// Configuración del proyecto abierto.
+    Settings,
 }
 
 #[derive(Default)]

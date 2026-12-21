@@ -1,5 +1,8 @@
-//! Campo ASCII de medusas que nadan a latidos, con brillo difuso y destellos.
+//! Campo ASCII de medusas que nadan a latidos, con brillo difuso y destellos. Las lejanas son
+//! chicas y lavanda; las cercanas, grandes y cian. El texto se escala para que cada carácter
+//! ocupe justo una celda, así la forma no se deforma con la fuente.
 
+mod ink;
 mod shape;
 
 use std::sync::{
@@ -10,13 +13,14 @@ use std::time::Instant;
 
 use ely_gpui_component::theme::ActiveTheme;
 use gpui::{
-    App, Bounds, BoxShadow, Hsla, IntoElement, PathBuilder, Pixels, Rgba, SharedString, Styled,
-    TextAlign, TextRun, Window, fill, font, point, px, rgb, size,
+    App, Bounds, BoxShadow, Hsla, IntoElement, PathBuilder, Pixels, SharedString, Styled,
+    TextAlign, Window, fill, font, point, px, rgb, size,
 };
+use ink::{ACCENTS, fitted, hue, text_runs};
 use shape::{CELL_X, CELL_Y, Jelly};
 
-const HUES: [u32; 5] = [0xA8A29E, 0xD6D3D1, 0x78716C, 0xD6D3D1, 0xA8A29E];
-const GLYPHS: &[u8] = b".':;+otx%XS8#@";
+const GLYPHS: &[u8] = b".:'+totx%S8X#@";
+use ink::FONT_SIZE;
 const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const SPARKLE: u8 = 4;
 
@@ -75,6 +79,26 @@ fn paint_field(bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App, still:
         .collect();
     paint_glow(&field, window, &jellies);
     paint_ascii(&field, window, cx, &jellies);
+    paint_vignette(&field, window, cx.theme().colors.bg);
+}
+
+/// Oscurece suave el centro para que el título y la lista se lean encima.
+fn paint_vignette(field: &Field, window: &mut Window, bg: Hsla) {
+    let (w, h) = (field.width * 0.5, field.height * 0.45);
+    let origin =
+        field.bounds.origin + point(px((field.width - w) / 2.0), px((field.height - h) / 2.0));
+    let shadow = BoxShadow {
+        color: bg.opacity(0.75),
+        offset: point(px(0.0), px(0.0)),
+        blur_radius: px(w.min(h) * 0.5),
+        spread_radius: px(0.0),
+        inset: false,
+    };
+    window.paint_drop_shadows(
+        Bounds::new(origin, size(px(w), px(h))),
+        px(h * 0.5).into(),
+        &[shadow],
+    );
 }
 
 fn paint_grid(field: &Field, window: &mut Window) {
@@ -131,15 +155,15 @@ fn paint_dither(field: &Field, window: &mut Window) {
 
 /// Halo difuso detrás de cada campana, más intenso cuando se contrae.
 fn paint_glow(field: &Field, window: &mut Window, jellies: &[Jelly]) {
-    for (i, jelly) in jellies.iter().enumerate() {
+    for jelly in jellies {
         let (cx, cy) = jelly.bell_center();
         let r = jelly.radius;
         let beat = shape::squeeze(jelly.cycle);
-        let alpha = if field.dark { 0.10 } else { 0.06 } * (0.8 + beat * 0.4);
+        let alpha = if field.dark { 0.12 } else { 0.06 } * (0.8 + beat * 0.4) * (0.4 + jelly.near);
         let origin = field.bounds.origin + point(px(cx - r * 0.7), px(cy - r * 0.4));
         let bounds = Bounds::new(origin, size(px(r * 1.4), px(r * 0.8)));
         let shadow = BoxShadow {
-            color: rgb(HUES[i]).opacity(alpha).into(),
+            color: hue(jelly.near, field.dark).opacity(alpha).into(),
             offset: point(px(0.0), px(0.0)),
             blur_radius: px(r * 0.7),
             spread_radius: px(0.0),
@@ -151,7 +175,14 @@ fn paint_glow(field: &Field, window: &mut Window, jellies: &[Jelly]) {
 
 fn paint_ascii(field: &Field, window: &mut Window, cx: &mut App, jellies: &[Jelly]) {
     static REPORTED: AtomicBool = AtomicBool::new(false);
-    const FONT_SIZE: f32 = 14.0;
+    let mono = font(cx.theme().mono_family.clone());
+    let id = window.text_system().resolve_font(&mono);
+    let advance = window
+        .text_system()
+        .advance(id, px(FONT_SIZE), 'M')
+        .map_or(0.0, |a| f32::from(a.width));
+    let font_size = fitted(advance);
+    let bg = cx.theme().colors.bg;
     let rows = (field.height / CELL_Y).ceil() as usize;
     let cols = (field.width / CELL_X).ceil() as usize;
     let tick = (field.time * 1.5) as usize;
@@ -208,66 +239,30 @@ fn paint_ascii(field: &Field, window: &mut Window, cx: &mut App, jellies: &[Jell
                 field.bounds.origin.x + px(col as f32 * CELL_X),
                 top + px(1.0),
             );
-            let hue = rgb(HUES[owner]);
-            window.paint_quad(
-                fill(
-                    Bounds::new(at, size(px(CELL_X), px(CELL_Y - 2.0))),
-                    hue.opacity(0.16),
-                )
-                .border_widths(px(1.0))
-                .border_color(hue.opacity(0.45)),
-            );
+            // Celda invertida: cuadro claro con el carácter en el color del fondo.
+            let accent = (col * 7 + row * 3 + tick).is_multiple_of(11);
+            let color = if accent {
+                rgb(ACCENTS[(col + row) % 2])
+            } else {
+                hue(jellies[owner].near, field.dark)
+            };
+            window.paint_quad(fill(
+                Bounds::new(at, size(px(CELL_X), px(CELL_Y - 2.0))),
+                color.opacity(0.35 + 0.5 * jellies[owner].near),
+            ));
         }
 
         let text = SharedString::from(String::from_utf8_lossy(&characters).into_owned());
-        let runs = text_runs(&keys, field.dark);
+        let near: Vec<f32> = jellies.iter().map(|j| j.near).collect();
+        let runs = text_runs(&keys, &near, field.dark, &mono, bg);
         let line = window
             .text_system()
-            .shape_line(text, px(FONT_SIZE), &runs, None);
+            .shape_line(text, px(font_size), &runs, None);
         let origin = point(field.bounds.origin.x, top);
         if let Err(error) = line.paint(origin, px(CELL_Y), TextAlign::Left, None, window, cx)
             && !REPORTED.swap(true, Ordering::Relaxed)
         {
             eprintln!("No se pudo pintar el campo ASCII: {error}");
         }
-    }
-}
-
-/// Un tramo de texto por cada racha de celdas de la misma medusa y el mismo brillo.
-fn text_runs(keys: &[(usize, u8)], dark: bool) -> Vec<TextRun> {
-    let alpha = if dark {
-        [0.16, 0.3, 0.5, 0.72, 0.95]
-    } else {
-        [0.14, 0.22, 0.36, 0.5, 0.7]
-    };
-    let mut runs: Vec<(usize, (usize, u8))> = Vec::new();
-    for key in keys {
-        match runs.last_mut() {
-            Some((len, last)) if last == key => *len += 1,
-            _ => runs.push((1, *key)),
-        }
-    }
-    runs.into_iter()
-        .map(|(len, (owner, level))| {
-            let color: Rgba = rgb(HUES[owner]).opacity(alpha[level as usize]);
-            TextRun {
-                len,
-                font: font("monospace"),
-                color: color.into(),
-                ..TextRun::default()
-            }
-        })
-        .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn runs_cover_every_cell_and_split_on_owner_or_level() {
-        let keys = [(0, 1), (0, 1), (1, 1), (1, 3), (1, 3)];
-        let runs = text_runs(&keys, true);
-        assert_eq!(runs.iter().map(|r| r.len).collect::<Vec<_>>(), [2, 1, 2]);
     }
 }

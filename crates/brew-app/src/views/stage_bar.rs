@@ -13,6 +13,17 @@ use gpui::{App, Entity, IntoElement, ParentElement, Styled, div, px};
 use super::act;
 use crate::app::PlantWindow;
 
+/// La etapa y el avance en una línea, para la franja compacta.
+pub fn summary(plant: &Plant) -> String {
+    let (met, total) = plant.stage_progress();
+    let head = format!("{} · {}", plant.stage.code(), plant.stage.label());
+    match plant.stage_blocker() {
+        Some(reason) => format!("{head} · {met} de {total} condiciones · falta: {reason}"),
+        None if total == 0 => format!("{head} · sin condiciones de salida"),
+        None => format!("{head} · {met} de {total} condiciones"),
+    }
+}
+
 pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
     let colors = &cx.theme().colors;
     let steps = Stage::ALL.map(|s| Choice::new(s.code(), s.code()));
@@ -33,9 +44,7 @@ pub fn stage_bar(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl Int
         .items_center()
         .gap_4()
         .px_3()
-        .py_2()
-        .border_t_1()
-        .border_color(colors.border)
+        .py_1()
         .child(
             div()
                 .flex_shrink(1.0)
