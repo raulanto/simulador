@@ -1,9 +1,7 @@
 //! Encabezado de bienvenida.
 
 use ely_gpui_component::{theme::ActiveTheme, typography::Heading};
-use gpui::{App, InteractiveElement, IntoElement, ParentElement, Styled, div, px, rgb};
-
-const ACCENT: u32 = 0x73B6FF;
+use gpui::{App, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
 
 pub fn hero(cx: &App) -> impl IntoElement {
     let colors = &cx.theme().colors;
@@ -20,7 +18,7 @@ pub fn hero(cx: &App) -> impl IntoElement {
             div()
                 .text_xs()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(rgb(ACCENT))
+                .text_color(colors.accent)
                 .child("DISEÑA · SIMULA · OPERA"),
         )
         .child(Heading::h1("Tu planta, en movimiento.").text_color(colors.fg))
