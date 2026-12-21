@@ -14,6 +14,7 @@ pub mod interlock_edit;
 mod keys;
 mod layout;
 mod operate;
+pub mod pages;
 pub mod pipe_edit;
 mod pipe_route;
 mod resize;

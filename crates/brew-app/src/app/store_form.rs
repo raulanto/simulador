@@ -103,6 +103,12 @@ pub enum Sheet {
     Warehouses,
     /// Clases de material (`ClassForm`).
     MaterialClasses,
+    /// Pestaña de trabajo «Materiales»: tabla, filtros y detalle (`PageState`).
+    MaterialsPage,
+    /// Pestaña de trabajo «Lotes»: producción, lotes de material y trazabilidad.
+    LotsPage,
+    /// Pestaña de trabajo «Usuarios y roles».
+    UsersPage,
 }
 
 #[derive(Default)]
@@ -139,6 +145,8 @@ pub struct StoreForm {
     pub stages: super::stage_edit::StageForm,
     pub warehouse: super::warehouse_edit::WarehouseForm,
     pub class: super::class_edit::ClassForm,
+    /// Selección y filtros de las pestañas de Materiales y Lotes.
+    pub pages: super::pages::PageState,
 }
 
 impl StoreForm {
@@ -185,6 +193,7 @@ impl PlantWindow {
             .chain(super::stage_edit::stage_fields())
             .chain(super::warehouse_edit::warehouse_fields())
             .chain(super::class_edit::class_fields())
+            .chain(super::pages::page_fields())
         {
             let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
             self.form.fields.push((key, f));

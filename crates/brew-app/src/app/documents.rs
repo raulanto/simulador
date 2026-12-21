@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 15] = [
+    pub const ALL: [Sheet; 18] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -28,6 +28,9 @@ impl Sheet {
         Sheet::Stages,
         Sheet::Warehouses,
         Sheet::MaterialClasses,
+        Sheet::MaterialsPage,
+        Sheet::LotsPage,
+        Sheet::UsersPage,
     ];
 
     pub fn id(self) -> &'static str {
@@ -47,6 +50,9 @@ impl Sheet {
             Sheet::Stages => "doc-etapas",
             Sheet::Warehouses => "doc-almacenes",
             Sheet::MaterialClasses => "doc-clases-material",
+            Sheet::MaterialsPage => "doc-pag-materiales",
+            Sheet::LotsPage => "doc-pag-lotes",
+            Sheet::UsersPage => "doc-pag-usuarios",
         }
     }
 
@@ -69,6 +75,9 @@ impl Sheet {
             Sheet::Stages => IconName::ListChecks,
             Sheet::Warehouses => IconName::Package,
             Sheet::MaterialClasses => IconName::Table,
+            Sheet::MaterialsPage => IconName::Box,
+            Sheet::LotsPage => IconName::ClipboardCheck,
+            Sheet::UsersPage => IconName::Users,
         }
     }
 }
@@ -125,6 +134,9 @@ impl PlantWindow {
             Sheet::Stages => "Etapas del proceso".into(),
             Sheet::Warehouses => "Almacenes y ubicaciones".into(),
             Sheet::MaterialClasses => "Clases de material".into(),
+            Sheet::MaterialsPage => "Materiales".into(),
+            Sheet::LotsPage => "Lotes".into(),
+            Sheet::UsersPage => "Usuarios y roles".into(),
         }
     }
 

@@ -1,7 +1,7 @@
 //! Una vista por componente de la interfaz.
 
 mod alerts;
-mod batches;
+pub(crate) mod batches;
 mod board;
 mod canvas;
 mod catalog;
@@ -10,19 +10,20 @@ mod design;
 mod dock;
 mod documents;
 pub mod flow;
-mod form;
+pub(crate) mod form;
 mod home;
 mod inspector;
 mod interlocks;
 mod layers;
 mod material_classes;
-mod materials;
+pub(crate) mod materials;
+mod pages;
 mod pins;
 mod piping;
 mod projects;
 pub(crate) mod readout;
 mod requests;
-mod rules;
+pub(crate) mod rules;
 mod sequences;
 pub(crate) mod setup;
 mod side_panel;

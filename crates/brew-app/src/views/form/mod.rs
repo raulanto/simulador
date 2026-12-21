@@ -60,6 +60,53 @@ fn button(
         .on_click(crate::views::act_cx(this, run))
 }
 
+/// Una pestaña de trabajo (sin Guardar): encabezado, acciones a la derecha y cuerpo con
+/// scroll; las acciones de cada fila actúan al momento por el dominio.
+pub fn page(
+    id: &'static str,
+    title: String,
+    detail: &'static str,
+    actions: Vec<AnyElement>,
+    body: Vec<AnyElement>,
+    cx: &App,
+) -> AnyElement {
+    let colors = &cx.theme().colors;
+    div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .bg(colors.bg)
+        .child(
+            div()
+                .flex_none()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_3()
+                .px_6()
+                .py_3()
+                .border_b_1()
+                .border_color(colors.border)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(240.0))
+                        .child(Heading::h4(title))
+                        .child(div().text_sm().text_color(colors.fg_muted).child(detail)),
+                )
+                .child(div().flex().flex_wrap().gap_2().children(actions)),
+        )
+        .child(
+            div()
+                .id(id)
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .child(div().flex().flex_col().gap_6().px_6().py_4().children(body)),
+        )
+        .into_any_element()
+}
+
 /// La página del documento, con `body` ya armado en secciones: encabezado, cuerpo con scroll y
 /// barra inferior propia con el aviso, los botones extra, Cancelar (cierra la pestaña) y Guardar.
 pub fn sheet(
@@ -215,5 +262,8 @@ pub fn open(
         Sheet::Stages => crate::views::stages::stages_form(w, plant, &this, cx),
         Sheet::Warehouses => crate::views::warehouses::warehouses_form(w, plant, &this, cx),
         Sheet::MaterialClasses => crate::views::material_classes::classes_form(w, plant, &this, cx),
+        Sheet::MaterialsPage => crate::views::pages::materials_page(w, plant, &this, cx),
+        Sheet::LotsPage => crate::views::pages::lots_page(w, plant, &this, cx),
+        Sheet::UsersPage => crate::views::pages::users_page(w, plant, &this, cx),
     })
 }

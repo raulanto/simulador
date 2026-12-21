@@ -1,20 +1,14 @@
-//! Usuarios y roles: rol de cada usuario, matriz de permisos por rol y alta de usuarios.
-//! Cambiarlos pide «Gestionar usuarios»; nadie puede quedarse sin quien administre.
+//! Usuarios y roles en la barra lateral: un resumen. La edición (rol por usuario, matriz de
+//! permisos y alta) está en la pestaña «Usuarios y roles».
 
-use brew_core::auth::{AuthCommand, Permission};
-use brew_core::{Command, Plant};
+use brew_core::Plant;
+use brew_core::auth::Permission;
 use ely_gpui_component::{
-    buttons::{Button, ButtonVariant, IconButton},
-    menus::{DropdownMenu, Menu, MenuItem},
+    buttons::{Button, ButtonVariant},
     primitives::IconName,
-    tables::Table,
     theme::ActiveTheme,
-    typography::Heading,
 };
-use gpui::{
-    App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
-    Styled, div,
-};
+use gpui::{App, Entity, IntoElement, ParentElement, Styled, div};
 
 use super::act;
 use crate::app::PlantWindow;
@@ -29,88 +23,35 @@ pub fn users(
     let colors = &cx.theme().colors;
     let p = &plant.project;
     let can = plant.can(&w.user, Permission::ManageUsers);
-    let people = p.users.iter().map(|u| {
-        let role = p.role(&u.role).map_or("sin rol", |r| r.name.as_str());
-        let menu = p.roles.iter().fold(Menu::new(), |m, r| {
-            let (this, user, role) = (this.clone(), u.id.clone(), r.id.clone());
-            m.item(MenuItem::new(r.name.clone()).on_click(move |_, cx| {
-                this.update(cx, |w, cx| {
-                    w.run(Command::Auth(AuthCommand::SetUserRole {
-                        user: user.clone(),
-                        role: role.clone(),
-                    }));
-                    cx.notify();
-                })
-            }))
-        });
-        div()
-            .flex()
-            .items_center()
-            .gap_2()
-            .child(div().flex_1().child(u.name.clone()))
-            .child(
-                DropdownMenu::new(format!("rol-{}", u.id.0), role.to_string(), menu)
-                    .variant(ButtonVariant::Ghost),
-            )
+    let roles = p.roles.iter().map(|r| {
+        let n = p.users.iter().filter(|u| u.role == r.id).count();
+        div().text_sm().child(format!("{}: {n}", r.name))
     });
-    // Matriz: un permiso por fila, un rol por columna; el icono alterna el permiso.
-    let headers =
-        std::iter::once("Permiso".to_string()).chain(p.roles.iter().map(|r| r.name.clone()));
-    let matrix = Permission::ALL
-        .iter()
-        .fold(Table::new(headers), |table, perm| {
-            let cells = p.roles.iter().map(|r| {
-                let on = r.allows(*perm);
-                let (role, perm) = (r.id.clone(), *perm);
-                IconButton::new(
-                    format!("perm-{}-{perm:?}", r.id),
-                    if on { IconName::Check } else { IconName::Minus },
-                )
-                .variant(if on {
-                    ButtonVariant::Secondary
-                } else {
-                    ButtonVariant::Ghost
-                })
-                .tooltip(if on {
-                    "Quitar el permiso"
-                } else {
-                    "Dar el permiso"
-                })
-                .disabled(!can)
-                .on_click(act(&this, move |w| {
-                    w.run(Command::Auth(AuthCommand::SetPermission {
-                        role: role.clone(),
-                        permission: perm,
-                        allowed: !on,
-                    }))
-                }))
-                .into_any_element()
-            });
-            table.row(
-                std::iter::once(div().text_xs().child(perm.label()).into_any_element())
-                    .chain(cells),
-            )
-        });
     div()
-        .id("usuarios")
         .flex()
         .flex_col()
-        .flex_1()
-        .min_h_0()
         .gap_2()
-        .overflow_y_scroll()
+        .child(
+            Button::new("abrir-usuarios", "Abrir Usuarios y roles")
+                .icon(IconName::Users)
+                .variant(ButtonVariant::Primary)
+                .on_click(act(&this, |w| w.open_page(Sheet::UsersPage))),
+        )
         .child(div().text_xs().text_color(colors.fg_muted).child(format!(
             "Operas como {}. El usuario activo se cambia en la barra superior.",
             w.user_line()
         )))
-        .children(people)
+        .child(div().text_sm().child(format!(
+            "{} usuarios · {} roles",
+            p.users.len(),
+            p.roles.len()
+        )))
+        .children(roles)
         .child(
-            Button::new("alta-usuario", "Agregar usuario (rol Operador)")
+            Button::new("alta-usuario-lado", "Agregar usuario")
                 .icon(IconName::Plus)
-                .variant(ButtonVariant::Secondary)
+                .variant(ButtonVariant::Ghost)
                 .disabled(!can)
                 .on_click(act(&this, |w| w.open_sheet(Sheet::NewUser))),
         )
-        .child(Heading::h5("Permisos por rol"))
-        .child(matrix)
 }

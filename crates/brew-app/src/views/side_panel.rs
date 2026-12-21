@@ -15,6 +15,7 @@ use super::{
     act, batches, board, catalog, interlocks, layers, materials, projects, requests, sequences,
     users,
 };
+use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
 
 const SECTIONS: [(Side, &str, IconName, &str); 10] = [
@@ -96,6 +97,16 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                 Some(side) => {
                     w.side = side;
                     w.show_side = true;
+                    // Estas secciones se trabajan en su pestaña; el panel queda de resumen.
+                    let page = match side {
+                        Side::Materials => Some(Sheet::MaterialsPage),
+                        Side::Batches => Some(Sheet::LotsPage),
+                        Side::Users => Some(Sheet::UsersPage),
+                        _ => None,
+                    };
+                    if let Some(page) = page {
+                        w.open_page(page);
+                    }
                 }
                 None => w.show_bottom = !w.show_bottom,
             }
