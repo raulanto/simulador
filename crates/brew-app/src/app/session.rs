@@ -72,6 +72,7 @@ impl SimSession {
         }
         self.pushed += 1;
         plant.tick(self.dt_s, readings, Timestamp::now());
+        plant.observe_piping(self.driver.simulation().observations());
     }
 }
 

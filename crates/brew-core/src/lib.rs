@@ -18,6 +18,7 @@ pub mod layout;
 pub mod log;
 pub mod materials;
 pub mod module;
+pub mod piping;
 pub mod plant;
 pub mod production;
 pub mod project;

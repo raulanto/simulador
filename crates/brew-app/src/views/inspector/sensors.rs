@@ -6,7 +6,7 @@ use brew_core::catalog::isa;
 use brew_core::{Equipment, Permission, Plant, Sensor};
 use ely_gpui_component::{
     buttons::{ButtonVariant, IconButton},
-    forms::{Choice, Select},
+    forms::Choice,
     primitives::IconName,
     theme::ActiveTheme,
 };
@@ -169,15 +169,19 @@ fn mount(
         .collect();
     let pick = {
         let this = this.clone();
-        let mut s = Select::new(format!("montar-{}", e.id), choices)
-            .placeholder("Instrumento del catálogo")
-            .on_change(move |v, _, cx| {
-                let id = brew_core::ElementId::new(v.to_string());
-                this.update(cx, |w, cx| {
-                    w.form.mount = Some(id);
-                    cx.notify();
-                })
-            });
+        let mut s = crate::views::form::select(
+            format!("montar-{}", e.id),
+            choices,
+            Some("Instrumento del catálogo"),
+            "Sin instrumentos en el catálogo",
+        )
+        .on_change(move |v, _, cx| {
+            let id = brew_core::ElementId::new(v.to_string());
+            this.update(cx, |w, cx| {
+                w.form.mount = Some(id);
+                cx.notify();
+            })
+        });
         if let Some(m) = &w.form.mount {
             s = s.selected(m.0.clone());
         }

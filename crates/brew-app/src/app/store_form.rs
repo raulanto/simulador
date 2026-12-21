@@ -89,6 +89,12 @@ pub enum Sheet {
     Interlock,
     /// «Sensor <tag>»: estado, tendencia, alarmas, usos y calibración (`RulesForm::view`).
     Sensor,
+    /// «Línea <designación>»: especificación de una tubería (`PipeForm::line`).
+    Line,
+    /// Especificaciones de tubería: las clases del proyecto (`PipeForm::class`).
+    PipeClasses,
+    /// Lista de líneas en tabla, con filtro y exportación a CSV.
+    LineList,
 }
 
 #[derive(Default)]
@@ -120,6 +126,8 @@ pub struct StoreForm {
     pub mount: Option<ElementId>,
     /// Alarmas, interbloqueos y vista del sensor.
     pub rules: super::rules_form::RulesForm,
+    /// Líneas, clases de tubería y problemas de línea.
+    pub pipe: super::pipe_edit::PipeForm,
 }
 
 impl StoreForm {
@@ -162,6 +170,7 @@ impl PlantWindow {
             .chain(&super::home::FIELDS)
             .copied()
             .chain(super::rules_form::rules_fields())
+            .chain(super::pipe_edit::pipe_fields())
         {
             let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
             self.form.fields.push((key, f));

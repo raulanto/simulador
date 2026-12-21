@@ -80,7 +80,7 @@ pub fn select<T: Copy + PartialEq + 'static>(
         .collect();
     let all = all.to_vec();
     let this = this.clone();
-    let mut s = Select::new(id, choices);
+    let mut s = crate::views::form::select(id, choices, None, "Sin opciones");
     if let Some(c) = current {
         s = s.selected(key(c));
     }

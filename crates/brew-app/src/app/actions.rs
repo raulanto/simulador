@@ -91,7 +91,9 @@ impl PlantWindow {
     /// Devuelve si hay que repintar.
     pub fn drag_to(&mut self, at: (f32, f32)) -> bool {
         match &mut self.gesture {
-            Gesture::Dragging { now, .. } | Gesture::Resizing { now, .. } => {
+            Gesture::Dragging { now, .. }
+            | Gesture::Resizing { now, .. }
+            | Gesture::Waypoint { now, .. } => {
                 *now = at;
                 true
             }

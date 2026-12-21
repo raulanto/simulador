@@ -71,6 +71,14 @@ impl PlantWindow {
     }
 
     pub fn drag_end(&mut self) {
+        if let Gesture::Waypoint {
+            connection, index, ..
+        } = &self.gesture
+        {
+            let (c, i) = (connection.clone(), *index);
+            self.end_waypoint(c, i);
+            return;
+        }
         let gesture = std::mem::replace(&mut self.gesture, Gesture::Idle);
         let (start, now) = match &gesture {
             Gesture::Dragging { start, now, .. } | Gesture::Resizing { start, now, .. } => {

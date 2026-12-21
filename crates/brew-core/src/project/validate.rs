@@ -71,6 +71,26 @@ impl Project {
                 )));
             }
         }
+        for c in &self.pipe_classes {
+            if let Some((field, text)) = c.problems().into_iter().next() {
+                return Err(ProjectError::InvalidPipe(format!(
+                    "clase {}, {field}: {text}",
+                    c.code
+                )));
+            }
+        }
+        for c in &self.connections {
+            let errors = c
+                .spec
+                .as_ref()
+                .map(|s| crate::piping::check::spec_errors(self, s));
+            if let Some((field, text)) = errors.and_then(|e| e.into_iter().next()) {
+                return Err(ProjectError::InvalidPipe(format!(
+                    "{}, {field}: {text}",
+                    c.id
+                )));
+            }
+        }
         for r in &self.stages {
             let owner = r.stage.code();
             self.validate_conditions(owner, &r.entry)?;

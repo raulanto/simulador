@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 8] = [
+    pub const ALL: [Sheet; 11] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -21,6 +21,9 @@ impl Sheet {
         Sheet::Alarms,
         Sheet::Interlock,
         Sheet::Sensor,
+        Sheet::Line,
+        Sheet::PipeClasses,
+        Sheet::LineList,
     ];
 
     pub fn id(self) -> &'static str {
@@ -33,6 +36,9 @@ impl Sheet {
             Sheet::Alarms => "doc-alarmas",
             Sheet::Interlock => "doc-interbloqueo",
             Sheet::Sensor => "doc-sensor",
+            Sheet::Line => "doc-linea",
+            Sheet::PipeClasses => "doc-clases-tuberia",
+            Sheet::LineList => "doc-lista-lineas",
         }
     }
 
@@ -49,6 +55,8 @@ impl Sheet {
             Sheet::Alarms => IconName::Bell,
             Sheet::Interlock => IconName::Shield,
             Sheet::Sensor => IconName::Gauge,
+            Sheet::Line | Sheet::PipeClasses => IconName::Spline,
+            Sheet::LineList => IconName::Table,
         }
     }
 }
@@ -91,6 +99,16 @@ impl PlantWindow {
                 .as_ref()
                 .and_then(|id| plant?.project.sensor(id))
                 .map_or("Sensor".into(), |s| format!("Sensor {}", s.tag)),
+            Sheet::Line => self
+                .form
+                .pipe
+                .line
+                .as_ref()
+                .and_then(|id| plant?.project.connections.iter().find(|c| &c.id == id))
+                .and_then(|c| plant?.project.designation(c))
+                .map_or("Línea".into(), |d| format!("Línea {d}")),
+            Sheet::PipeClasses => "Especificaciones de tubería".into(),
+            Sheet::LineList => "Lista de líneas".into(),
         }
     }
 

@@ -22,7 +22,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 11;
+pub const SCHEMA_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -73,6 +73,9 @@ pub struct Project {
     /// Tipos de instrumento del proyecto (esquema 9), aparte de los de equipo.
     #[serde(default)]
     pub instruments: Vec<crate::catalog::InstrumentType>,
+    /// Clases de tubería del proyecto (esquema 12).
+    #[serde(default)]
+    pub pipe_classes: Vec<crate::piping::PipeClass>,
 }
 
 impl Project {
@@ -95,6 +98,7 @@ impl Project {
             catalog: crate::catalog::base_catalog(),
             settings: Default::default(),
             instruments: crate::catalog::base_instruments(),
+            pipe_classes: crate::piping::base_pipe_classes(),
         }
     }
 

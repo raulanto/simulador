@@ -10,23 +10,25 @@ use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::SeedableRng;
 
 mod pipe;
+mod pump;
 
-use pipe::{InPipe, PUMP_HEAD_PA, water};
+pub use pipe::PipeState;
+use pipe::{Held, InPipe};
 
-use crate::flow::{self, PUMP_LPS, SUPPLY_LPS};
+use brew_core::piping::PipeObservation;
+
+use crate::flow;
 use crate::process::{condition, ferment, mash};
 use crate::sensors::{Probe, measure};
-use crate::vessel::{AMBIENT_C, Liquid, Vessel, WATER_CONDUCTIVITY, WATER_DENSITY, WATER_PH};
+use crate::vessel::{AMBIENT_C, Vessel, WATER_CONDUCTIVITY, WATER_DENSITY, WATER_PH};
 
 /// Paso por defecto, en s.
 pub const DEFAULT_DT_S: f64 = 1.0;
-/// Salida del intercambiador de placas con agua de red, en °C.
-const HX_OUT_C: f64 = 20.0;
 const GLYCOL_C: f64 = 0.0;
 const GLYCOL_RATE: f64 = 2e-4;
 /// Regulador del CO₂: sube la presión hasta este valor, en Pa.
-const CO2_REGULATOR_PA: f64 = 150_000.0;
-const CO2_PA_PER_S: f64 = 1_000.0;
+pub(crate) const CO2_REGULATOR_PA: f64 = 150_000.0;
+pub(crate) const CO2_PA_PER_S: f64 = 1_000.0;
 /// Capacidad cuando el recipiente no tiene sensor de nivel, en L.
 const DEFAULT_CAPACITY_L: f64 = 1000.0;
 
@@ -41,9 +43,16 @@ pub struct Simulation {
     flows: BTreeMap<ElementId, f64>,
     /// Temperatura de salida de cada intercambiador por el que pasó fluido.
     hx_out: BTreeMap<ElementId, f64>,
-    /// Lo que pasó por cada tubería en este paso, y lo último que pasó (sin caudal).
+    /// Lo que pasó por cada tubería en este paso y lo que retiene cada una.
     pipes: BTreeMap<ElementId, InPipe>,
-    last_in_pipe: BTreeMap<ElementId, Liquid>,
+    held: BTreeMap<ElementId, Held>,
+    /// Velocidad del paso anterior y la bomba que mueve cada línea (golpe de ariete).
+    velocities: BTreeMap<ElementId, f64>,
+    driven: BTreeMap<ElementId, ElementId>,
+    /// NPSH disponible de cada bomba en marcha, m.
+    npsh: BTreeMap<ElementId, f64>,
+    /// Lo que el motor observó en las líneas en este paso.
+    observed: Vec<PipeObservation>,
     readings: Readings,
     /// Filtro T90, última lectura y deriva de cada sensor.
     probes: BTreeMap<ElementId, Probe>,
@@ -63,7 +72,11 @@ impl Simulation {
             flows: BTreeMap::new(),
             hx_out: BTreeMap::new(),
             pipes: BTreeMap::new(),
-            last_in_pipe: BTreeMap::new(),
+            held: BTreeMap::new(),
+            velocities: BTreeMap::new(),
+            driven: BTreeMap::new(),
+            npsh: BTreeMap::new(),
+            observed: Vec::new(),
             readings: Readings::new(),
             probes: BTreeMap::new(),
             currents: BTreeMap::new(),
@@ -87,6 +100,16 @@ impl Simulation {
 
     pub fn flow(&self, pump: &ElementId) -> f64 {
         self.flows.get(pump).copied().unwrap_or(0.0)
+    }
+
+    /// Lo que observó el motor en las líneas en el último paso.
+    pub fn observations(&self) -> &[PipeObservation] {
+        &self.observed
+    }
+
+    /// NPSH disponible de una bomba en el último paso en que corrió, m.
+    pub fn npsh_m(&self, pump: &ElementId) -> Option<f64> {
+        self.npsh.get(pump).copied()
     }
 
     pub fn readings(&self) -> &Readings {
@@ -124,6 +147,7 @@ impl Simulation {
         self.flows.clear();
         self.hx_out.clear();
         self.pipes.clear();
+        self.observed.clear();
         for e in project
             .equipment
             .iter()
@@ -146,6 +170,8 @@ impl Simulation {
                 _ => {}
             }
         }
+        self.water_hammer(project);
+        self.cool_pipes(project, dt);
         for (id, v) in &mut self.vessels {
             let kind = project.equipment(id).map(|e| e.kind);
             if flow::glycol_cooled(project, id) {
@@ -163,54 +189,6 @@ impl Simulation {
         }
         self.sample(project);
         &self.readings
-    }
-
-    fn pump(&mut self, project: &Project, pump: &ElementId, dt: f64) {
-        let (Some(from), Some(path)) = (
-            flow::upstream(project, pump),
-            flow::downstream(project, pump),
-        ) else {
-            return;
-        };
-        let Some(src) = self.vessels.get_mut(&from) else {
-            return;
-        };
-        let mut liquid = src.liquid();
-        let moved = src.drain(PUMP_LPS * dt);
-        let raw = liquid;
-        if let Some(hx) = &path.through_hx {
-            liquid.temp_c = liquid.temp_c.min(HX_OUT_C);
-            if moved > 0.0 {
-                self.hx_out.insert(hx.clone(), liquid.temp_c);
-            }
-        }
-        if moved > 0.0 {
-            for (pipe, cooled) in flow::route(project, pump) {
-                let liquid = if cooled { liquid } else { raw };
-                self.carry(pipe, moved / dt, PUMP_HEAD_PA, liquid);
-            }
-        }
-        if let Some(dst) = self.vessels.get_mut(&path.to) {
-            dst.pour(moved, liquid);
-        }
-        self.flows.insert(pump.clone(), moved / dt);
-    }
-
-    fn supply(&mut self, project: &Project, valve: &ElementId, dt: f64) {
-        let Some(path) = flow::downstream(project, valve) else {
-            return;
-        };
-        let Some(dst) = self.vessels.get_mut(&path.to) else {
-            return;
-        };
-        if path.port.starts_with("co2") {
-            dst.pressure_pa = (dst.pressure_pa + CO2_PA_PER_S * dt).min(CO2_REGULATOR_PA);
-        } else {
-            dst.fill(SUPPLY_LPS * dt, AMBIENT_C, WATER_DENSITY);
-            for (pipe, _) in flow::route(project, valve) {
-                self.carry(pipe, SUPPLY_LPS, 0.0, water());
-            }
-        }
     }
 
     /// El elemento de cada sensor sigue al proceso en cada paso (filtro T90); el sensor

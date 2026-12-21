@@ -58,6 +58,10 @@ fn ft_101_reads_the_pump_flow_only_while_it_runs() {
     for _ in 0..10 {
         step(&mut plant, &mut driver);
     }
+    // El caudal sale del punto de operación de P-101 (0,3 L/s a 4 m) contra líneas DN 25
+    // cortas: corre cerca del final de su curva.
     let q = plant.readings().get(&ft).copied().unwrap_or_default();
-    assert!((q - 0.15).abs() < 0.03, "caudal de P-101 en FT-101: {q}");
+    let real = driver.simulation().flow(&ElementId::new("p-101"));
+    assert!(real > 0.3 && real < 0.7, "caudal de P-101: {real}");
+    assert!((q - real).abs() < 0.05, "FT-101 lee {q} y pasan {real}");
 }

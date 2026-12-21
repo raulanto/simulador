@@ -5,6 +5,7 @@ mod apply;
 mod event;
 mod history;
 mod params;
+mod piping;
 mod plan;
 mod rules;
 mod sensor;
@@ -114,6 +115,18 @@ pub enum Edit {
         from: Option<Box<crate::interlock::Interlock>>,
         to: Option<Box<crate::interlock::Interlock>>,
     },
+    /// Especificación de una línea (`None`: sin especificación).
+    PipeSpec {
+        id: ElementId,
+        from: Option<Box<crate::piping::PipeSpec>>,
+        to: Option<Box<crate::piping::PipeSpec>>,
+    },
+    /// Crear (`from` vacío), reemplazar o borrar (`to` vacío) una clase de tubería.
+    PipeClass {
+        index: usize,
+        from: Option<Box<crate::piping::PipeClass>>,
+        to: Option<Box<crate::piping::PipeClass>>,
+    },
     /// Montar (`from` vacío) o quitar (`to` vacío) un sensor, en su posición de la lista.
     Mount {
         index: usize,
@@ -207,6 +220,16 @@ impl Edit {
                 to: from,
             },
             Self::Interlock { index, from, to } => Self::Interlock {
+                index,
+                from: to,
+                to: from,
+            },
+            Self::PipeSpec { id, from, to } => Self::PipeSpec {
+                id,
+                from: to,
+                to: from,
+            },
+            Self::PipeClass { index, from, to } => Self::PipeClass {
                 index,
                 from: to,
                 to: from,

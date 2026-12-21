@@ -4,7 +4,7 @@
 use brew_core::{Attribute, ElementId, Plant, Step};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant, IconButton},
-    forms::{Choice, NumberInput, Select},
+    forms::{Choice, NumberInput},
     primitives::IconName,
     theme::ActiveTheme,
 };
@@ -47,7 +47,7 @@ pub(super) fn choose(
         .child(div().w(px(112.0)).text_sm().child(label))
         .child(
             div().flex_1().child(
-                Select::new(format!("{key}-{id}"), choices)
+                crate::views::form::select(format!("{key}-{id}"), choices, None, "Sin opciones")
                     .selected(selected)
                     .on_change(pick(this, id, f)),
             ),

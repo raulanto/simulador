@@ -6,8 +6,10 @@
 //! problemas.
 
 mod field;
+mod select;
 
 pub use field::{Field, field};
+pub use select::select;
 
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
@@ -206,5 +208,8 @@ pub fn open(
         Sheet::Alarms => crate::views::rules::alarm_form(w, plant, &this, cx),
         Sheet::Interlock => crate::views::rules::interlock_form(w, plant, &this, cx),
         Sheet::Sensor => crate::views::rules::sensor_sheet(w, plant, &this, cx),
+        Sheet::Line => crate::views::piping::line_form(w, plant, &this, cx),
+        Sheet::PipeClasses => crate::views::piping::classes_form(w, plant, &this, cx),
+        Sheet::LineList => crate::views::piping::line_list_sheet(w, plant, &this, cx),
     })
 }

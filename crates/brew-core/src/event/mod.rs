@@ -3,10 +3,12 @@
 mod access;
 mod describe;
 mod material;
+mod piping;
 mod safety;
 
 pub use access::AccessEvent;
 pub use material::{BatchEvent, MaterialEvent};
+pub use piping::PipingEvent;
 pub use safety::SafetyEvent;
 
 use jiff::Timestamp;
@@ -219,6 +221,7 @@ pub enum EventKind {
     Batch(BatchEvent),
     Access(AccessEvent),
     Safety(SafetyEvent),
+    Piping(PipingEvent),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

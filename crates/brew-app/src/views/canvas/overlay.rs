@@ -74,7 +74,13 @@ pub fn overlay(
                 .filter(|e| !e.style.hidden)
                 .map(|e| equipment(w, plant, e, this.clone(), cx)),
         )
+        .children(if w.show_pipe_labels {
+            super::pipe_marks::labels(w, plant, cx)
+        } else {
+            Vec::new()
+        })
         .children(super::bubbles::pipe_handles(w, plant, this.clone(), cx))
+        .children(super::pipe_marks::waypoints(w, plant, this.clone(), cx))
         .children(if w.show_instruments {
             super::bubbles::on_pipes(w, plant, this.clone(), cx)
         } else {

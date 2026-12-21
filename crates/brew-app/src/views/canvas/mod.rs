@@ -7,6 +7,7 @@ mod bubbles;
 mod controls;
 mod figure;
 mod overlay;
+mod pipe_marks;
 mod pipes;
 mod symbols;
 

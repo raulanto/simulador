@@ -13,6 +13,8 @@ pub mod interlock_edit;
 mod keys;
 mod layout;
 mod operate;
+pub mod pipe_edit;
+mod pipe_route;
 mod resize;
 pub mod rules_form;
 mod sequence_diagram;
@@ -69,6 +71,13 @@ pub enum Gesture {
         start: (f32, f32),
         now: (f32, f32),
     },
+    /// Arrastre de un quiebre de una tubería.
+    Waypoint {
+        connection: ElementId,
+        index: usize,
+        start: (f32, f32),
+        now: (f32, f32),
+    },
 }
 
 /// Sección visible del inspector; se conserva al cambiar de elemento.
@@ -80,6 +89,11 @@ pub enum InspectorTab {
     Connections,
     Sensors,
     Log,
+    /// Solo en tuberías: recorrido, hidráulica en vivo, térmica y problemas.
+    Route,
+    Hydraulics,
+    Thermal,
+    Problems,
 }
 
 /// Lo que ocupa la ventana: el inicio, el editor o el asistente y la configuración.
@@ -135,6 +149,8 @@ pub struct PlantWindow {
     /// cajas).
     pub show_instruments: bool,
     pub show_symbols: bool,
+    /// Capa «Designaciones»: la designación de cada línea sobre la tubería.
+    pub show_pipe_labels: bool,
     pub inspector_tab: InspectorTab,
     /// Medidas de los paneles en px, ajustables con su asa.
     pub panels: resize::PanelSizes,
@@ -223,6 +239,7 @@ impl PlantWindow {
             show_bottom: true,
             show_map: true,
             show_instruments: true,
+            show_pipe_labels: true,
             show_symbols: true,
             inspector_tab: InspectorTab::General,
             panels: Default::default(),

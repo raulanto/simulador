@@ -18,10 +18,11 @@ pub enum ViewKind {
     Kpis,
     Requests,
     Instruments,
+    DesignProblems,
 }
 
 impl ViewKind {
-    pub const ALL: [ViewKind; 8] = [
+    pub const ALL: [ViewKind; 9] = [
         Self::Log,
         Self::Alerts,
         Self::Sensors,
@@ -30,6 +31,7 @@ impl ViewKind {
         Self::Kpis,
         Self::Requests,
         Self::Instruments,
+        Self::DesignProblems,
     ];
 
     pub fn title(self) -> &'static str {
@@ -42,6 +44,7 @@ impl ViewKind {
             Self::Kpis => "KPIs",
             Self::Requests => "Solicitudes",
             Self::Instruments => "Estado de instrumentos",
+            Self::DesignProblems => "Problemas de diseño",
         }
     }
 
@@ -55,6 +58,7 @@ impl ViewKind {
             Self::Kpis => IconName::ChartColumn,
             Self::Requests => IconName::Inbox,
             Self::Instruments => IconName::Table,
+            Self::DesignProblems => IconName::TriangleAlert,
         }
     }
 }

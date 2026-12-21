@@ -17,6 +17,7 @@ mod interlocks;
 mod layers;
 mod materials;
 mod pins;
+mod piping;
 mod projects;
 pub(crate) mod readout;
 mod requests;

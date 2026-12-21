@@ -102,6 +102,11 @@ pub fn project() -> Project {
         from: end("tk-101", "out"),
         to: end("tk-102", "in"),
         style: Default::default(),
+        spec: Some(crate::piping::PipeSpec {
+            number: 1,
+            ..Default::default()
+        }),
+        fault: None,
     });
     p
 }

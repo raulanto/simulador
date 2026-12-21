@@ -128,6 +128,17 @@ impl Edit {
                     .and_then(|f| project.interlocks.iter().position(|i| i.id == f.id));
                 put(&mut project.interlocks, at, *index, to.as_deref());
             }
+            Self::PipeSpec { id, to, .. } => {
+                if let Some(c) = project.connections.iter_mut().find(|c| &c.id == id) {
+                    c.spec = to.as_deref().cloned();
+                }
+            }
+            Self::PipeClass { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.pipe_classes.iter().position(|c| c.id == f.id));
+                put(&mut project.pipe_classes, at, *index, to.as_deref());
+            }
             Self::Mount { index, from, to } => {
                 let at = from
                     .as_ref()

@@ -2,7 +2,7 @@
 //! Cada control cambia `setup.np` con una función simple.
 
 use brew_core::setup::NewProject;
-use ely_gpui_component::forms::{Choice, FormField, Input, NumberInput, Select, Switch};
+use ely_gpui_component::forms::{Choice, FormField, Input, NumberInput, Switch};
 use gpui::{App, Entity, IntoElement, ParentElement, Styled, div};
 
 use crate::app::PlantWindow;
@@ -103,7 +103,7 @@ pub fn choose(
 ) -> impl IntoElement {
     let set = update(this, f);
     framed(w, key, label, help).child(
-        Select::new(format!("sel-{key}"), choices)
+        crate::views::form::select(format!("sel-{key}"), choices, None, "Sin opciones")
             .selected(selected)
             .on_change(move |v, window, cx| set(v.to_string(), window, cx)),
     )

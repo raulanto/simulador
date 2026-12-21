@@ -55,4 +55,6 @@ pub enum ProjectError {
     UnknownReference { owner: String, id: ElementId },
     #[error("interbloqueo {0}")]
     InvalidInterlock(String),
+    #[error("tubería {0}")]
+    InvalidPipe(String),
 }

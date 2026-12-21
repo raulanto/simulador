@@ -1,5 +1,5 @@
 {
-  "schema": 11,
+  "schema": 12,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -1267,6 +1267,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Water",
+        "class_id": "pc-pvc-agua",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "None",
+        "insulation_mm": 0.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 15.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1284,6 +1305,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1301,6 +1343,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 2,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1318,6 +1381,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 3,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1335,6 +1419,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 4,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1352,6 +1457,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 5,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1369,6 +1495,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 6,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1386,6 +1533,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 7,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1403,6 +1571,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 8,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1420,6 +1609,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Glycol",
+        "class_id": "pc-pp-glicol",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": -2.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1437,6 +1647,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 2,
+        "service": "Glycol",
+        "class_id": "pc-pp-glicol",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": -2.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1454,6 +1685,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 3,
+        "service": "Glycol",
+        "class_id": "pc-pp-glicol",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": -2.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1471,6 +1723,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Beer",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 4.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1488,6 +1761,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 2,
+        "service": "Beer",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 4.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1505,6 +1799,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Co2",
+        "class_id": "pc-gas-304",
+        "dn": 15,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "None",
+        "insulation_mm": 0.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 15.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1522,6 +1837,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 3,
+        "service": "Beer",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 4.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     }
   ],
@@ -3540,6 +3876,64 @@
       "ip": "IP67",
       "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
       "connection": "Mirilla en línea con Tri-Clamp 1,5\" (DIN 32676)"
+    }
+  ],
+  "pipe_classes": [
+    {
+      "id": "pc-ss316l-san",
+      "code": "SS316L",
+      "name": "Sanitaria 316L tri-clamp",
+      "material": "Ss316L",
+      "standard": "Din11850S2",
+      "joint": "TriClamp",
+      "pn": 10.0,
+      "min_temp_c": -10.0,
+      "max_temp_c": 140.0,
+      "finish": "Sf1"
+    },
+    {
+      "id": "pc-ss304-ut",
+      "code": "SS304",
+      "name": "Utilidades 304 soldada",
+      "material": "Ss304",
+      "standard": "Iso1127",
+      "joint": "Welded",
+      "pn": 16.0,
+      "min_temp_c": -20.0,
+      "max_temp_c": 180.0
+    },
+    {
+      "id": "pc-pvc-agua",
+      "code": "PVC",
+      "name": "Agua de red PVC-U",
+      "material": "Pvc",
+      "standard": "Pvc1452",
+      "joint": "Threaded",
+      "pn": 10.0,
+      "min_temp_c": 0.0,
+      "max_temp_c": 45.0
+    },
+    {
+      "id": "pc-pp-glicol",
+      "code": "PP",
+      "name": "Glicol PP-R",
+      "material": "Pp",
+      "standard": "Pvc1452",
+      "joint": "Welded",
+      "pn": 10.0,
+      "min_temp_c": -10.0,
+      "max_temp_c": 80.0
+    },
+    {
+      "id": "pc-gas-304",
+      "code": "SS304G",
+      "name": "Gases 304 roscada",
+      "material": "Ss304",
+      "standard": "AsmeB3619Sch10S",
+      "joint": "Threaded",
+      "pn": 16.0,
+      "min_temp_c": -20.0,
+      "max_temp_c": 120.0
     }
   ]
 }

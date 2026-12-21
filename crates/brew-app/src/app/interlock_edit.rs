@@ -56,7 +56,7 @@ fn with_value(c: &Condition, value: f64) -> Condition {
 }
 
 impl PlantWindow {
-    fn set_text(&self, key: &str, value: String, cx: &mut Context<Self>) {
+    pub(crate) fn set_text(&self, key: &str, value: String, cx: &mut Context<Self>) {
         if let Some(f) = self.form.field(key) {
             f.update(cx, |f, cx| f.set_text(value, cx));
         }

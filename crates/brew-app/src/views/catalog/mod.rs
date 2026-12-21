@@ -11,7 +11,7 @@ mod pick;
 
 use brew_core::Plant;
 pub use component_form::component_form;
-use ely_gpui_component::buttons::{ToggleGroup, ToggleItem};
+use ely_gpui_component::buttons::{Button, ButtonVariant, ToggleGroup, ToggleItem};
 pub use instrument_form::instrument_form;
 
 use gpui::{
@@ -29,6 +29,7 @@ pub fn catalog(
     this: Entity<PlantWindow>,
     cx: &App,
 ) -> impl IntoElement {
+    let this2 = this.clone();
     let tabs = {
         let this = this.clone();
         TABS.iter()
@@ -58,5 +59,23 @@ pub fn catalog(
         .gap_2()
         .overflow_y_scroll()
         .child(tabs)
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_1()
+                .child(
+                    Button::new("catalogo-clases-tuberia", "Especificaciones de tubería")
+                        .variant(ButtonVariant::Outline)
+                        .on_click(crate::views::act_cx(&this2, |w, cx| w.open_class(None, cx))),
+                )
+                .child(
+                    Button::new("catalogo-lista-lineas", "Lista de líneas")
+                        .variant(ButtonVariant::Ghost)
+                        .on_click(crate::views::act(&this2, |w| {
+                            w.open_sheet(crate::app::store_form::Sheet::LineList)
+                        })),
+                ),
+        )
         .child(body)
 }

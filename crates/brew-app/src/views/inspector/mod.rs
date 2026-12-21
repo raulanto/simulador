@@ -4,6 +4,8 @@
 
 mod general;
 mod pipe;
+mod pipe_faults;
+mod pipe_live;
 mod pipes;
 pub(crate) mod sensor_detail;
 mod sensors;
@@ -90,7 +92,12 @@ pub fn inspector(
                 cx,
             ));
     };
-    let tab = w.inspector_tab;
+    // Las secciones propias de una tubería no existen en un equipo.
+    let tab = if TABS.iter().any(|t| t.0 == w.inspector_tab) {
+        w.inspector_tab
+    } else {
+        InspectorTab::General
+    };
     let title = TABS.iter().find(|t| t.0 == tab).map_or("", |t| t.3);
     let body: AnyElement = match tab {
         InspectorTab::Log => div()

@@ -10,6 +10,7 @@ mod editing;
 mod interlocks;
 mod inventory;
 mod operate;
+mod piping;
 mod safety;
 mod sequence;
 mod sequence_material;
@@ -40,6 +41,8 @@ mod edit_tests;
 mod graph_tests;
 #[cfg(test)]
 mod instrument_tests;
+#[cfg(test)]
+mod piping_tests;
 #[cfg(test)]
 mod rules_tests;
 #[cfg(test)]
@@ -97,6 +100,7 @@ pub struct Plant {
     next_request: u32,
     /// Retardo, disparo y enclavamiento de cada interbloqueo.
     interlocks: interlocks::Runtimes,
+    piping: piping::Runtime,
 }
 
 impl Plant {
@@ -121,6 +125,7 @@ impl Plant {
             requests: Vec::new(),
             next_request: 0,
             interlocks: Default::default(),
+            piping: Default::default(),
             project,
         };
         plant.emit(
@@ -208,6 +213,7 @@ impl Plant {
             Command::Batch(c) => self.batch(c),
             Command::Auth(c) => self.access(c),
             Command::Interlock(c) => self.interlock_command(c),
+            Command::Pipe(c) => self.pipe_command(c),
             Command::Calibrate {
                 sensor_id,
                 offset,

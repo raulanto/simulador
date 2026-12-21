@@ -93,7 +93,7 @@ pub fn controls(
     let narrow = w.canvas_size.get().0 > 0.0 && w.canvas_size.get().0 < NARROW;
     let flip_map = this.clone();
     let add = this.clone();
-    let (flip_inst, flip_sym) = (this.clone(), this.clone());
+    let (flip_inst, flip_sym, flip_lbl) = (this.clone(), this.clone(), this.clone());
     let on = |b: bool| {
         if b {
             ButtonVariant::Primary
@@ -132,6 +132,21 @@ pub fn controls(
                 .on_click(move |_, _, cx| {
                     flip_inst.update(cx, |w, cx| {
                         w.show_instruments = !w.show_instruments;
+                        cx.notify();
+                    })
+                }),
+        )
+        .child(
+            IconButton::new("capa-designaciones", IconName::Tag)
+                .tooltip(if w.show_pipe_labels {
+                    "Capa «Designaciones»: ocultar la designación de las líneas"
+                } else {
+                    "Capa «Designaciones»: mostrar la designación de las líneas"
+                })
+                .variant(on(w.show_pipe_labels))
+                .on_click(move |_, _, cx| {
+                    flip_lbl.update(cx, |w, cx| {
+                        w.show_pipe_labels = !w.show_pipe_labels;
                         cx.notify();
                     })
                 }),

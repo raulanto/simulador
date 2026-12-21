@@ -71,6 +71,8 @@ pub enum Command {
     Batch(BatchCommand),
     Auth(AuthCommand),
     Interlock(InterlockCommand),
+    /// Problemas de una línea en modo prueba.
+    Pipe(crate::piping::PipeCommand),
     /// Calibrar: offset y ganancia nuevos; deja el registro en el sensor y un evento.
     Calibrate {
         sensor_id: ElementId,
@@ -192,6 +194,23 @@ pub enum EditCommand {
         connection_id: ElementId,
         style: PipeStyle,
     },
+    /// Especificación de una línea: clase, DN, servicio, recorrido, accesorios…
+    SetPipeSpec {
+        connection_id: ElementId,
+        spec: Box<crate::piping::PipeSpec>,
+    },
+    /// Crea o reemplaza una clase de tubería (por id).
+    SetPipeClass {
+        class: Box<crate::piping::PipeClass>,
+    },
+    RemovePipeClass {
+        class_id: ElementId,
+    },
+    /// Parte la línea para insertar un equipo libre (una válvula, un filtro…) entre sus extremos.
+    SplitPipe {
+        connection_id: ElementId,
+        equipment_id: ElementId,
+    },
     /// Orden de dibujo de todos los equipos, del fondo al frente.
     Restack {
         order: Vec<ElementId>,
@@ -223,6 +242,7 @@ impl Command {
             Self::Batch(b) => b.subject(),
             Self::Interlock(c) => Some(c.subject()),
             Self::Calibrate { sensor_id, .. } => Some(sensor_id),
+            Self::Pipe(c) => Some(c.subject()),
             _ => None,
         }
     }
@@ -239,7 +259,11 @@ impl EditCommand {
             | Self::Rename { equipment_id, .. }
             | Self::SetConstraints { equipment_id, .. }
             | Self::Duplicate { equipment_id, .. } => Some(equipment_id),
-            Self::SetPipeStyle { connection_id, .. } => Some(connection_id),
+            Self::SetPipeStyle { connection_id, .. }
+            | Self::SetPipeSpec { connection_id, .. }
+            | Self::SplitPipe { connection_id, .. } => Some(connection_id),
+            Self::SetPipeClass { class } => Some(&class.id),
+            Self::RemovePipeClass { class_id } => Some(class_id),
             Self::Batch { commands, .. } => commands.first().and_then(Self::subject),
             Self::Restack { .. } => None,
             Self::Connect { from, .. } => Some(&from.element_id),

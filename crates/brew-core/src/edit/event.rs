@@ -1,7 +1,7 @@
 //! El evento que deja cada cambio del plano.
 
 use super::Edit;
-use crate::event::{EventKind, SafetyEvent};
+use crate::event::{EventKind, PipingEvent, SafetyEvent};
 use crate::id::ElementId;
 
 impl Edit {
@@ -141,6 +141,29 @@ impl Edit {
                     EventKind::InstrumentTypeRemoved {
                         name: f.name.clone(),
                     },
+                ),
+                (None, None) => (ElementId::new("catalogo"), EventKind::Restacked),
+            },
+            Self::PipeSpec { id, to, .. } => (
+                id.clone(),
+                EventKind::Piping(PipingEvent::SpecChanged {
+                    designation: to
+                        .as_ref()
+                        .map_or_else(|| "sin especificación".into(), |s| s.short()),
+                }),
+            ),
+            Self::PipeClass { from, to, .. } => match (from, to) {
+                (_, Some(c)) => (
+                    c.id.clone(),
+                    EventKind::Piping(PipingEvent::ClassSaved {
+                        code: c.code.clone(),
+                    }),
+                ),
+                (Some(c), None) => (
+                    c.id.clone(),
+                    EventKind::Piping(PipingEvent::ClassRemoved {
+                        code: c.code.clone(),
+                    }),
                 ),
                 (None, None) => (ElementId::new("catalogo"), EventKind::Restacked),
             },

@@ -110,19 +110,10 @@ pub fn glycol_cooled(project: &Project, vessel: &ElementId) -> bool {
 /// Las tuberías que recorre lo que mueve una bomba o una toma, desde el recipiente de origen
 /// hasta el de destino, y si ya pasó por un intercambiador.
 pub fn route(project: &Project, start: &ElementId) -> Vec<(ElementId, bool)> {
-    let mut back = Vec::new();
-    let mut at = start.clone();
-    for _ in 0..project.equipment.len() {
-        let Some(c) = project.connections.iter().find(|c| c.to.element_id == at) else {
-            break;
-        };
-        back.push((c.id.clone(), false));
-        at = c.from.element_id.clone();
-        if kind(project, &at).is_some_and(holds_liquid) {
-            break;
-        }
-    }
-    back.reverse();
+    let mut back: Vec<(ElementId, bool)> = suction(project, start)
+        .into_iter()
+        .map(|id| (id, false))
+        .collect();
     let (mut at, mut cooled) = (start.clone(), false);
     for _ in 0..project.equipment.len() {
         let Some(c) = project.connections.iter().find(|c| c.from.element_id == at) else {
@@ -137,5 +128,23 @@ pub fn route(project: &Project, start: &ElementId) -> Vec<(ElementId, bool)> {
             _ => {}
         }
     }
+    back
+}
+
+/// Las tuberías de la succión: del recipiente de origen hasta `start`, en el sentido del flujo.
+pub fn suction(project: &Project, start: &ElementId) -> Vec<ElementId> {
+    let mut back = Vec::new();
+    let mut at = start.clone();
+    for _ in 0..project.equipment.len() {
+        let Some(c) = project.connections.iter().find(|c| c.to.element_id == at) else {
+            break;
+        };
+        back.push(c.id.clone());
+        at = c.from.element_id.clone();
+        if kind(project, &at).is_some_and(holds_liquid) {
+            break;
+        }
+    }
+    back.reverse();
     back
 }

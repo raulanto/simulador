@@ -130,6 +130,7 @@ impl EventKind {
             Self::Batch(b) => b.describe(source),
             Self::Access(a) => a.describe(source),
             Self::Safety(s) => s.describe(source),
+            Self::Piping(p) => p.describe(source),
         }
     }
 }

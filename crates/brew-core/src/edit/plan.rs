@@ -24,7 +24,7 @@ fn port<'a>(p: &'a Project, r: &PortRef) -> Result<&'a Port, CommandError> {
 }
 
 /// Id libre para una conexión nueva: `l-001`, `l-002`…
-fn next_connection_id(p: &Project) -> ElementId {
+pub(super) fn next_connection_id(p: &Project) -> ElementId {
     (1..)
         .map(|n| ElementId::new(format!("l-{n:03}")))
         .find(|id| p.connections.iter().all(|c| &c.id != id))
@@ -118,6 +118,16 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             power_w,
         } => super::params::set_power(p, equipment_id, *power_w),
         EditCommand::Disconnect { connection_id } => super::rules::disconnect(p, connection_id),
+        EditCommand::SetPipeSpec {
+            connection_id,
+            spec,
+        } => super::piping::set_spec(p, connection_id, spec),
+        EditCommand::SetPipeClass { class } => super::piping::set_class(p, class),
+        EditCommand::RemovePipeClass { class_id } => super::piping::remove_class(p, class_id),
+        EditCommand::SplitPipe {
+            connection_id,
+            equipment_id,
+        } => super::piping::split(p, connection_id, equipment_id),
         // Los de diseño ya los atendió `plan_design`.
         _ => Err(CommandError::EmptyBatch),
     }
@@ -171,6 +181,8 @@ fn connect(p: &Project, from: &PortRef, to: &PortRef) -> Result<Edit, CommandErr
             from: from.clone(),
             to: to.clone(),
             style: Default::default(),
+            spec: super::piping::new_spec(p, from, to, out.kind),
+            fault: None,
         },
     })
 }

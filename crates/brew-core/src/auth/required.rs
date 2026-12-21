@@ -18,6 +18,7 @@ pub fn required(command: &Command) -> Option<Permission> {
         | Command::InjectFault { .. }
         | Command::ResetFault { .. }
         | Command::SetSensorFault { .. }
+        | Command::Pipe(_)
         | Command::Interlock(InterlockCommand::Reset { .. }) => OperateEquipment,
         Command::Interlock(_) => BypassInterlocks,
         Command::Edit(EditCommand::SetAlarms { .. }) => EditAlarms,
