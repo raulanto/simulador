@@ -1,5 +1,5 @@
 {
-  "schema": 8,
+  "schema": 15,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -764,6 +764,7 @@
       "kind": "Temperature",
       "unit": "Celsius",
       "equipment_id": "tk-101",
+      "instrument": "inst-pt100",
       "range": {
         "min": 0.0,
         "max": 120.0
@@ -773,16 +774,24 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 85.0
+          "limit": "High",
+          "value": 85.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         },
         {
-          "severity": "Critical",
-          "comparison": "Above",
-          "value": 95.0
+          "limit": "HighHigh",
+          "value": 95.0,
+          "priority": "High",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -792,6 +801,7 @@
       "kind": "Level",
       "unit": "Liter",
       "equipment_id": "tk-101",
+      "instrument": "inst-nivel-hidrostatico",
       "range": {
         "min": 0.0,
         "max": 60.0
@@ -801,11 +811,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Below",
-          "value": 5.0
+          "limit": "Low",
+          "value": 5.0,
+          "priority": "Medium",
+          "deadband": 0.6,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -815,6 +829,7 @@
       "kind": "Temperature",
       "unit": "Celsius",
       "equipment_id": "tk-102",
+      "instrument": "inst-pt100",
       "range": {
         "min": 0.0,
         "max": 120.0
@@ -824,11 +839,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 78.0
+          "limit": "High",
+          "value": 78.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -838,6 +857,7 @@
       "kind": "Level",
       "unit": "Liter",
       "equipment_id": "tk-102",
+      "instrument": "inst-nivel-hidrostatico",
       "range": {
         "min": 0.0,
         "max": 60.0
@@ -847,7 +867,7 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": []
+      "alarms": []
     },
     {
       "id": "tt-103",
@@ -855,6 +875,7 @@
       "kind": "Temperature",
       "unit": "Celsius",
       "equipment_id": "tk-103",
+      "instrument": "inst-pt100",
       "range": {
         "min": 0.0,
         "max": 120.0
@@ -864,11 +885,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 102.0
+          "limit": "High",
+          "value": 102.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -878,6 +903,7 @@
       "kind": "Level",
       "unit": "Liter",
       "equipment_id": "tk-103",
+      "instrument": "inst-nivel-hidrostatico",
       "range": {
         "min": 0.0,
         "max": 60.0
@@ -887,11 +913,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Below",
-          "value": 5.0
+          "limit": "Low",
+          "value": 5.0,
+          "priority": "Medium",
+          "deadband": 0.6,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -901,6 +931,7 @@
       "kind": "Level",
       "unit": "Liter",
       "equipment_id": "bt-301",
+      "instrument": "inst-nivel-hidrostatico",
       "range": {
         "min": 0.0,
         "max": 60.0
@@ -910,7 +941,7 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": []
+      "alarms": []
     },
     {
       "id": "ft-104",
@@ -918,6 +949,7 @@
       "kind": "Flow",
       "unit": "LiterPerSecond",
       "equipment_id": "p-104",
+      "instrument": "inst-flujo-magnetico",
       "range": {
         "min": 0.0,
         "max": 0.5
@@ -927,7 +959,11 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.002,
-      "thresholds": []
+      "alarms": [],
+      "pipe": {
+        "connection_id": "l-009",
+        "at_pct": 60.0
+      }
     },
     {
       "id": "tt-104",
@@ -935,6 +971,7 @@
       "kind": "Temperature",
       "unit": "Celsius",
       "equipment_id": "hx-104",
+      "instrument": "inst-pt100",
       "range": {
         "min": 0.0,
         "max": 120.0
@@ -944,11 +981,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 25.0
+          "limit": "High",
+          "value": 25.0,
+          "priority": "Medium",
+          "deadband": 1.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -958,6 +999,7 @@
       "kind": "Temperature",
       "unit": "Celsius",
       "equipment_id": "fv-201",
+      "instrument": "inst-pt100",
       "range": {
         "min": -5.0,
         "max": 40.0
@@ -967,16 +1009,24 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 22.0
+          "limit": "High",
+          "value": 22.0,
+          "priority": "Medium",
+          "deadband": 0.45,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         },
         {
-          "severity": "Critical",
-          "comparison": "Above",
-          "value": 26.0
+          "limit": "HighHigh",
+          "value": 26.0,
+          "priority": "High",
+          "deadband": 0.45,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -986,6 +1036,7 @@
       "kind": "Density",
       "unit": "KilogramPerCubicMeter",
       "equipment_id": "fv-201",
+      "instrument": "inst-densidad-horquilla",
       "range": {
         "min": 990.0,
         "max": 1100.0
@@ -995,7 +1046,7 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.2,
-      "thresholds": []
+      "alarms": []
     },
     {
       "id": "tt-301",
@@ -1003,6 +1054,7 @@
       "kind": "Temperature",
       "unit": "Celsius",
       "equipment_id": "bt-301",
+      "instrument": "inst-pt100",
       "range": {
         "min": -5.0,
         "max": 40.0
@@ -1012,11 +1064,15 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 0.05,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 20.0
+          "limit": "High",
+          "value": 20.0,
+          "priority": "Medium",
+          "deadband": 0.45,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
     },
@@ -1026,6 +1082,7 @@
       "kind": "Pressure",
       "unit": "Pascal",
       "equipment_id": "bt-301",
+      "instrument": "inst-presion",
       "range": {
         "min": 0.0,
         "max": 300000.0
@@ -1035,18 +1092,163 @@
       "gain": 1.0,
       "period_s": 1.0,
       "noise": 200.0,
-      "thresholds": [
+      "alarms": [
         {
-          "severity": "Warning",
-          "comparison": "Above",
-          "value": 200000.0
+          "limit": "High",
+          "value": 200000.0,
+          "priority": "Medium",
+          "deadband": 3000.0,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         },
         {
-          "severity": "Critical",
-          "comparison": "Above",
-          "value": 250000.0
+          "limit": "HighHigh",
+          "value": 250000.0,
+          "priority": "High",
+          "deadband": 3000.0,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
         }
       ]
+    },
+    {
+      "id": "at-201",
+      "tag": "AT-201",
+      "kind": "Ph",
+      "unit": "Ph",
+      "equipment_id": "fv-201",
+      "instrument": "inst-ph",
+      "range": {
+        "min": 0.0,
+        "max": 14.0
+      },
+      "resolution": 0.01,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 5.0,
+      "noise": 0.02,
+      "alarms": [
+        {
+          "limit": "Low",
+          "value": 3.9,
+          "priority": "Medium",
+          "deadband": 0.1,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        },
+        {
+          "limit": "High",
+          "value": 5.6,
+          "priority": "Low",
+          "deadband": 0.1,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        }
+      ]
+    },
+    {
+      "id": "at-202",
+      "tag": "AT-202",
+      "kind": "DissolvedOxygen",
+      "unit": "MilligramPerLiter",
+      "equipment_id": "fv-201",
+      "instrument": "inst-od-optico",
+      "range": {
+        "min": 0.0,
+        "max": 20.0
+      },
+      "resolution": 0.01,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 5.0,
+      "noise": 0.05,
+      "alarms": [
+        {
+          "limit": "High",
+          "value": 12.0,
+          "priority": "Low",
+          "deadband": 0.2,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        }
+      ]
+    },
+    {
+      "id": "at-301",
+      "tag": "AT-301",
+      "kind": "Co2",
+      "unit": "GramPerLiter",
+      "equipment_id": "bt-301",
+      "instrument": "inst-co2",
+      "range": {
+        "min": 0.0,
+        "max": 10.0
+      },
+      "resolution": 0.01,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 10.0,
+      "noise": 0.02,
+      "alarms": [
+        {
+          "limit": "High",
+          "value": 7.0,
+          "priority": "Medium",
+          "deadband": 0.1,
+          "on_delay_s": 3.0,
+          "off_delay_s": 0.0,
+          "mode": "InService"
+        }
+      ]
+    },
+    {
+      "id": "ft-101",
+      "tag": "FT-101",
+      "kind": "Flow",
+      "unit": "LiterPerSecond",
+      "equipment_id": "p-101",
+      "instrument": "inst-flujo-magnetico",
+      "range": {
+        "min": 0.0,
+        "max": 2.0
+      },
+      "resolution": 0.001,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
+      "noise": 0.0033333333333333335,
+      "alarms": [],
+      "pipe": {
+        "connection_id": "l-003",
+        "at_pct": 50.0
+      }
+    },
+    {
+      "id": "tt-104a",
+      "tag": "TT-104A",
+      "kind": "Temperature",
+      "unit": "Celsius",
+      "equipment_id": "hx-104",
+      "instrument": "inst-pt100",
+      "range": {
+        "min": -50.0,
+        "max": 250.0
+      },
+      "resolution": 0.1,
+      "offset": 0.0,
+      "gain": 1.0,
+      "period_s": 1.0,
+      "noise": 0.21666666666666667,
+      "alarms": [],
+      "pipe": {
+        "connection_id": "l-009",
+        "at_pct": 15.0
+      }
     }
   ],
   "connections": [
@@ -1065,6 +1267,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Water",
+        "class_id": "pc-pvc-agua",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "None",
+        "insulation_mm": 0.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 15.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1082,6 +1305,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1099,6 +1343,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 2,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1116,6 +1381,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 3,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1133,6 +1419,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 4,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1150,6 +1457,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 5,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1167,6 +1495,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 6,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1184,6 +1533,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 7,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1201,6 +1571,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 8,
+        "service": "Wort",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Hot",
+        "insulation_mm": 25.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 76.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 66.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1218,6 +1609,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Glycol",
+        "class_id": "pc-pp-glicol",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": -2.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1235,6 +1647,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 2,
+        "service": "Glycol",
+        "class_id": "pc-pp-glicol",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": -2.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1252,6 +1685,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 3,
+        "service": "Glycol",
+        "class_id": "pc-pp-glicol",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": -2.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1269,6 +1723,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Beer",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 4.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1286,6 +1761,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 2,
+        "service": "Beer",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 4.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1303,6 +1799,27 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 1,
+        "service": "Co2",
+        "class_id": "pc-gas-304",
+        "dn": 15,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "None",
+        "insulation_mm": 0.0,
+        "traced": false,
+        "slope_pct": 0.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 15.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     },
     {
@@ -1320,11 +1837,33 @@
         "width_mm": 0.0,
         "line": "Solid",
         "hidden": false
+      },
+      "spec": {
+        "number": 3,
+        "service": "Beer",
+        "class_id": "pc-ss316l-san",
+        "dn": 25,
+        "joint_from": null,
+        "joint_to": null,
+        "insulation": "Cold",
+        "insulation_mm": 19.0,
+        "traced": false,
+        "slope_pct": 1.0,
+        "design_bar": 6.0,
+        "design_temp_c": 30.0,
+        "operating_bar": 1.0,
+        "operating_temp_c": 4.0,
+        "fittings": [],
+        "waypoints": [],
+        "elevation_from_mm": 500.0,
+        "elevation_to_mm": 500.0,
+        "crossing_marked": false
       }
     }
   ],
   "interlocks": [
     {
+      "id": "il-001",
       "equipment_id": "eh-101",
       "description": "Nivel mínimo del 20 % antes de calentar",
       "conditions": [
@@ -1334,9 +1873,15 @@
             "value": 12.0
           }
         }
-      ]
+      ],
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-002",
       "equipment_id": "eh-101",
       "description": "Sin sobretemperatura en el HLT",
       "conditions": [
@@ -1346,9 +1891,15 @@
             "value": 95.0
           }
         }
-      ]
+      ],
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-003",
       "equipment_id": "eh-103",
       "description": "Nivel mínimo del 20 % antes de calentar",
       "conditions": [
@@ -1358,9 +1909,15 @@
             "value": 12.0
           }
         }
-      ]
+      ],
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-004",
       "equipment_id": "p-101",
       "description": "La bomba no trabaja en seco",
       "conditions": [
@@ -1370,9 +1927,15 @@
             "value": 0.5
           }
         }
-      ]
+      ],
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-005",
       "equipment_id": "p-102",
       "description": "La bomba no trabaja en seco",
       "conditions": [
@@ -1382,9 +1945,15 @@
             "value": 0.5
           }
         }
-      ]
+      ],
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-006",
       "equipment_id": "p-104",
       "description": "Bomba con olla y válvula de salida abiertas",
       "conditions": [
@@ -1400,9 +1969,15 @@
             "state": "On"
           }
         }
-      ]
+      ],
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     },
     {
+      "id": "il-007",
       "equipment_id": "xv-301",
       "description": "Presión del tanque de gasificado bajo 200 kPa",
       "conditions": [
@@ -1412,12 +1987,17 @@
             "value": 200000.0
           }
         }
-      ]
+      ],
+      "combine": "All",
+      "on_bad_signal": "Trip",
+      "action": "Block",
+      "delay_s": 0.0,
+      "latch": false
     }
   ],
   "stages": [
     {
-      "stage": "E0Preparation",
+      "stage": 0,
       "entry": [],
       "exit": [
         "NoEquipmentFault",
@@ -1425,7 +2005,7 @@
       ]
     },
     {
-      "stage": "E1WaterHeating",
+      "stage": 1,
       "entry": [],
       "exit": [
         {
@@ -1437,7 +2017,7 @@
       ]
     },
     {
-      "stage": "E2Mashing",
+      "stage": 2,
       "entry": [],
       "exit": [
         {
@@ -1449,7 +2029,7 @@
       ]
     },
     {
-      "stage": "E3Lautering",
+      "stage": 3,
       "entry": [],
       "exit": [
         {
@@ -1467,7 +2047,7 @@
       ]
     },
     {
-      "stage": "E4Boil",
+      "stage": 4,
       "entry": [],
       "exit": [
         {
@@ -1479,7 +2059,7 @@
       ]
     },
     {
-      "stage": "E5CoolingPitching",
+      "stage": 5,
       "entry": [],
       "exit": [
         {
@@ -1497,7 +2077,7 @@
       ]
     },
     {
-      "stage": "E6Fermentation",
+      "stage": 6,
       "entry": [],
       "exit": [
         {
@@ -1509,7 +2089,7 @@
       ]
     },
     {
-      "stage": "E7Conditioning",
+      "stage": 7,
       "entry": [],
       "exit": [
         {
@@ -1519,6 +2099,68 @@
           }
         }
       ]
+    }
+  ],
+  "stage_defs": [
+    {
+      "id": 0,
+      "code": "E0",
+      "name": "Preparación",
+      "can_force": true
+    },
+    {
+      "id": 1,
+      "code": "E1",
+      "name": "Calentamiento de agua",
+      "can_force": true
+    },
+    {
+      "id": 2,
+      "code": "E2",
+      "name": "Macerado",
+      "can_force": true
+    },
+    {
+      "id": 3,
+      "code": "E3",
+      "name": "Recirculado y lavado",
+      "can_force": true
+    },
+    {
+      "id": 4,
+      "code": "E4",
+      "name": "Hervor",
+      "can_force": true
+    },
+    {
+      "id": 5,
+      "code": "E5",
+      "name": "Enfriado e inoculación",
+      "can_force": true
+    },
+    {
+      "id": 6,
+      "code": "E6",
+      "name": "Fermentación",
+      "can_force": true
+    },
+    {
+      "id": 7,
+      "code": "E7",
+      "name": "Madurado y carbonatación",
+      "can_force": true
+    },
+    {
+      "id": 8,
+      "code": "E8",
+      "name": "Listo para envasado",
+      "can_force": true
+    },
+    {
+      "id": 9,
+      "code": "E9",
+      "name": "Cierre del lote",
+      "can_force": true
     }
   ],
   "sequences": [
@@ -2338,7 +2980,9 @@
         "AdjustInventory",
         "ManageBatches",
         "AcknowledgeAlerts",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     },
     {
@@ -2356,7 +3000,9 @@
         "ManageBatches",
         "AcknowledgeAlerts",
         "ManageUsers",
-        "ResetEmergency"
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks"
       ]
     }
   ],
@@ -2378,6 +3024,158 @@
     }
   ],
   "inventory": {
+    "warehouses": [
+      {
+        "id": "alm-principal",
+        "code": "AP",
+        "name": "Almacén principal",
+        "kind": "RawMaterial",
+        "locations": [
+          {
+            "id": "Recepción",
+            "code": "Recepción",
+            "name": "Recepción"
+          },
+          {
+            "id": "Toma de red",
+            "code": "Toma de red",
+            "name": "Toma de red"
+          },
+          {
+            "id": "Bodega A · R1",
+            "code": "Bodega A · R1",
+            "name": "Bodega A · R1"
+          },
+          {
+            "id": "Bodega A · R2",
+            "code": "Bodega A · R2",
+            "name": "Bodega A · R2"
+          },
+          {
+            "id": "Refrigerador 1",
+            "code": "Refrigerador 1",
+            "name": "Refrigerador 1"
+          },
+          {
+            "id": "Patio de gases",
+            "code": "Patio de gases",
+            "name": "Patio de gases"
+          },
+          {
+            "id": "Bodega B",
+            "code": "Bodega B",
+            "name": "Bodega B"
+          },
+          {
+            "id": "Andén de recepción",
+            "code": "Andén de recepción",
+            "name": "Andén de recepción"
+          },
+          {
+            "id": "Bodega A",
+            "code": "Bodega A",
+            "name": "Bodega A"
+          },
+          {
+            "id": "Jaula de cuarentena",
+            "code": "Jaula de cuarentena",
+            "name": "Jaula de cuarentena"
+          }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "id": "mc-malt",
+        "code": "MAL",
+        "name": "Malta",
+        "unit": "Kilogram",
+        "model": "Malt",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-hops",
+        "code": "LÚP",
+        "name": "Lúpulo",
+        "unit": "Kilogram",
+        "model": "Hops",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-yeast",
+        "code": "LEV",
+        "name": "Levadura",
+        "unit": "Piece",
+        "model": "Yeast",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-water",
+        "code": "AGU",
+        "name": "Agua",
+        "unit": "Liter",
+        "model": "Water",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-co2",
+        "code": "CO₂",
+        "name": "CO₂",
+        "unit": "Kilogram",
+        "model": "Co2",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-sanitizer",
+        "code": "SAN",
+        "name": "Sanitizante",
+        "unit": "Liter",
+        "model": "Sanitizer",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-bottle",
+        "code": "BOT",
+        "name": "Botella",
+        "unit": "Piece",
+        "model": "Bottle",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-cap",
+        "code": "TAP",
+        "name": "Tapa",
+        "unit": "Piece",
+        "model": "Cap",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-label",
+        "code": "ETI",
+        "name": "Etiqueta",
+        "unit": "Piece",
+        "model": "Label",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      }
+    ],
     "suppliers": [
       {
         "id": "prov-malteria",
@@ -2408,7 +3206,8 @@
         "kind": "Water",
         "unit": "Liter",
         "reorder_point": 100.0,
-        "supplier_id": "prov-agua"
+        "supplier_id": "prov-agua",
+        "class": "mc-water"
       },
       {
         "id": "malta-pale",
@@ -2417,7 +3216,8 @@
         "kind": "Malt",
         "unit": "Kilogram",
         "reorder_point": 10.0,
-        "supplier_id": "prov-malteria"
+        "supplier_id": "prov-malteria",
+        "class": "mc-malt"
       },
       {
         "id": "lupulo-cascade",
@@ -2426,7 +3226,8 @@
         "kind": "Hops",
         "unit": "Kilogram",
         "reorder_point": 0.1,
-        "supplier_id": "prov-lupulos"
+        "supplier_id": "prov-lupulos",
+        "class": "mc-hops"
       },
       {
         "id": "levadura-us05",
@@ -2435,7 +3236,8 @@
         "kind": "Yeast",
         "unit": "Piece",
         "reorder_point": 2.0,
-        "supplier_id": "prov-lupulos"
+        "supplier_id": "prov-lupulos",
+        "class": "mc-yeast"
       },
       {
         "id": "co2",
@@ -2444,7 +3246,8 @@
         "kind": "Co2",
         "unit": "Kilogram",
         "reorder_point": 1.0,
-        "supplier_id": "prov-gases"
+        "supplier_id": "prov-gases",
+        "class": "mc-co2"
       },
       {
         "id": "sanitizante",
@@ -2453,7 +3256,8 @@
         "kind": "Sanitizer",
         "unit": "Liter",
         "reorder_point": 0.5,
-        "supplier_id": "prov-lupulos"
+        "supplier_id": "prov-lupulos",
+        "class": "mc-sanitizer"
       },
       {
         "id": "botella-355",
@@ -2462,7 +3266,8 @@
         "kind": "Bottle",
         "unit": "Piece",
         "reorder_point": 0.0,
-        "supplier_id": "prov-envases"
+        "supplier_id": "prov-envases",
+        "class": "mc-bottle"
       },
       {
         "id": "tapa-26",
@@ -2471,7 +3276,8 @@
         "kind": "Cap",
         "unit": "Piece",
         "reorder_point": 0.0,
-        "supplier_id": "prov-envases"
+        "supplier_id": "prov-envases",
+        "class": "mc-cap"
       },
       {
         "id": "etiqueta-pale",
@@ -2480,7 +3286,8 @@
         "kind": "Label",
         "unit": "Piece",
         "reorder_point": 0.0,
-        "supplier_id": "prov-envases"
+        "supplier_id": "prov-envases",
+        "class": "mc-label"
       }
     ],
     "lots": [
@@ -2653,31 +3460,31 @@
         {
           "material_id": "agua",
           "quantity": 30.0,
-          "stage": "E1WaterHeating",
+          "stage": 1,
           "into": "tk-101"
         },
         {
           "material_id": "malta-pale",
           "quantity": 5.0,
-          "stage": "E2Mashing",
+          "stage": 2,
           "into": "tk-102"
         },
         {
           "material_id": "lupulo-cascade",
           "quantity": 0.06,
-          "stage": "E4Boil",
+          "stage": 4,
           "into": "tk-103"
         },
         {
           "material_id": "levadura-us05",
           "quantity": 1.0,
-          "stage": "E5CoolingPitching",
+          "stage": 5,
           "into": "fv-201"
         },
         {
           "material_id": "co2",
           "quantity": 0.2,
-          "stage": "E7Conditioning",
+          "stage": 7,
           "into": "bt-301"
         }
       ]
@@ -2701,7 +3508,13 @@
       ],
       "outputs": [
         "out"
-      ]
+      ],
+      "design": {
+        "nominal_l": 70.0,
+        "design_pressure_pa": 0.0,
+        "design_temp_c": 110.0,
+        "material": "Acero inoxidable 1.4301 (AISI 304)"
+      }
     },
     {
       "id": "tipo-heatexchanger",
@@ -2719,7 +3532,11 @@
       ],
       "outputs": [
         "out"
-      ]
+      ],
+      "design": {
+        "design_pressure_pa": 1000000.0,
+        "material": "Acero inoxidable 1.4404 (AISI 316L)"
+      }
     },
     {
       "id": "tipo-fermenter",
@@ -2739,7 +3556,14 @@
       "outputs": [
         "out",
         "glycol_out"
-      ]
+      ],
+      "design": {
+        "nominal_l": 60.0,
+        "design_pressure_pa": 100000.0,
+        "design_temp_c": 40.0,
+        "jacketed": true,
+        "material": "Acero inoxidable 1.4301 (AISI 304)"
+      }
     },
     {
       "id": "tipo-brighttank",
@@ -2758,7 +3582,13 @@
       ],
       "outputs": [
         "out"
-      ]
+      ],
+      "design": {
+        "nominal_l": 60.0,
+        "design_pressure_pa": 300000.0,
+        "design_temp_c": 40.0,
+        "material": "Acero inoxidable 1.4301 (AISI 304)"
+      }
     },
     {
       "id": "tipo-pump",
@@ -2776,7 +3606,15 @@
       ],
       "outputs": [
         "out"
-      ]
+      ],
+      "design": {
+        "material": "Acero inoxidable 1.4301 (AISI 304)",
+        "rated_flow_lps": 0.3,
+        "rated_head_m": 4.0,
+        "voltage_v": 127.0,
+        "phases": 1,
+        "ip": "IP55"
+      }
     },
     {
       "id": "tipo-heater",
@@ -2790,7 +3628,13 @@
       },
       "power_w": 5500.0,
       "inputs": [],
-      "outputs": []
+      "outputs": [],
+      "design": {
+        "material": "Incoloy 800",
+        "voltage_v": 220.0,
+        "phases": 1,
+        "ip": "IP65"
+      }
     },
     {
       "id": "tipo-exhaustfan",
@@ -2804,7 +3648,12 @@
       },
       "power_w": 120.0,
       "inputs": [],
-      "outputs": []
+      "outputs": [],
+      "design": {
+        "voltage_v": 127.0,
+        "phases": 1,
+        "ip": "IP44"
+      }
     },
     {
       "id": "tipo-sparger",
@@ -2818,7 +3667,10 @@
       },
       "power_w": null,
       "inputs": [],
-      "outputs": []
+      "outputs": [],
+      "design": {
+        "material": "Acero inoxidable 1.4404 (AISI 316L), sinterizado 2 µm"
+      }
     },
     {
       "id": "tipo-chiller",
@@ -2836,7 +3688,12 @@
       ],
       "outputs": [
         "out"
-      ]
+      ],
+      "design": {
+        "voltage_v": 127.0,
+        "phases": 1,
+        "ip": "IP24"
+      }
     },
     {
       "id": "tipo-valve",
@@ -2854,7 +3711,15 @@
       ],
       "outputs": [
         "out"
-      ]
+      ],
+      "design": {
+        "material": "Acero inoxidable 1.4301 (AISI 304)",
+        "valve_type": "Bola",
+        "actuator": "Eléctrico",
+        "normally_open": false,
+        "dn": 15,
+        "kv": 12.0
+      }
     }
   ],
   "settings": {
@@ -2892,6 +3757,578 @@
     "alerts": {
       "delay_s": 5.0,
       "hysteresis": 0.5
+    },
+    "units": {
+      "by_kind": {}
+    }
+  },
+  "instruments": [
+    {
+      "id": "inst-pt100",
+      "name": "Pt100 clase A, 3 hilos, en termopozo",
+      "variable": "Temperature",
+      "function": "T",
+      "principle": "Termorresistencia de platino Pt100 (R0 = 100 Ω, α = 0,00385/°C), 3 hilos, con transmisor en cabezal",
+      "standard": "IEC 60751",
+      "range": {
+        "min": -50.0,
+        "max": 250.0
+      },
+      "accuracy": {
+        "Absolute": 0.15
+      },
+      "resolution": 0.1,
+      "response_s": 8.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Termopozo con Tri-Clamp 1,5\" (DIN 32676)",
+      "rtd_class": "A"
+    },
+    {
+      "id": "inst-tc-k",
+      "name": "Termopar tipo K, clase 1",
+      "variable": "Temperature",
+      "function": "T",
+      "principle": "Termopar tipo K (NiCr–NiAl), unión aislada, con transmisor en cabezal",
+      "standard": "IEC 60584-1",
+      "range": {
+        "min": -40.0,
+        "max": 375.0
+      },
+      "accuracy": {
+        "Absolute": 1.5
+      },
+      "resolution": 0.1,
+      "response_s": 3.0,
+      "signal": "Current4To20",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Rosca 1/2\" NPT"
+    },
+    {
+      "id": "inst-bimetalico",
+      "name": "Termómetro bimetálico de carátula",
+      "variable": "Temperature",
+      "function": "I",
+      "principle": "Espiral bimetálica, carátula de 100 mm",
+      "standard": "EN 13190",
+      "range": {
+        "min": 0.0,
+        "max": 120.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 1.0
+      },
+      "resolution": 1.0,
+      "response_s": 40.0,
+      "signal": "Local",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-nivel-hidrostatico",
+      "name": "Transmisor de nivel hidrostático",
+      "variable": "Level",
+      "function": "T",
+      "principle": "Presión hidrostática en el fondo, celda piezorresistiva; el volumen sale de la geometría del recipiente",
+      "standard": "IEC 60770-1",
+      "range": {
+        "min": 0.0,
+        "max": 60.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.25
+      },
+      "resolution": 0.1,
+      "response_s": 1.0,
+      "signal": "Current4To20",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-nivel-radar",
+      "name": "Transmisor de nivel radar 80 GHz",
+      "variable": "Level",
+      "function": "T",
+      "principle": "Radar FMCW de 80 GHz sin contacto; el volumen sale de la geometría del recipiente",
+      "standard": "ETSI EN 302 729",
+      "range": {
+        "min": 0.0,
+        "max": 60.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.1
+      },
+      "resolution": 0.05,
+      "response_s": 2.0,
+      "signal": "Current4To20Hart",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-presion",
+      "name": "Transmisor de presión manométrica 0–4 bar",
+      "variable": "Pressure",
+      "function": "T",
+      "principle": "Celda piezorresistiva con membrana aflorante; también para presión de CO₂ en tanques",
+      "standard": "IEC 60770-1",
+      "range": {
+        "min": 0.0,
+        "max": 400000.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.25
+      },
+      "resolution": 100.0,
+      "response_s": 0.1,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-bourdon",
+      "name": "Manómetro de Bourdon, clase 1,6",
+      "variable": "Pressure",
+      "function": "I",
+      "principle": "Tubo de Bourdon, carátula de 63 mm con glicerina",
+      "standard": "EN 837-1",
+      "range": {
+        "min": 0.0,
+        "max": 400000.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 1.6
+      },
+      "resolution": 5000.0,
+      "response_s": 1.0,
+      "signal": "Local",
+      "ip": "IP65",
+      "wetted": "Aleación de cobre (CuSn)",
+      "connection": "Rosca 1/4\" NPT"
+    },
+    {
+      "id": "inst-flujo-magnetico",
+      "name": "Caudalímetro electromagnético",
+      "variable": "Flow",
+      "function": "T",
+      "principle": "Inducción electromagnética (ley de Faraday); requiere líquido conductor ≥ 5 µS/cm",
+      "standard": "ISO 20456",
+      "range": {
+        "min": 0.0,
+        "max": 2.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.5
+      },
+      "resolution": 0.001,
+      "response_s": 1.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1\" (DIN 32676)"
+    },
+    {
+      "id": "inst-flujo-turbina",
+      "name": "Caudalímetro de turbina con sensor Hall",
+      "variable": "Flow",
+      "function": "T",
+      "principle": "Rotor de turbina con imán y sensor de efecto Hall; frecuencia proporcional al caudal",
+      "standard": "Sin norma de producto (dato del fabricante)",
+      "range": {
+        "min": 0.0,
+        "max": 0.5
+      },
+      "accuracy": {
+        "PercentOfSpan": 3.0
+      },
+      "resolution": 0.001,
+      "response_s": 0.5,
+      "signal": "Pulse",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Rosca 1/2\" BSP"
+    },
+    {
+      "id": "inst-densidad-horquilla",
+      "name": "Densímetro de horquilla vibrante",
+      "variable": "Density",
+      "function": "T",
+      "principle": "Frecuencia de resonancia de una horquilla sumergida, compensada en temperatura",
+      "standard": "ISO 15212-2",
+      "range": {
+        "min": 990.0,
+        "max": 1100.0
+      },
+      "accuracy": {
+        "Absolute": 0.1
+      },
+      "resolution": 0.1,
+      "response_s": 5.0,
+      "signal": "Current4To20Hart",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-densidad-coriolis",
+      "name": "Densímetro y caudalímetro Coriolis",
+      "variable": "Density",
+      "function": "T",
+      "principle": "Efecto Coriolis en tubos vibrantes; mide densidad y caudal másico",
+      "standard": "ISO 10790",
+      "range": {
+        "min": 900.0,
+        "max": 1200.0
+      },
+      "accuracy": {
+        "Absolute": 0.5
+      },
+      "resolution": 0.1,
+      "response_s": 1.0,
+      "signal": "ModbusRtu",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1\" (DIN 32676)"
+    },
+    {
+      "id": "inst-ph",
+      "name": "Electrodo de pH de vidrio, referencia Ag/AgCl, con Pt1000",
+      "variable": "Ph",
+      "function": "T",
+      "principle": "Membrana de vidrio sensible a H⁺ y referencia Ag/AgCl con electrolito gel; compensación de temperatura por Pt1000",
+      "standard": "IEC 60746-2",
+      "range": {
+        "min": 0.0,
+        "max": 14.0
+      },
+      "accuracy": {
+        "Absolute": 0.05
+      },
+      "resolution": 0.01,
+      "response_s": 30.0,
+      "signal": "Current4To20Hart",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-od-optico",
+      "name": "Oxígeno disuelto óptico (luminiscencia)",
+      "variable": "DissolvedOxygen",
+      "function": "T",
+      "principle": "Extinción de luminiscencia de un colorante por O₂; sin membrana ni electrolito (los galvánicos siguen ISO 5814)",
+      "standard": "ISO 17289",
+      "range": {
+        "min": 0.0,
+        "max": 20.0
+      },
+      "accuracy": {
+        "Absolute": 0.1
+      },
+      "resolution": 0.01,
+      "response_s": 40.0,
+      "signal": "Current4To20",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-conductividad",
+      "name": "Conductividad inductiva (toroidal), referida a 25 °C",
+      "variable": "Conductivity",
+      "function": "T",
+      "principle": "Dos bobinas toroidales inducen corriente en el líquido; compensación lineal a 25 °C",
+      "standard": "IEC 60746-3",
+      "range": {
+        "min": 0.0,
+        "max": 20000.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.5
+      },
+      "resolution": 1.0,
+      "response_s": 10.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-co2",
+      "name": "CO₂ disuelto por expansión de volumen (ley de Henry)",
+      "variable": "Co2",
+      "function": "T",
+      "principle": "Celda que expande la muestra y mide presión y temperatura de equilibrio; el CO₂ sale de la ley de Henry",
+      "standard": "ASBC Beer-13",
+      "range": {
+        "min": 0.0,
+        "max": 10.0
+      },
+      "accuracy": {
+        "Absolute": 0.05
+      },
+      "resolution": 0.01,
+      "response_s": 60.0,
+      "signal": "ModbusRtu",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-turbidez",
+      "name": "Turbidímetro nefelométrico 90°, 860 nm",
+      "variable": "Turbidity",
+      "function": "T",
+      "principle": "Luz infrarroja de 860 nm y detector a 90°, insensible al color de la cerveza",
+      "standard": "ISO 7027-1",
+      "range": {
+        "min": 0.0,
+        "max": 100.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 2.0
+      },
+      "resolution": 0.1,
+      "response_s": 5.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Mirilla en línea con Tri-Clamp 1,5\" (DIN 32676)"
+    }
+  ],
+  "pipe_classes": [
+    {
+      "id": "pc-ss316l-san",
+      "code": "SS316L",
+      "name": "Sanitaria 316L tri-clamp",
+      "material": "Ss316L",
+      "standard": "Din11850S2",
+      "joint": "TriClamp",
+      "pn": 10.0,
+      "min_temp_c": -10.0,
+      "max_temp_c": 140.0,
+      "finish": "Sf1"
+    },
+    {
+      "id": "pc-ss304-ut",
+      "code": "SS304",
+      "name": "Utilidades 304 soldada",
+      "material": "Ss304",
+      "standard": "Iso1127",
+      "joint": "Welded",
+      "pn": 16.0,
+      "min_temp_c": -20.0,
+      "max_temp_c": 180.0
+    },
+    {
+      "id": "pc-pvc-agua",
+      "code": "PVC",
+      "name": "Agua de red PVC-U",
+      "material": "Pvc",
+      "standard": "Pvc1452",
+      "joint": "Threaded",
+      "pn": 10.0,
+      "min_temp_c": 0.0,
+      "max_temp_c": 45.0
+    },
+    {
+      "id": "pc-pp-glicol",
+      "code": "PP",
+      "name": "Glicol PP-R",
+      "material": "Pp",
+      "standard": "Pvc1452",
+      "joint": "Welded",
+      "pn": 10.0,
+      "min_temp_c": -10.0,
+      "max_temp_c": 80.0
+    },
+    {
+      "id": "pc-gas-304",
+      "code": "SS304G",
+      "name": "Gases 304 roscada",
+      "material": "Ss304",
+      "standard": "AsmeB3619Sch10S",
+      "joint": "Threaded",
+      "pn": 16.0,
+      "min_temp_c": -20.0,
+      "max_temp_c": 120.0
+    }
+  ],
+  "drawing": {
+    "areas": [
+      {
+        "id": "sitio",
+        "code": "CV",
+        "name": "Cervecería",
+        "level": "Site",
+        "points": [
+          {
+            "x": -300.0,
+            "y": -150.0
+          },
+          {
+            "x": 5250.0,
+            "y": -150.0
+          },
+          {
+            "x": 5250.0,
+            "y": 1850.0
+          },
+          {
+            "x": -300.0,
+            "y": 1850.0
+          }
+        ],
+        "series": 0
+      },
+      {
+        "id": "area-100",
+        "code": "100",
+        "name": "Cocimiento",
+        "level": "Area",
+        "parent": "sitio",
+        "points": [
+          {
+            "x": -150.0,
+            "y": 0.0
+          },
+          {
+            "x": 3250.0,
+            "y": 0.0
+          },
+          {
+            "x": 3250.0,
+            "y": 1700.0
+          },
+          {
+            "x": -150.0,
+            "y": 1700.0
+          }
+        ],
+        "series": 100
+      },
+      {
+        "id": "area-200",
+        "code": "200",
+        "name": "Fermentación",
+        "level": "Area",
+        "parent": "sitio",
+        "points": [
+          {
+            "x": 3250.0,
+            "y": 0.0
+          },
+          {
+            "x": 4200.0,
+            "y": 0.0
+          },
+          {
+            "x": 4200.0,
+            "y": 1700.0
+          },
+          {
+            "x": 3250.0,
+            "y": 1700.0
+          }
+        ],
+        "series": 200
+      },
+      {
+        "id": "area-300",
+        "code": "300",
+        "name": "Maduración y servicio",
+        "level": "Area",
+        "parent": "sitio",
+        "points": [
+          {
+            "x": 4200.0,
+            "y": 0.0
+          },
+          {
+            "x": 5100.0,
+            "y": 0.0
+          },
+          {
+            "x": 5100.0,
+            "y": 1700.0
+          },
+          {
+            "x": 4200.0,
+            "y": 1700.0
+          }
+        ],
+        "series": 300
+      }
+    ],
+    "annotations": [],
+    "signals": [
+      {
+        "id": "senal-001",
+        "from": "tt-101",
+        "to": "eh-101",
+        "kind": "Electric"
+      },
+      {
+        "id": "senal-002",
+        "from": "tt-103",
+        "to": "eh-103",
+        "kind": "Electric"
+      },
+      {
+        "id": "senal-003",
+        "from": "tt-201",
+        "to": "xv-201",
+        "kind": "Electric"
+      },
+      {
+        "id": "senal-004",
+        "from": "pt-301",
+        "to": "xv-301",
+        "kind": "Pneumatic"
+      }
+    ],
+    "guides": [],
+    "sheet": {
+      "show": true,
+      "size": "A3",
+      "orientation": "Landscape",
+      "scale": 20,
+      "origin": {
+        "x": -1500.0,
+        "y": -1500.0
+      },
+      "title": {
+        "title": "Cervecería HERMS",
+        "subtitle": "Diagrama de tuberías e instrumentación",
+        "number": "PID-HERMS-001",
+        "owner": "",
+        "drawn_by": "",
+        "checked_by": "",
+        "approved_by": "",
+        "date": "2026-12-21",
+        "sheet": 1,
+        "sheets": 1
+      },
+      "revisions": [
+        {
+          "code": "A",
+          "date": "2026-12-21",
+          "description": "Emisión inicial",
+          "by": ""
+        }
+      ],
+      "notes": [
+        "Dimensiones en mm.",
+        "Identificación de instrumentos según ANSI/ISA-5.1; la forma de la burbuja dice dónde se lee.",
+        "Servicios y colores de tubería según ISO 20560-1; designación DN-servicio-número-clase-aislamiento.",
+        "Símbolos de equipo según ISO 10628-2.",
+        "Áreas según el modelo físico ISA-88; cada área numera sus equipos de su código a su código + 99."
+      ]
     }
   }
 }

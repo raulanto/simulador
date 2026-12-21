@@ -56,7 +56,7 @@ pub fn summary(w: &PlantWindow, cx: &App) -> impl IntoElement {
             format!(
                 "{} · lote {} · {} · aviso {} días · inspección {}",
                 s.store.warehouse,
-                s.lot_code(1, "2026-12-18"),
+                s.lot_code(1, jiff::civil::date(2026, 12, 18), "MAL", "AP"),
                 s.store.policy.label(),
                 s.store.expiry_alert_days,
                 yes(s.store.inspection_required)

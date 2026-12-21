@@ -1,8 +1,10 @@
 //! Equipos de la planta.
 
+mod class;
 mod kind;
 mod state;
 
+pub use class::{ClassGroup, EquipmentClass};
 pub use kind::EquipmentKind;
 pub use state::EquipmentState;
 

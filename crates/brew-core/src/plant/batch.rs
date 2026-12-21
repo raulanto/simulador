@@ -28,9 +28,9 @@ impl Plant {
             }
             BatchCommand::Close { batch_id } => {
                 let code = self.open(batch_id)?;
-                if self.stage != Stage::E9BatchClosure {
+                if self.stage != self.project.last_stage() {
                     return Err(CommandError::WrongStage(
-                        "cerrar un lote en E9 · Cierre del lote",
+                        "cerrar un lote en la última etapa (E9 · Cierre del lote en la cervecería)",
                     ));
                 }
                 self.release_all(batch_id, &code);
@@ -53,9 +53,9 @@ impl Plant {
         if let Some(b) = self.project.open_batch() {
             return Err(CommandError::BatchOpen(b.code.clone()));
         }
-        if self.stage != Stage::E0Preparation {
+        if self.stage != self.project.first_stage() {
             return Err(CommandError::WrongStage(
-                "crear un lote en E0 · Preparación",
+                "crear un lote en la primera etapa (E0 · Preparación en la cervecería)",
             ));
         }
         let recipe = self
@@ -67,7 +67,12 @@ impl Plant {
         let today = self.today();
         let mut plan: Vec<Pick> = Vec::new();
         for (material, quantity) in totals(&recipe.lines) {
-            plan.extend(self.project.inventory.fefo(&material, quantity, today)?);
+            let policy = self.project.pick_policy(&material);
+            plan.extend(
+                self.project
+                    .inventory
+                    .pick(&material, quantity, today, policy)?,
+            );
         }
         let n = self.project.batches.len() + 1;
         let id = ElementId::new(format!("b-{n:04}"));
@@ -179,7 +184,7 @@ impl Plant {
                     .map_or(line.material_id.0.clone(), |m| m.name.clone());
                 return Some(format!(
                     "falta {name} reservado para {}: {have:.3} de {:.3}",
-                    to.code(),
+                    self.project.stage_code(to),
                     line.quantity
                 ));
             }
@@ -192,6 +197,7 @@ impl Plant {
         let Some(b) = self.project.open_batch().cloned() else {
             return;
         };
+        // Densidad original: al entrar a la fermentación de la cervecería (id 6).
         if to == Stage::E6Fermentation {
             let og = self.reading_on(EquipmentKind::Fermenter, SensorKind::Density);
             if let Some(batch) = self.project.batches.iter_mut().find(|x| x.id == b.id) {

@@ -3,8 +3,14 @@
 //! con su propio desplazamiento. La sección elegida se conserva al cambiar de elemento.
 
 mod general;
+mod pipe;
+mod pipe_faults;
+mod pipe_live;
 mod pipes;
+pub(crate) mod sensor_detail;
 mod sensors;
+
+pub(crate) use sensors::normalized;
 
 use brew_core::{Command, EditCommand, Equipment, EquipmentState, Plant};
 use ely_gpui_component::{
@@ -72,14 +78,26 @@ pub fn inspector(
         .as_ref()
         .and_then(|id| plant.project.equipment(id))
     else {
+        if let Some(c) = w
+            .selected_pipe
+            .as_ref()
+            .and_then(|id| plant.project.connections.iter().find(|c| &c.id == id))
+        {
+            return panel.child(pipe::pipe_inspector(w, plant, c, this, cx));
+        }
         return panel
             .child(header(Heading::h4("Elemento"), vec![], &this))
             .child(muted(
-                "Selecciona un equipo en el plano para ver sus parámetros y su bitácora.",
+                "Selecciona un equipo en el plano, o el punto de una tubería, para ver sus parámetros y su bitácora.",
                 cx,
             ));
     };
-    let tab = w.inspector_tab;
+    // Las secciones propias de una tubería no existen en un equipo.
+    let tab = if TABS.iter().any(|t| t.0 == w.inspector_tab) {
+        w.inspector_tab
+    } else {
+        InspectorTab::General
+    };
     let title = TABS.iter().find(|t| t.0 == tab).map_or("", |t| t.3);
     let body: AnyElement = match tab {
         InspectorTab::Log => div()
@@ -240,14 +258,22 @@ fn sections(tab: InspectorTab, this: Entity<PlantWindow>) -> impl IntoElement {
 
 /// Título del inspector, sus marcas y acciones, y el botón para cerrarlo.
 fn header(title: Heading, marks: Vec<AnyElement>, this: &Entity<PlantWindow>) -> impl IntoElement {
+    // Las marcas pasan a otra línea si no caben; cerrar queda siempre arriba a la derecha.
     div()
         .flex()
-        .flex_wrap()
-        .items_center()
+        .items_start()
         .gap_2()
-        .child(title)
-        .children(marks)
-        .child(div().flex_1())
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .flex_1()
+                .min_w_0()
+                .items_center()
+                .gap_2()
+                .child(title)
+                .children(marks),
+        )
         .child(
             IconButton::new("cerrar-inspector", IconName::X)
                 .variant(ButtonVariant::Ghost)

@@ -26,12 +26,15 @@ fn main() {
             }
             // Textos de los componentes de Ely (tooltips, «hace 2 min») en español.
             cx.set_global(I18n::new("es-ES"));
+            crate::theme::install(cx);
             let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
             let options = WindowOptions {
                 // Maximizada: el plano necesita espacio y la pantalla puede ser chica.
                 window_bounds: Some(WindowBounds::Maximized(bounds)),
+                // La barra del sistema va oculta: la dibuja `TitleBar` junto con la de herramientas.
                 titlebar: Some(TitlebarOptions {
                     title: Some("Simulador de planta".into()),
+                    appears_transparent: true,
                     ..Default::default()
                 }),
                 ..Default::default()

@@ -70,7 +70,8 @@ pub struct Batch {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum BatchCommand {
-    /// Crea el lote en E0 y reserva toda la receta (FEFO); si falta algo, no se crea.
+    /// Crea el lote en la primera etapa y reserva toda la receta (FEFO o FIFO, según la
+    /// política del material); si falta algo, no se crea.
     Create { recipe_id: ElementId },
     /// Libera lo reservado y no consumido.
     Cancel { batch_id: ElementId },

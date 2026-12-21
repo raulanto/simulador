@@ -48,6 +48,7 @@ fn move_(
         batch_id: batch.map(ElementId::new),
         stage: None,
         reason: String::new(),
+        to: None,
         user: UserId("ana".into()),
         wall_time: Timestamp::UNIX_EPOCH,
         sim_time_s: 0.0,
@@ -64,6 +65,7 @@ fn inventory() -> Inventory {
         unit: MaterialUnit::Kilogram,
         reorder_point: 5.0,
         supplier_id: None,
+        class: None,
     });
     inv
 }

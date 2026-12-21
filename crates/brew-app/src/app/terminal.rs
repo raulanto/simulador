@@ -95,9 +95,8 @@ impl PlantWindow {
                     .stage_blocker()
                     .map_or(String::new(), |b| format!(" · falta: {b}"));
                 ok(format!(
-                    "{} · {} · {met} de {all} condiciones{why}",
-                    plant.stage.code(),
-                    plant.stage.label()
+                    "{} · {met} de {all} condiciones{why}",
+                    plant.project.stage_text(plant.stage)
                 ))
             }
             Request::Alerts => {
@@ -182,7 +181,7 @@ impl PlantWindow {
         for t in tabs.filter(|t| t.fields.is_none()) {
             let terminal = match t.kind {
                 ViewKind::Terminal => true,
-                ViewKind::Log | ViewKind::Movements => false,
+                ViewKind::Log | ViewKind::Movements | ViewKind::Instruments => false,
                 _ => continue,
             };
             let hint = if terminal {

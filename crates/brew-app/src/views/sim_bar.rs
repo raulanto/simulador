@@ -5,15 +5,22 @@ use brew_sim::Speed;
 use ely_gpui_component::{
     buttons::{ButtonVariant, IconButton, ToggleGroup, ToggleItem},
     data_display::{Badge, Tone},
+    menus::{DropdownMenu, Menu, MenuItem},
     primitives::IconName,
 };
-use gpui::{Entity, IntoElement, ParentElement, Styled, div};
+use gpui::{AnyElement, Entity, IntoElement, ParentElement, Styled, div};
 
 use super::act;
 use crate::app::PlantWindow;
 use crate::app::session::clock;
 
-pub fn sim_controls(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
+/// `compact`: la velocidad en un menú y la semilla en el tooltip de reiniciar.
+pub fn sim_controls(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: Entity<PlantWindow>,
+    compact: bool,
+) -> impl IntoElement {
     let real = plant.project.mode == Mode::Real;
     let (icon, tip) = if w.sim.running {
         (IconName::Pause, "Pausar la simulación")
@@ -43,8 +50,34 @@ pub fn sim_controls(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                 cx.notify();
             })
         });
+    let menu = Speed::ALL.iter().fold(Menu::new(), |m, s| {
+        let (this, speed) = (this.clone(), *s);
+        m.item(
+            MenuItem::new(format!("{} · {} s por segundo", s.label(), s.factor())).on_click(
+                move |_, cx| {
+                    this.update(cx, |w, cx| {
+                        w.set_speed(speed);
+                        cx.notify();
+                    })
+                },
+            ),
+        )
+    });
+    let speed: AnyElement = if compact {
+        DropdownMenu::new("velocidad-menu", w.sim.speed.label(), menu)
+            .variant(ButtonVariant::Outline)
+            .into_any_element()
+    } else {
+        speeds.into_any_element()
+    };
+    let clock_text = if compact {
+        clock(w.sim.time_s())
+    } else {
+        format!("{} · semilla {}", clock(w.sim.time_s()), w.sim.seed)
+    };
     div()
         .flex()
+        .flex_none()
         .items_center()
         .gap_1()
         .child(
@@ -54,17 +87,16 @@ pub fn sim_controls(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                 .disabled(real)
                 .on_click(act(&this, |w| w.toggle_running())),
         )
-        .child(speeds)
+        .child(speed)
         .child(
             IconButton::new("reiniciar", IconName::RotateCcw)
-                .tooltip("Reiniciar: ollas vacías, todo apagado y etapa E0")
+                .tooltip(format!(
+                    "Reiniciar: ollas vacías, todo apagado y etapa E0 (semilla {})",
+                    w.sim.seed
+                ))
                 .on_click(act(&this, |w| w.reset_simulation())),
         )
-        .child(div().px_1().text_sm().whitespace_nowrap().child(format!(
-            "{} · semilla {}",
-            clock(w.sim.time_s()),
-            w.sim.seed
-        )))
+        .child(div().px_1().text_sm().whitespace_nowrap().child(clock_text))
         .children(
             plant
                 .emergency()

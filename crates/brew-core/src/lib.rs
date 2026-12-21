@@ -7,6 +7,7 @@ pub mod command;
 pub mod condition;
 pub mod connection;
 pub mod console;
+pub mod drawing;
 pub mod edit;
 pub mod equipment;
 pub mod error;
@@ -18,6 +19,7 @@ pub mod layout;
 pub mod log;
 pub mod materials;
 pub mod module;
+pub mod piping;
 pub mod plant;
 pub mod production;
 pub mod project;
@@ -35,16 +37,18 @@ mod test_support;
 
 pub use alert::{Alert, AlertBook, AlertState};
 pub use auth::{Permission, Role, User};
-pub use catalog::ComponentType;
+pub use catalog::{ComponentType, InstrumentType};
 pub use command::{Command, CommandError, EditCommand};
 pub use condition::Condition;
 pub use connection::{Connection, Port, PortDirection, PortKind, PortRef};
 pub use edit::History;
-pub use equipment::{Equipment, EquipmentKind, EquipmentState};
+pub use equipment::{ClassGroup, Equipment, EquipmentClass, EquipmentKind, EquipmentState};
 pub use error::ProjectError;
-pub use event::{Event, EventKind, Severity, UserId};
+pub use event::{Event, EventKind, SafetyEvent, Severity, UserId};
 pub use id::ElementId;
-pub use interlock::Interlock;
+pub use interlock::{
+    BadSignal, Bypass, Combine, Interlock, InterlockCommand, InterlockStatus, TripAction,
+};
 pub use kpi::Kpis;
 pub use layout::{CATALOG, CatalogEntry, Grid, Measurement, measure};
 pub use log::Log;
@@ -56,12 +60,15 @@ pub use plant::{PLANT_SOURCE, Plant};
 pub use production::{Batch, BatchCommand, BatchStatus, Recipe, RecipeLine};
 pub use project::{Mode, Project, SCHEMA_VERSION};
 pub use readings::Readings;
-pub use sensor::{Comparison, Sensor, SensorKind, Threshold};
+pub use sensor::{
+    Alarm, AlarmMode, BubbleLine, BubbleShape, Calibration, Diagnosis, Limit, Location, Ne107,
+    PipeMount, Priority, Sensor, SensorFault, SensorKind, SensorSim,
+};
 pub use sequence::{
     Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,
     RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepParams, Token,
 };
 pub use settings::{PickPolicy, Settings};
-pub use stage::{Stage, StageRule};
+pub use stage::{Stage, StageDef, StageRule, brewing_stages};
 pub use style::{Color, Constraints, Line, Pin, PipeStyle, Shape, Style};
-pub use units::{PositionMm, Range, SizeMm, Unit};
+pub use units::{DisplayUnit, PositionMm, Range, SizeMm, Unit, UnitContext};

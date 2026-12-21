@@ -8,7 +8,7 @@ edition.workspace = true
 brew-core.workspace = true
 brew-sim.workspace = true
 thiserror.workspace = true
+jiff.workspace = true
 
 [dev-dependencies]
 brew-store.workspace = true
-jiff.workspace = true

@@ -46,14 +46,27 @@ pub fn lot_line(p: &Project, id: &ElementId) -> String {
         .expires
         .map_or("sin caducidad".into(), |d| format!("caduca {d}"));
     format!(
-        "{} · {} · {} · {} {u} ({} libre) · {expires} · {}",
+        "{} · {} · {} · {} {u} ({} libre) · {expires} · {} · en {}",
         l.id,
         material_name(p, &l.material_id),
         l.supplier_lot,
         qty(inv.on_hand(&l.id)),
         qty(inv.available(&l.id)),
-        l.status.label()
+        l.status.label(),
+        place(p, &l.id)
     )
+}
+
+/// «AP › Bodega A · R1»: almacén y camino de la ubicación actual del lote.
+pub fn place(p: &Project, lot: &ElementId) -> String {
+    let inv = &p.inventory;
+    let Some(at) = inv.location_of(lot) else {
+        return "—".into();
+    };
+    inv.warehouses
+        .iter()
+        .find(|w| w.locations.iter().any(|l| l.id == at))
+        .map_or(at.0.clone(), |w| format!("{} › {}", w.code, w.path(&at)))
 }
 
 /// El lote de producción abierto, sus reservas y lo que falta para avanzar.
@@ -156,7 +169,7 @@ pub fn kpi_lines(p: &Project, k: &Kpis) -> Vec<String> {
     let times: Vec<String> = k
         .stage_times
         .iter()
-        .map(|s| format!("{} {}", s.stage.code(), clock(s.seconds)))
+        .map(|s| format!("{} {}", p.stage_code(s.stage), clock(s.seconds)))
         .collect();
     if !times.is_empty() {
         out.push(format!("Etapas: {}", times.join(" · ")));

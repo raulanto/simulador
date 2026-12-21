@@ -14,6 +14,9 @@ pub enum MaterialEvent {
         quantity: f64,
         unit: String,
         supplier_lot: String,
+        /// Entró aprobado: el proyecto o la clase no piden inspección.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        approved: bool,
     },
     Inspected {
         status: LotStatus,
@@ -41,6 +44,11 @@ pub enum MaterialEvent {
         quantity: f64,
         reason: String,
     },
+    /// El lote pasó de una ubicación a otra.
+    Transferred {
+        from: String,
+        to: String,
+    },
     /// El disponible quedó bajo el punto de reorden.
     BelowReorder {
         material: String,
@@ -56,9 +64,15 @@ impl MaterialEvent {
                 quantity,
                 unit,
                 supplier_lot,
+                approved,
             } => {
+                let state = if *approved {
+                    "aprobado sin inspección"
+                } else {
+                    "en cuarentena"
+                };
                 format!(
-                    "{lot}: entraron {quantity:.3} {unit} de {material} (lote del proveedor {supplier_lot}), en cuarentena"
+                    "{lot}: entraron {quantity:.3} {unit} de {material} (lote del proveedor {supplier_lot}), {state}"
                 )
             }
             Self::Inspected { status, notes } if notes.is_empty() => {
@@ -78,15 +92,13 @@ impl MaterialEvent {
                 into,
             } => {
                 let at = into.as_ref().map_or(String::new(), |e| format!(" en {e}"));
-                format!(
-                    "{lot}: {quantity:.3} consumido por {batch} en {}{at}",
-                    stage.code()
-                )
+                format!("{lot}: {quantity:.3} consumido por {batch} en {stage}{at}",)
             }
             Self::Adjusted { delta, reason } => format!("{lot}: ajuste de {delta:+.3} · {reason}"),
             Self::Returned { quantity, reason } => {
                 format!("{lot}: {quantity:.3} devuelto al proveedor · {reason}")
             }
+            Self::Transferred { from, to } => format!("{lot}: de {from} a {to}"),
             Self::BelowReorder {
                 material,
                 available,

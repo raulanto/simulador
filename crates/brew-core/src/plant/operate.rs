@@ -2,7 +2,6 @@
 
 use super::{Change, Plant};
 use crate::command::CommandError;
-use crate::condition::check_all;
 use crate::equipment::EquipmentState;
 use crate::event::EventKind;
 use crate::id::ElementId;
@@ -44,35 +43,5 @@ impl Plant {
         if let Some(e) = self.project.equipment_mut(id) {
             e.state = to;
         }
-    }
-
-    /// Si el equipo puede encender ahora; `Err` dice por qué no.
-    pub fn interlock_status(&self, id: &ElementId) -> Result<(), String> {
-        if self.emergency {
-            return Err("paro de emergencia activo".into());
-        }
-        let ctx = self.context(0.0);
-        for il in self
-            .project
-            .interlocks
-            .iter()
-            .filter(|i| &i.equipment_id == id)
-        {
-            check_all(&il.conditions, &ctx).map_err(|r| format!("{} ({r})", il.description))?;
-            // Una alerta crítica en un sensor del que depende el interbloqueo lo dispara.
-            if let Some(s) = il
-                .conditions
-                .iter()
-                .filter_map(|c| c.sensor())
-                .find(|s| self.alerts.has_open_critical(s))
-            {
-                let tag = self
-                    .project
-                    .sensor(s)
-                    .map_or(s.0.as_str(), |s| s.tag.as_str());
-                return Err(format!("{} (alerta crítica en {tag})", il.description));
-            }
-        }
-        Ok(())
     }
 }

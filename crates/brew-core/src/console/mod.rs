@@ -4,12 +4,17 @@
 
 use thiserror::Error;
 
+mod sensor;
 mod store;
 
-use crate::{Command, ElementId, Project, Stage, UserId};
+pub use sensor::{parse_profile, profile_text};
+
+use crate::{Command, ElementId, Project, UserId};
 
 /// Lo que pide una línea de la consola.
 #[derive(Debug, Clone, PartialEq)]
+// Vive lo que dura una orden escrita; no vale la pena guardar el comando en una caja.
+#[allow(clippy::large_enum_variant)]
 pub enum Request {
     /// Una orden del dominio.
     Run(Command),
@@ -65,12 +70,20 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 23] = [
+pub const HELP: [(&str, &str); 26] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
     ("leer TAG", "lectura de un sensor"),
     ("falla TAG", "simula una falla (modo prueba)"),
+    (
+        "sensor TAG forzar 78",
+        "también soltar, ruido σ, deriva X/h, latencia MS [JITTER], perdida 0,1, periodo S, picos P TAM, normal",
+    ),
+    (
+        "sensor TAG perfil seno 60 5 600",
+        "también constante V, rampa DESDE /S, escalon A B SEG, diario MEDIA AMP, quitar; «sensor TAG falla congelado» o «… falla quitar»",
+    ),
     ("restablecer TAG", "restablece la falla"),
     (
         "secuencia iniciar NOMBRE",
@@ -96,6 +109,10 @@ pub const HELP: [(&str, &str); 23] = [
     ),
     ("devolver L-0001 2 MOTIVO", "devolución al proveedor"),
     (
+        "transferir L-0001 a UBICACIÓN [MOTIVO]",
+        "traspaso del lote entero (código o nombre de la ubicación)",
+    ),
+    (
         "lote",
         "lote abierto; «lote crear», «lote cerrar», «lote cancelar»",
     ),
@@ -106,7 +123,7 @@ pub const HELP: [(&str, &str); 23] = [
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 25] = [
+const WORDS: [&str; 27] = [
     "encender",
     "apagar",
     "estado",
@@ -128,10 +145,12 @@ const WORDS: [&str; 25] = [
     "inspeccionar",
     "ajustar",
     "devolver",
+    "transferir",
     "lote",
     "traza",
     "usuario",
     "autorizar",
+    "sensor",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -179,14 +198,14 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
                 .ok_or_else(|| ConsoleError::UnknownTag(tag.into()))
         }
         "secuencia" => sequence(&rest, project),
+        "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),
-            ["forzar", code] => Stage::ALL
-                .into_iter()
-                .find(|s| s.code().eq_ignore_ascii_case(code))
+            ["forzar", code] => project
+                .stage_by_code(code)
                 .map(|stage| Request::Run(Command::ForceStage { stage }))
                 .ok_or_else(|| ConsoleError::Invalid((*code).into())),
-            ["forzar"] => Err(ConsoleError::Missing("la etapa (E0 a E9)")),
+            ["forzar"] => Err(ConsoleError::Missing("el código de la etapa")),
             [other, ..] => Err(ConsoleError::Invalid((*other).into())),
         },
         "alertas" => Ok(Request::Alerts),

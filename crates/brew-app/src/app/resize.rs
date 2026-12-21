@@ -119,9 +119,23 @@ pub fn on_drag_move(
     }
 }
 
+/// La medida guardada, sin pasar de una parte de la ventana: en una ventana angosta los paneles
+/// ceden para que el plano siga a la vista. La medida del usuario se conserva al agrandar.
+fn fitted(saved: f32, panel: Panel, window: (f32, f32)) -> f32 {
+    let (share, floor) = match panel {
+        Panel::Side => (window.0 * 0.27, 220.0),
+        Panel::Inspector => (window.0 * 0.27, 240.0),
+        Panel::Bottom => (window.1 * 0.38, 110.0),
+    };
+    if share <= 0.0 {
+        return saved;
+    }
+    saved.min(share.max(floor))
+}
+
 /// Px como `gpui::Pixels`.
 pub fn size(w: &PlantWindow, panel: Panel) -> Pixels {
-    px(*w.panels.clone().slot(panel))
+    px(fitted(*w.panels.clone().slot(panel), panel, w.window_px))
 }
 
 #[cfg(test)]
@@ -135,5 +149,9 @@ mod tests {
         assert_eq!(PanelSizes::resized(Panel::Bottom, 210.0, -100.0), 310.0);
         assert_eq!(PanelSizes::resized(Panel::Side, 320.0, -900.0), 240.0);
         assert_eq!(PanelSizes::resized(Panel::Inspector, 360.0, -900.0), 720.0);
+        // En 1280 x 720 el inspector de 360 cabe; en 853 de ancho cede, sin bajar de 240.
+        assert!((fitted(360.0, Panel::Inspector, (1280.0, 720.0)) - 345.6).abs() < 1e-3);
+        assert_eq!(fitted(360.0, Panel::Inspector, (853.0, 720.0)), 240.0);
+        assert_eq!(fitted(210.0, Panel::Bottom, (0.0, 0.0)), 210.0);
     }
 }

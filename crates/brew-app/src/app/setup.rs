@@ -7,6 +7,7 @@ use brew_core::{EditCommand, Settings};
 use gpui::{App, Context};
 
 use super::session::SimSession;
+use super::store_form::Sheet;
 use super::{PlantWindow, Screen};
 
 /// Campos de texto del asistente: clave y ayuda.
@@ -21,7 +22,10 @@ pub const FIELDS: [(&str, &str); 12] = [
     ("np-fecha", "Formato de fecha, por ejemplo AAAA-MM-DD"),
     ("np-almacen", "Nombre del almacén principal"),
     ("np-prefijo", "Prefijo del lote interno, por ejemplo L"),
-    ("np-formato", "Formato: {prefijo}, {n} y {fecha}"),
+    (
+        "np-formato",
+        "Formato: {prefijo}, {n}, {fecha}, {aammdd}, {material}, {almacen}",
+    ),
     ("np-usuario", "Nombre del usuario nuevo"),
 ];
 
@@ -31,12 +35,12 @@ pub struct Setup {
     pub np: NewProject,
     /// Lo que impidió avanzar: (campo, motivo).
     pub errors: Vec<(&'static str, String)>,
-    /// Configuración del proyecto abierto (pestañas) en vez del asistente.
-    pub editing: bool,
+    /// Sección elegida de la configuración.
     pub tab: String,
     /// Rol del usuario que se va a agregar.
     pub new_role: Option<brew_core::ElementId>,
-    /// Pantalla a la que se vuelve al cancelar.
+    /// Pantalla de la que se vino: el asistente vuelve ahí al cancelar; la configuración abierta
+    /// desde el inicio se guarda directo en la base.
     pub back: Screen,
     /// Llenar los campos de texto en el siguiente dibujo (antes del primero aún no existen).
     pub fill: bool,
@@ -169,8 +173,13 @@ impl PlantWindow {
         }
     }
 
-    /// Configuración del proyecto abierto, por pestañas.
+    /// Configuración del proyecto abierto, en su pestaña de documento (o la enfoca).
     pub fn open_settings(&mut self) {
+        if self.form.open.contains(&Sheet::Settings) {
+            self.open_sheet(Sheet::Settings);
+            self.screen = Screen::Editor;
+            return;
+        }
         let Ok(plant) = &self.plant else { return };
         self.setup = super::setup::Setup {
             np: NewProject {
@@ -178,13 +187,13 @@ impl PlantWindow {
                 settings: plant.project.settings.clone(),
                 ..Default::default()
             },
-            editing: true,
             tab: "general".into(),
             back: self.screen,
             fill: true,
             ..Default::default()
         };
-        self.screen = Screen::Setup;
+        self.screen = Screen::Editor;
+        self.open_sheet(Sheet::Settings);
     }
 
     /// Guarda la configuración con su comando (evento y deshacer). Si cambian la semilla o el
@@ -222,6 +231,6 @@ impl PlantWindow {
             // Desde el inicio no hay editor donde guardar después: va directo a la base.
             self.save();
         }
-        self.screen = self.setup.back;
+        self.close_sheet(Sheet::Settings);
     }
 }

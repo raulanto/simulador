@@ -87,6 +87,25 @@ pub(super) fn parse(
                 reason,
             }))
         })(),
+        "transferir" => (|| {
+            let lot_id = lot(project, rest.first())?;
+            let words = rest.get(1..).unwrap_or_default();
+            let words = match words.first() {
+                Some(w) if w.eq_ignore_ascii_case("a") => &words[1..],
+                _ => words,
+            };
+            // La ubicación es lo más largo del principio que exista; lo demás, el motivo.
+            let inv = &project.inventory;
+            let n = (1..=words.len())
+                .rev()
+                .find(|n| inv.find_location(&words[..*n].join(" ")).is_some())
+                .ok_or(ConsoleError::Missing("una ubicación que exista"))?;
+            run(Command::Inventory(InventoryCommand::Transfer {
+                lot_id,
+                to: words[..n].join(" "),
+                reason: words[n..].join(" "),
+            }))
+        })(),
         "lote" => batch(rest, project),
         "traza" => match rest.first() {
             Some(w) => Ok(Request::Trace((*w).into())),
@@ -133,7 +152,7 @@ fn receive(rest: &[&str], project: &Project) -> Result<Request, ConsoleError> {
         .get(3)
         .ok_or(ConsoleError::Missing("la factura o remisión"))?;
     let mut expires = None;
-    let mut location = "Recepción".to_string();
+    let mut location = String::new();
     let mut i = 4;
     while let Some(w) = rest.get(i) {
         match w.to_lowercase().as_str() {

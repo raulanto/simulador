@@ -29,17 +29,16 @@ impl ProcessModule for Brewing {
     }
 
     fn stages(&self) -> &'static [Stage] {
-        use Stage::*;
         &[
-            E0Preparation,
-            E1WaterHeating,
-            E2Mashing,
-            E3Lautering,
-            E4Boil,
-            E5CoolingPitching,
-            E6Fermentation,
-            E7Conditioning,
-            E9BatchClosure,
+            Stage::E0Preparation,
+            Stage::E1WaterHeating,
+            Stage::E2Mashing,
+            Stage::E3Lautering,
+            Stage::E4Boil,
+            Stage::E5CoolingPitching,
+            Stage::E6Fermentation,
+            Stage::E7Conditioning,
+            Stage::E9BatchClosure,
         ]
     }
 

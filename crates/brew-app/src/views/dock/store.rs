@@ -58,7 +58,7 @@ pub fn movements(plant: &Plant, t: &Tab, cx: &App) -> impl IntoElement {
             name,
             format!("{} {u}", qty(m.quantity)),
             batch,
-            m.stage.map_or(String::new(), |s| s.code().to_string()),
+            m.stage.map_or(String::new(), |s| p.stage_code(s)),
             m.reason.clone(),
             p.user(&m.user).map_or(m.user.0.clone(), |u| u.name.clone()),
             clock(m.sim_time_s),

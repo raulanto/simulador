@@ -4,6 +4,7 @@ use jiff::civil::Date;
 
 use super::{Inventory, LotStatus, MaterialError, MovementKind};
 use crate::id::ElementId;
+use crate::settings::PickPolicy;
 
 /// Cantidad por tomar de un lote.
 #[derive(Debug, Clone, PartialEq)]
@@ -21,7 +22,7 @@ impl Inventory {
         self.sum(lot, None, |k| match k {
             MovementKind::Receipt | MovementKind::Adjustment => 1.0,
             MovementKind::Consumption | MovementKind::Return => -1.0,
-            MovementKind::Reservation | MovementKind::Release => 0.0,
+            MovementKind::Reservation | MovementKind::Release | MovementKind::Transfer => 0.0,
         })
     }
 
@@ -34,10 +35,11 @@ impl Inventory {
         })
     }
 
-    /// Lo que se puede reservar: aprobado, en existencia y sin apartar.
+    /// Lo que se puede reservar: aprobado, fuera de un almacén de cuarentena, en existencia y
+    /// sin apartar.
     pub fn available(&self, lot: &ElementId) -> f64 {
         match self.lot(lot) {
-            Some(l) if l.status == LotStatus::Approved => {
+            Some(l) if l.status == LotStatus::Approved && !self.in_quarantine_store(lot) => {
                 (self.on_hand(lot) - self.reserved(lot, None)).max(0.0)
             }
             _ => 0.0,
@@ -64,25 +66,39 @@ impl Inventory {
         self.lots.iter().filter(move |l| &l.material_id == material)
     }
 
-    /// Lotes de los que tomar `quantity` de un material, primero los que caducan antes; los
-    /// que no caducan van al final; nunca lo caducado. Todo o nada.
+    /// FEFO: primero lo que caduca antes (lo que no caduca, al final).
     pub fn fefo(
         &self,
         material: &ElementId,
         quantity: f64,
         today: Date,
     ) -> Result<Vec<Pick>, MaterialError> {
+        self.pick(material, quantity, today, PickPolicy::Fefo)
+    }
+
+    /// Lotes de los que tomar `quantity` de un material según la política: FEFO (primero lo
+    /// que caduca) o FIFO (primero lo que entró). Nunca lo caducado. Todo o nada.
+    pub fn pick(
+        &self,
+        material: &ElementId,
+        quantity: f64,
+        today: Date,
+        policy: PickPolicy,
+    ) -> Result<Vec<Pick>, MaterialError> {
         // Lo caducado no se aparta.
         let mut lots: Vec<_> = self
             .lots_of(material)
             .filter(|l| self.available(&l.id) > EPS && l.expires.is_none_or(|d| d > today))
             .collect();
-        lots.sort_by(|a, b| match (a.expires, b.expires) {
-            (Some(x), Some(y)) => x.cmp(&y).then(a.id.cmp(&b.id)),
-            (Some(_), None) => std::cmp::Ordering::Less,
-            (None, Some(_)) => std::cmp::Ordering::Greater,
-            (None, None) => a.id.cmp(&b.id),
-        });
+        // `lots` ya va en orden de entrada (así se agregan).
+        if policy == PickPolicy::Fefo {
+            lots.sort_by(|a, b| match (a.expires, b.expires) {
+                (Some(x), Some(y)) => x.cmp(&y),
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                (None, None) => std::cmp::Ordering::Equal,
+            });
+        }
         let mut left = quantity;
         let mut picks = Vec::new();
         for l in lots {

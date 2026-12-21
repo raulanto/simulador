@@ -1,6 +1,8 @@
 //! Panel inferior como el de una terminal: grupos lado a lado, cada uno con sus pestañas, un
 //! «+» para abrir vistas, dividir, cerrar, maximizar y ocultar.
 
+mod design_problems;
+mod instruments;
 mod sensors;
 mod store;
 mod terminal;
@@ -223,6 +225,10 @@ fn body(
         ViewKind::Movements => store::movements(plant, t, cx).into_any_element(),
         ViewKind::Kpis => store::kpis(plant, t, cx).into_any_element(),
         ViewKind::Requests => store::requests(w, plant, t, this, cx).into_any_element(),
+        ViewKind::Instruments => instruments::instruments(plant, t, this, cx).into_any_element(),
+        ViewKind::DesignProblems => {
+            design_problems::design_problems(plant, t.id, this, cx).into_any_element()
+        }
     }
 }
 

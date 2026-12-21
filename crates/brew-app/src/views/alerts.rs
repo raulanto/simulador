@@ -13,7 +13,7 @@ use gpui::{
     Styled, div,
 };
 
-use super::act;
+use super::{act, readout};
 use crate::app::PlantWindow;
 use crate::app::session::clock;
 use crate::theme::severity_tone;
@@ -33,11 +33,36 @@ pub fn alerts(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
     let rows = open.chain(resolved).map(|a| {
         let sensor = plant.project.sensor(&a.sensor_id);
         let tag = sensor.map_or(a.sensor_id.0.clone(), |s| s.tag.clone());
-        let unit = sensor.map_or("", |s| s.unit.symbol());
         let state_tone = match a.state {
             AlertState::Active => severity_tone(a.severity),
-            AlertState::Acknowledged => Tone::Neutral,
+            AlertState::Acknowledged | AlertState::ReturnUnacknowledged => Tone::Neutral,
             AlertState::Resolved => Tone::Success,
+        };
+        let text = match (sensor, a.source) {
+            (
+                Some(s),
+                brew_core::alert::AlertSource::Alarm {
+                    limit, priority, ..
+                },
+            ) => format!(
+                "{tag} {} (prioridad {}): {} cruzó {} {}",
+                limit.code(),
+                priority.label().to_lowercase(),
+                readout::number(plant, s, a.value),
+                readout::number(plant, s, a.threshold),
+                plant.unit_of(s).symbol()
+            ),
+            (_, brew_core::alert::AlertSource::Diagnostic(st)) => format!(
+                "{tag}: diagnóstico NE 107 {} ({}){}",
+                st.code(),
+                st.label().to_lowercase(),
+                if a.threshold.is_finite() {
+                    format!(", lazo en {:.1} mA", a.threshold)
+                } else {
+                    String::new()
+                }
+            ),
+            (None, _) => format!("{tag}: {:.1} cruzó {:.1}", a.value, a.threshold),
         };
         let id = a.id.clone();
         div()
@@ -50,14 +75,14 @@ pub fn alerts(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
                     .tone(severity_tone(a.severity))
                     .dot(),
             )
-            .child(div().flex_1().min_w_0().child(format!(
-                "{tag}: {:.1} {unit} cruzó {} {unit} · t = {}",
-                a.value,
-                a.threshold,
-                clock(a.raised_at_s)
-            )))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(format!("{text} · t = {}", clock(a.raised_at_s))),
+            )
             .child(Badge::new(a.state.label()).tone(state_tone))
-            .children((a.state == AlertState::Active).then(|| {
+            .children(a.state.needs_ack().then(|| {
                 Button::new(format!("reconocer-{}", a.id), "Reconocer")
                     .variant(ButtonVariant::Ghost)
                     .on_click(act(&this, move |w| {

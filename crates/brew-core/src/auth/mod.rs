@@ -33,10 +33,14 @@ pub enum Permission {
     ManageUsers,
     /// Rearmar después de un paro de emergencia.
     ResetEmergency,
+    /// Crear, cambiar y borrar alarmas ISA-18.2 y suprimirlas o sacarlas de servicio.
+    EditAlarms,
+    /// Puentear un interbloqueo por un tiempo, con motivo.
+    BypassInterlocks,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 12] = [
+    pub const ALL: [Permission; 14] = [
         Self::OperateEquipment,
         Self::AuthorizeCritical,
         Self::ForceStage,
@@ -49,6 +53,8 @@ impl Permission {
         Self::AcknowledgeAlerts,
         Self::ManageUsers,
         Self::ResetEmergency,
+        Self::EditAlarms,
+        Self::BypassInterlocks,
     ];
 
     pub fn label(self) -> &'static str {
@@ -65,6 +71,8 @@ impl Permission {
             Self::AcknowledgeAlerts => "Reconocer alertas",
             Self::ManageUsers => "Gestionar usuarios",
             Self::ResetEmergency => "Rearmar el paro",
+            Self::EditAlarms => "Editar alarmas",
+            Self::BypassInterlocks => "Puentear interbloqueos",
         }
     }
 }
@@ -102,6 +110,8 @@ pub fn default_roles() -> Vec<Role> {
         AdjustInventory,
         ManageBatches,
         ResetEmergency,
+        EditAlarms,
+        BypassInterlocks,
     ]);
     let role = |id: &str, name: &str, permissions| Role {
         id: ElementId::new(id),

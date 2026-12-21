@@ -198,7 +198,7 @@ fn full_batch_consumes_by_stage_and_traces_both_ways() {
     assert_eq!(
         run(&mut p, close.clone(), "supervisor"),
         Err(CommandError::WrongStage(
-            "cerrar un lote en E9 · Cierre del lote"
+            "cerrar un lote en la última etapa (E9 · Cierre del lote en la cervecería)"
         ))
     );
     force(&mut p, Stage::E9BatchClosure);

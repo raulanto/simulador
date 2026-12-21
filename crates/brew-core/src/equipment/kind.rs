@@ -15,6 +15,19 @@ pub enum EquipmentKind {
 }
 
 impl EquipmentKind {
+    pub const ALL: [Self; 10] = [
+        Self::Tank,
+        Self::Fermenter,
+        Self::BrightTank,
+        Self::Valve,
+        Self::Pump,
+        Self::ExhaustFan,
+        Self::Heater,
+        Self::HeatExchanger,
+        Self::Chiller,
+        Self::Sparger,
+    ];
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Tank => "Olla",

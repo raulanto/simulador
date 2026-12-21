@@ -8,8 +8,8 @@ use ely_gpui_component::{
     typography::Heading,
 };
 use gpui::{
-    Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div,
-    prelude::FluentBuilder, px,
+    Context, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
+    Styled, Window, div, prelude::FluentBuilder, px,
 };
 
 use super::PlantWindow;
@@ -21,6 +21,8 @@ const STRIP: f32 = 36.0;
 
 impl Render for PlantWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let vp = window.viewport_size();
+        self.window_px = (f32::from(vp.width), f32::from(vp.height));
         self.ensure_fields(window, cx);
         self.ensure_store_form(window, cx);
         if self.setup.fill {
@@ -36,7 +38,7 @@ impl Render for PlantWindow {
                     return;
                 }
                 keys.update(cx, |w, cx| {
-                    if w.key(&ev.keystroke) {
+                    if w.key(&ev.keystroke, cx) {
                         cx.stop_propagation();
                         cx.notify();
                     }
@@ -64,21 +66,32 @@ impl PlantWindow {
         let dialog = views::home_dialog(self, this.clone(), cx);
         match self.screen {
             super::Screen::Welcome if self.db.is_some() => {
+                // El inicio dibuja su propia barra de título, transparente sobre el fondo.
                 return root
                     .child(views::home(self, this.clone(), cx))
                     .children(dialog);
             }
-            super::Screen::Setup => return root.child(views::setup(self, this.clone(), cx)),
+            super::Screen::Setup => {
+                return root.child(views::app_title_bar()).child(views::setup(
+                    self,
+                    this.clone(),
+                    cx,
+                ));
+            }
             _ => {}
         }
         let root = root.children(dialog);
         let Ok(plant) = &self.plant else {
             let msg = self.plant.as_ref().err().cloned().unwrap_or_default();
-            return root
-                .p_6()
-                .gap_4()
-                .child(Heading::h2("No se pudo abrir el proyecto"))
-                .child(msg);
+            return root.child(views::app_title_bar()).child(
+                div()
+                    .p_6()
+                    .flex()
+                    .flex_col()
+                    .gap_4()
+                    .child(Heading::h2("No se pudo abrir el proyecto"))
+                    .child(msg),
+            );
         };
         let side = |w: gpui::Pixels| {
             div()
@@ -110,7 +123,10 @@ impl PlantWindow {
             };
         // La barra de actividad queda siempre; el panel solo con una sección abierta.
         let rail = div()
+            .id("barra-actividad")
             .flex_none()
+            .min_h_0()
+            .overflow_y_scroll()
             .border_r_1()
             .border_color(colors.border)
             .child(views::activity_bar(self, plant, this.clone()));
@@ -138,11 +154,23 @@ impl PlantWindow {
             )
             .border_l_1()
         };
+        // Pestaña activa: el plano (None) o la página de un documento.
+        let page = views::document_page(self, plant, this.clone(), cx);
+        let center = match page {
+            Some(page) => div().flex_1().min_h_0().child(page),
+            None => div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .overflow_hidden()
+                .child(views::plant_canvas(self, plant, this.clone(), cx))
+                .children(views::canvas_controls(self, plant, this.clone(), cx)),
+        };
         let (show_side, show_inspector, show_bottom) =
             (self.show_side, self.show_inspector, self.show_bottom);
         let full = self.dock.max;
         root.child(views::toolbar(self, plant, this.clone(), cx))
-            .child(views::stage_bar(plant, this.clone(), cx))
+            .children(views::status_strip(self, plant, this.clone(), cx))
             .child(
                 // Recibe el arrastre de cualquier asa de panel.
                 div()
@@ -167,17 +195,12 @@ impl PlantWindow {
                             })
                             .child(
                                 div()
-                                    .relative()
+                                    .flex()
+                                    .flex_col()
                                     .flex_1()
                                     .min_w_0()
-                                    .overflow_hidden()
-                                    .child(views::plant_canvas(self, plant, this.clone(), cx))
-                                    .children(views::canvas_controls(
-                                        self,
-                                        plant,
-                                        this.clone(),
-                                        cx,
-                                    )),
+                                    .child(views::document_tabs(self, this.clone()))
+                                    .child(center),
                             )
                             .when(show_inspector, |row| {
                                 row.child(resize::handle(Panel::Inspector, self, cx))

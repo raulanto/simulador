@@ -1,5 +1,5 @@
 //! Asistente «Nuevo proyecto» (`Wizard` de Ely, paso a paso con Atrás y Siguiente) y la
-//! configuración del proyecto abierto (las mismas secciones en `Tabs`). Validar es del dominio
+//! configuración del proyecto abierto (las mismas secciones en `Tabs`, en su pestaña de documento). Validar es del dominio
 //! (`brew_core::setup`); aquí solo se muestra lo que falta.
 
 mod fields;
@@ -64,68 +64,68 @@ const TABS: [Step; 5] = [
     Step::Alerts,
 ];
 
-pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
+/// Configuración del proyecto abierto como pestaña de documento, sin perder la barra ni los
+/// paneles: las mismas secciones en `Tabs`, el aviso de qué reinicia la simulación y el pie
+/// con Cancelar (cierra la pestaña) y Guardar configuración.
+pub fn settings_sheet(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> AnyElement {
     let colors = &cx.theme().colors;
     let s = &w.setup;
-    let body = if s.editing {
-        let current = TABS
-            .iter()
-            .find(|t| t.label() == s.tab)
-            .copied()
-            .unwrap_or(Step::General);
-        let tabs = Tabs::new(
-            "config-pestanas",
-            TABS.iter().map(|t| Choice::new(t.label(), t.label())),
-            current.label(),
-        )
-        .panel(
-            div()
-                .pt_4()
-                .flex()
-                .flex_col()
-                .gap_3()
-                .child(errors(w, cx))
-                .child(page(current, w, &this, cx)),
-        )
-        .on_change({
-            let this = this.clone();
-            move |v, _, cx| {
-                let v = v.to_string();
-                this.update(cx, |w, cx| {
-                    w.take_texts(cx);
-                    w.setup.tab = v;
-                    cx.notify();
-                })
-            }
-        });
+    let current = TABS
+        .iter()
+        .find(|t| t.label() == s.tab)
+        .copied()
+        .unwrap_or(Step::General);
+    let tabs = Tabs::new(
+        "config-pestanas",
+        TABS.iter().map(|t| Choice::new(t.label(), t.label())),
+        current.label(),
+    )
+    .panel(
         div()
+            .pt_4()
             .flex()
             .flex_col()
-            .gap_4()
-            .child(Heading::h2(format!("Configuración de «{}»", s.np.name)))
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(colors.warning)
-                    .child("Cambiar la semilla, el paso o la velocidad reinicia la simulación al guardar. La cuadrícula nueva aplica a lo que muevas desde ahora; lo ya colocado no se mueve."),
-            )
-            .child(tabs)
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .child(
-                        Button::new("config-guardar", "Guardar configuración")
-                            .variant(ButtonVariant::Primary)
-                            .on_click(act_cx(&this, |w, cx| w.save_settings(cx))),
-                    )
-                    .child(
-                        Button::new("config-cancelar", "Cancelar")
-                            .variant(ButtonVariant::Ghost)
-                            .on_click(act_cx(&this, |w, _| w.screen = w.setup.back)),
-                    ),
-            )
-    } else {
+            .gap_3()
+            .child(errors(w, cx))
+            .child(page(current, w, this, cx)),
+    )
+    .on_change({
+        let this = this.clone();
+        move |v, _, cx| {
+            let v = v.to_string();
+            this.update(cx, |w, cx| {
+                w.take_texts(cx);
+                w.setup.tab = v;
+                cx.notify();
+            })
+        }
+    });
+    let warning = div()
+        .text_sm()
+        .text_color(colors.warning)
+        .child("Cambiar la semilla, el paso o la velocidad reinicia la simulación al guardar. La cuadrícula nueva aplica a lo que muevas desde ahora; lo ya colocado no se mueve.");
+    crate::views::form::sheet(
+        "config",
+        format!("Configuración de «{}»", s.np.name),
+        "General, simulación, plano, almacén y lotes, y alertas del proyecto abierto",
+        vec![warning.into_any_element(), tabs.into_any_element()],
+        crate::views::form::Submit {
+            label: "Guardar configuración",
+            run: |w, cx| w.save_settings(cx),
+            allowed: true,
+            blocked: None,
+            notice: s.errors.first().map(|(_, t)| t.clone()),
+            extra: vec![],
+        },
+        this,
+        cx,
+    )
+}
+
+/// Asistente «Nuevo proyecto», a pantalla completa desde el inicio (aún no hay proyecto abierto).
+pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
+    let s = &w.setup;
+    let body = {
         let step = Step::ALL.get(s.step).copied().unwrap_or(Step::General);
         let wizard = Wizard::new(
             "asistente",
@@ -168,6 +168,7 @@ pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoE
                     .flex()
                     .items_center()
                     .child(div().flex_1().child(Heading::h2("Nuevo proyecto")))
+                    .child(crate::views::theme_toggle(cx))
                     .child(
                         Button::new("asistente-cancelar", "Cancelar")
                             .variant(ButtonVariant::Ghost)

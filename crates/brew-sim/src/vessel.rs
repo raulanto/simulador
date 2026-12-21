@@ -1,14 +1,32 @@
-//! Un recipiente: volumen, temperatura, densidad y presión, con su balance de calor.
+//! Un recipiente: volumen, temperatura, densidad, presión y química del líquido (pH, oxígeno
+//! y CO₂ disueltos, conductividad y turbidez), con su balance de calor.
 
-/// Temperatura del ambiente y del agua de red, en °C.
+/// Temperatura del ambiente y del agua de red por defecto, en °C; la del proyecto está en
+/// `Settings::simulation.ambient_c`.
 pub const AMBIENT_C: f64 = 18.0;
 pub const WATER_DENSITY: f64 = 998.0;
+/// Agua de red: pH, conductividad en µS/cm y turbidez en NTU.
+pub const WATER_PH: f64 = 7.5;
+pub const WATER_CONDUCTIVITY: f64 = 400.0;
+pub const WATER_TURBIDITY: f64 = 0.5;
 /// Calor específico del agua, J/(kg·K), y calor latente de evaporación, J/kg.
 const SPECIFIC_HEAT: f64 = 4186.0;
 const LATENT_HEAT: f64 = 2.26e6;
 /// Pérdida al ambiente, fracción de la diferencia por segundo.
 const LOSS_PER_S: f64 = 2e-5;
 const BOIL_C: f64 = 100.0;
+
+/// Las propiedades de un líquido que pasa de un recipiente a otro.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Liquid {
+    pub temp_c: f64,
+    pub density: f64,
+    pub ph: f64,
+    pub oxygen_mg_l: f64,
+    pub co2_g_l: f64,
+    pub conductivity: f64,
+    pub turbidity: f64,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Vessel {
@@ -21,6 +39,15 @@ pub struct Vessel {
     pub pressure_pa: f64,
     /// Malta molida sin convertir, en kg. La pone el lote al consumirla en E2.
     pub grist_kg: f64,
+    pub ph: f64,
+    /// Oxígeno disuelto, mg/L.
+    pub oxygen_mg_l: f64,
+    /// CO₂ disuelto, g/L.
+    pub co2_g_l: f64,
+    /// Conductividad referida a 25 °C, µS/cm.
+    pub conductivity: f64,
+    /// Turbidez, NTU.
+    pub turbidity: f64,
 }
 
 impl Vessel {
@@ -32,6 +59,11 @@ impl Vessel {
             density: WATER_DENSITY,
             pressure_pa: 0.0,
             grist_kg: 0.0,
+            ph: WATER_PH,
+            oxygen_mg_l: 0.0,
+            co2_g_l: 0.0,
+            conductivity: WATER_CONDUCTIVITY,
+            turbidity: WATER_TURBIDITY,
         }
     }
 
@@ -40,14 +72,49 @@ impl Vessel {
     }
 
     /// Mezcla un volumen entrante con su temperatura y densidad; lo que no cabe se derrama.
+    /// Lo demás llega como agua de red, saturada de aire a su temperatura.
     pub fn fill(&mut self, liters: f64, temp_c: f64, density: f64) {
+        let water = Liquid {
+            temp_c,
+            density,
+            ph: WATER_PH,
+            oxygen_mg_l: brew_core::units::display::oxygen_saturation(temp_c),
+            co2_g_l: 0.0,
+            conductivity: WATER_CONDUCTIVITY,
+            turbidity: WATER_TURBIDITY,
+        };
+        self.pour(liters, water);
+    }
+
+    /// Lo que lleva un litro que sale de este recipiente.
+    pub fn liquid(&self) -> Liquid {
+        Liquid {
+            temp_c: self.temp_c,
+            density: self.density,
+            ph: self.ph,
+            oxygen_mg_l: self.oxygen_mg_l,
+            co2_g_l: self.co2_g_l,
+            conductivity: self.conductivity,
+            turbidity: self.turbidity,
+        }
+    }
+
+    /// Mezcla por volumen (el pH se promedia: una aproximación aceptable entre líquidos de pH
+    /// parecido). Lo que no cabe se derrama.
+    pub fn pour(&mut self, liters: f64, l: Liquid) {
         let liters = liters.min(self.capacity_l - self.volume_l).max(0.0);
         let total = self.volume_l + liters;
         if total <= 0.0 {
             return;
         }
-        self.temp_c = (self.temp_c * self.volume_l + temp_c * liters) / total;
-        self.density = (self.density * self.volume_l + density * liters) / total;
+        let mix = |a: f64, b: f64| (a * self.volume_l + b * liters) / total;
+        self.temp_c = mix(self.temp_c, l.temp_c);
+        self.density = mix(self.density, l.density);
+        self.ph = mix(self.ph, l.ph);
+        self.oxygen_mg_l = mix(self.oxygen_mg_l, l.oxygen_mg_l);
+        self.co2_g_l = mix(self.co2_g_l, l.co2_g_l);
+        self.conductivity = mix(self.conductivity, l.conductivity);
+        self.turbidity = mix(self.turbidity, l.turbidity);
         self.volume_l = total;
     }
 
@@ -79,8 +146,14 @@ impl Vessel {
         self.temp_c += (target_c - self.temp_c) * (rate * dt_s).min(1.0);
     }
 
-    pub fn lose_heat(&mut self, dt_s: f64) {
-        self.approach(AMBIENT_C, LOSS_PER_S, dt_s);
+    pub fn lose_heat(&mut self, ambient_c: f64, dt_s: f64) {
+        self.approach(ambient_c, LOSS_PER_S, dt_s);
+    }
+
+    /// El mismo recipiente vacío a otra temperatura.
+    pub fn at(mut self, temp_c: f64) -> Self {
+        self.temp_c = temp_c;
+        self
     }
 }
 

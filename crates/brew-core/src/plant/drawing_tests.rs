@@ -1,0 +1,185 @@
+//! Dibujo del P&ID: áreas con deshacer, bloqueo por área, renumeración con los instrumentos del
+//! lazo, líneas de señal validadas y hoja.
+
+use jiff::Timestamp;
+
+use super::Plant;
+use crate::drawing::{Area, SignalKind, SignalLine};
+use crate::test_support::{project, user};
+use crate::units::PositionMm;
+use crate::{Command, CommandError, EditCommand, ElementId, EventKind};
+
+fn at(x: f64, y: f64) -> PositionMm {
+    PositionMm { x, y }
+}
+
+fn plant() -> Plant {
+    let mut p = project();
+    p.equipment[1].position = at(1000.0, 0.0);
+    Plant::new(p, Timestamp::UNIX_EPOCH).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn run(p: &mut Plant, c: EditCommand) -> Result<(), CommandError> {
+    p.execute(Command::Edit(c), user("admin"), Timestamp::UNIX_EPOCH)
+        .map(|_| ())
+}
+
+fn area(code: &str, a: PositionMm, b: PositionMm) -> Box<Area> {
+    Box::new(Area::rect(
+        ElementId::new(format!("area-{code}")),
+        code,
+        "Prueba",
+        a,
+        b,
+    ))
+}
+
+#[test]
+fn areas_are_saved_undone_and_validated() {
+    let mut p = plant();
+    assert_eq!(
+        run(
+            &mut p,
+            EditCommand::SetArea {
+                area: area("200", at(-100.0, -100.0), at(2000.0, 1000.0))
+            }
+        ),
+        Ok(())
+    );
+    assert_eq!(p.project.drawing.areas.len(), 1);
+    assert!(matches!(
+        p.log().all().last().map(|e| &e.kind),
+        Some(EventKind::DrawingChanged { label }) if label.contains("200")
+    ));
+    let tk = p.project.equipment[0].clone();
+    assert_eq!(p.project.area_of(&tk).map(|a| a.code.as_str()), Some("200"));
+    let dup = area("200", at(0.0, 0.0), at(10.0, 10.0));
+    let mut other = dup.clone();
+    other.id = ElementId::new("otra");
+    assert!(
+        run(&mut p, EditCommand::SetArea { area: other }).is_err(),
+        "código repetido"
+    );
+    let mut flat = area("300", at(0.0, 0.0), at(10.0, 10.0));
+    flat.points.truncate(2);
+    assert!(run(&mut p, EditCommand::SetArea { area: flat }).is_err());
+    assert_eq!(
+        p.execute(Command::Undo, user("admin"), Timestamp::UNIX_EPOCH)
+            .map(|_| ()),
+        Ok(())
+    );
+    assert!(p.project.drawing.areas.is_empty());
+}
+
+#[test]
+fn locked_area_keeps_its_equipment_still() {
+    let mut p = plant();
+    let mut a = area("100", at(-100.0, -100.0), at(600.0, 600.0));
+    a.locked = true;
+    assert_eq!(run(&mut p, EditCommand::SetArea { area: a }), Ok(()));
+    let moved = run(
+        &mut p,
+        EditCommand::MoveEquipment {
+            equipment_id: ElementId::new("tk-101"),
+            to: at(50.0, 50.0),
+        },
+    );
+    assert!(matches!(moved, Err(CommandError::Locked(_))));
+}
+
+#[test]
+fn renumber_follows_the_area_series_and_the_loop() {
+    let mut p = plant();
+    assert_eq!(
+        run(
+            &mut p,
+            EditCommand::SetArea {
+                area: area("200", at(-100.0, -100.0), at(2000.0, 1000.0))
+            }
+        ),
+        Ok(())
+    );
+    let id = ElementId::new("area-200");
+    assert_eq!(
+        run(
+            &mut p,
+            EditCommand::RenumberArea {
+                area_id: id.clone()
+            }
+        ),
+        Ok(())
+    );
+    let tags: Vec<&str> = p.project.equipment.iter().map(|e| e.tag.as_str()).collect();
+    assert_eq!(tags, ["TK-201", "TK-202"]);
+    assert_eq!(
+        p.project.sensors[0].tag, "TT-201",
+        "el lazo sigue al equipo"
+    );
+    assert!(
+        run(&mut p, EditCommand::RenumberArea { area_id: id }).is_err(),
+        "ya está"
+    );
+    assert_eq!(
+        p.execute(Command::Undo, user("admin"), Timestamp::UNIX_EPOCH)
+            .map(|_| ()),
+        Ok(())
+    );
+    assert_eq!(p.project.equipment[0].tag, "TK-101");
+    assert_eq!(p.project.sensors[0].tag, "TT-101");
+}
+
+#[test]
+fn signals_need_both_ends() {
+    let mut p = plant();
+    let line = |to: &str| SignalLine {
+        id: ElementId::new("senal-001"),
+        from: ElementId::new("tt-101"),
+        to: ElementId::new(to),
+        kind: SignalKind::Electric,
+    };
+    assert!(
+        run(
+            &mut p,
+            EditCommand::SetSignal {
+                signal: Box::new(line("nada"))
+            }
+        )
+        .is_err()
+    );
+    assert!(
+        run(
+            &mut p,
+            EditCommand::SetSignal {
+                signal: Box::new(line("tt-101"))
+            }
+        )
+        .is_err()
+    );
+    assert_eq!(
+        run(
+            &mut p,
+            EditCommand::SetSignal {
+                signal: Box::new(line("tk-102"))
+            }
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        crate::drawing::legend(&p.project)
+            .iter()
+            .filter(|r| r.symbol == "línea discontinua")
+            .count(),
+        1
+    );
+    let mut sheet = p.project.drawing.sheet.clone();
+    sheet.scale = 0;
+    assert!(
+        run(
+            &mut p,
+            EditCommand::SetSheet {
+                sheet: Box::new(sheet)
+            }
+        )
+        .is_err()
+    );
+}

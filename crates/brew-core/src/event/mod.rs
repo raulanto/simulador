@@ -3,9 +3,13 @@
 mod access;
 mod describe;
 mod material;
+mod piping;
+mod safety;
 
 pub use access::AccessEvent;
 pub use material::{BatchEvent, MaterialEvent};
+pub use piping::PipingEvent;
+pub use safety::SafetyEvent;
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -100,6 +104,20 @@ pub enum EventKind {
     ComponentTypeRemoved {
         name: String,
     },
+    InstrumentTypeSaved {
+        name: String,
+    },
+    InstrumentTypeRemoved {
+        name: String,
+    },
+    /// Sensor montado en un equipo.
+    SensorMounted {
+        tag: String,
+        on: String,
+    },
+    SensorUnmounted {
+        tag: String,
+    },
     Renamed {
         from: String,
         to: String,
@@ -121,11 +139,18 @@ pub enum EventKind {
         severity: Severity,
         value: f64,
         threshold: f64,
+        /// Límite (`H`, `LL`…) o diagnóstico (`NE 107 F`).
+        #[serde(default)]
+        source: String,
     },
     AlertAcknowledged {
         alert_id: ElementId,
     },
     AlertResolved {
+        alert_id: ElementId,
+    },
+    /// La condición desapareció sin que nadie reconociera la alerta (ISA-18.2).
+    AlertReturned {
         alert_id: ElementId,
     },
     // Interbloqueos y seguridad.
@@ -137,15 +162,47 @@ pub enum EventKind {
     EmergencyReset,
     FaultInjected,
     FaultReset,
+    /// Falla simulada de un instrumento; `None`, quitada.
+    SensorFaultSet {
+        fault: Option<crate::sensor::SensorFault>,
+    },
     ModeChanged {
         mode: Mode,
     },
     SimulationReset,
+    /// Cambio del dibujo del P&ID (área, hoja, señal, anotación o guías), en palabras.
+    DrawingChanged {
+        label: String,
+    },
+    /// Almacén con sus ubicaciones guardado o quitado.
+    WarehouseSaved {
+        code: String,
+    },
+    WarehouseRemoved {
+        code: String,
+    },
+    /// Clase de material guardada, quitada o puesta a un material (el origen).
+    MaterialClassSaved {
+        code: String,
+    },
+    MaterialClassRemoved {
+        code: String,
+    },
+    MaterialClassAssigned {
+        class: Option<ElementId>,
+    },
     // Etapas.
+    /// La lista de etapas del proyecto cambió; sus códigos en orden.
+    StagesChanged {
+        codes: Vec<String>,
+    },
     StageChanged {
         from: Stage,
         to: Stage,
         forced: bool,
+        /// «E0 · Preparación → E1 · Calentamiento de agua», con los nombres del proyecto.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        text: String,
     },
     // Secuencias.
     SequenceStarted {
@@ -191,6 +248,8 @@ pub enum EventKind {
     Material(MaterialEvent),
     Batch(BatchEvent),
     Access(AccessEvent),
+    Safety(SafetyEvent),
+    Piping(PipingEvent),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

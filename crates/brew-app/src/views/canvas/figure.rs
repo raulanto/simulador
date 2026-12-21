@@ -3,7 +3,7 @@
 
 use brew_core::{Equipment, Line, Shape};
 use ely_gpui_component::theme::ActiveTheme;
-use gpui::{App, Div, Styled, div, px};
+use gpui::{App, Div, ParentElement, Styled, div, px};
 
 use crate::theme::user_color;
 
@@ -36,5 +36,36 @@ pub fn body(e: &Equipment, chosen: bool, (bw, bh): (f32, f32), zoom: f32, cx: &A
         Shape::Ellipse => fig.rounded_full(),
         Shape::Cylinder => fig.rounded(px(short * 0.25)),
         Shape::Cone => fig.rounded_bl(px(bw / 2.0)).rounded_br(px(bw / 2.0)),
+    }
+}
+
+/// El equipo como símbolo ISO 10628 (`symbols.rs`) en lugar de caja: sin fondo ni borde, salvo
+/// el resalte si está elegido.
+pub fn symbol(
+    e: &Equipment,
+    project: &brew_core::Project,
+    chosen: bool,
+    (bw, bh): (f32, f32),
+    zoom: f32,
+    cx: &App,
+) -> Div {
+    let colors = &cx.theme().colors;
+    let s = &e.style;
+    let marks = super::symbols::symbol(e, project, bw, bh);
+    let ink = s.stroke.map_or(colors.fg, user_color);
+    let bg = s.fill.map_or(colors.surface, user_color);
+    let width = (s.stroke_mm as f32 * zoom).max(1.5);
+    let fig = div().opacity(s.opacity as f32).child(
+        gpui::canvas(
+            |_, _, _| {},
+            move |at, _, window, _| super::symbols::paint(&marks, at, bg, ink, width, window),
+        )
+        .absolute()
+        .size_full(),
+    );
+    if chosen {
+        fig.border_1().border_dashed().border_color(colors.accent)
+    } else {
+        fig
     }
 }

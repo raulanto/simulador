@@ -31,15 +31,17 @@ pub fn sensors(
             .project
             .equipment(&s.equipment_id)
             .map_or("—".to_string(), |e| e.tag.clone());
-        let crossed = plant
-            .readings()
-            .get(&s.id)
-            .and_then(|v| s.worst_threshold(*v));
+        let crossed = plant.readings().get(&s.id).and_then(|v| s.worst_alarm(*v));
+        let status = plant.diagnosis(&s.id).status;
         let mark = match crossed {
-            Some(t) => Badge::new(t.severity.label()).tone(severity_tone(t.severity)),
+            _ if status != brew_core::Ne107::Ok => Badge::new(format!("NE 107 {}", status.code()))
+                .tone(severity_tone(status.severity())),
+            Some(a) => Badge::new(format!("{} · {}", a.limit.code(), a.severity().label()))
+                .tone(severity_tone(a.severity())),
             None => Badge::new("Normal").tone(severity_tone(Severity::Info)),
         };
         let id = s.id.clone();
+        let view = s.id.clone();
         let on = w.chart.as_ref() == Some(&s.id);
         div()
             .flex()
@@ -55,6 +57,14 @@ pub fn sensors(
             .child(div().w_20().text_color(muted).child(owner))
             .child(div().w_24().child(readout::reading(plant, s)))
             .child(div().flex_1().child(mark.dot()))
+            .child(
+                IconButton::new(format!("ver-{tab}-{}", s.id), IconName::Eye)
+                    .tooltip(format!("Ver el estado de {} en su pestaña", s.tag))
+                    .variant(ButtonVariant::Ghost)
+                    .on_click(crate::views::act_cx(this, move |w, cx| {
+                        w.open_sensor(view.clone(), cx)
+                    })),
+            )
             .child(
                 IconButton::new(format!("graficar-{tab}-{}", s.id), IconName::ChartLine)
                     .tooltip(format!("Graficar {} en vivo", s.tag))

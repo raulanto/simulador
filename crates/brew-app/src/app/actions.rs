@@ -20,6 +20,18 @@ impl PlantWindow {
         }
         self.picked
             .retain(|id| plant.project.equipment(id).is_some());
+        if let Some(id) = &self.selected_pipe
+            && !plant.project.connections.iter().any(|c| &c.id == id)
+        {
+            self.selected_pipe = None;
+        }
+    }
+
+    /// Elige una tubería en el plano (deja de haber equipo elegido).
+    pub fn select_pipe(&mut self, id: ElementId) {
+        self.selected = None;
+        self.picked.clear();
+        self.selected_pipe = Some(id);
     }
 
     pub fn edit(&mut self, command: EditCommand) {
@@ -29,6 +41,7 @@ impl PlantWindow {
     pub fn set_tool(&mut self, tool: Tool) {
         self.tool = tool;
         self.measure_from = None;
+        self.pid.draw.clear();
         self.gesture = Gesture::Idle;
     }
 
@@ -36,7 +49,8 @@ impl PlantWindow {
     pub fn press_equipment(&mut self, id: ElementId, at: (f32, f32), add: bool) {
         match self.tool {
             Tool::Measure => self.pick_for_measure(id),
-            Tool::Hand => {}
+            Tool::Signal => self.signal_pick(id),
+            Tool::Hand | Tool::Area | Tool::Polygon | Tool::Annotate(_) => {}
             Tool::Connect => self.select(id, false),
             Tool::Select => {
                 // Pulsar algo ya elegido arrastra toda la selección.
@@ -79,7 +93,9 @@ impl PlantWindow {
     /// Devuelve si hay que repintar.
     pub fn drag_to(&mut self, at: (f32, f32)) -> bool {
         match &mut self.gesture {
-            Gesture::Dragging { now, .. } | Gesture::Resizing { now, .. } => {
+            Gesture::Dragging { now, .. }
+            | Gesture::Resizing { now, .. }
+            | Gesture::Waypoint { now, .. } => {
                 *now = at;
                 true
             }

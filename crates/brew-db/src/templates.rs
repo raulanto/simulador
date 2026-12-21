@@ -135,11 +135,8 @@ impl Workspace {
         let mut clean = project.clone();
         clean.name = name.into();
         clean.batches.clear();
-        // Un almacén nuevo con el mismo catálogo de materiales y proveedores, sin existencias.
-        let mut store = brew_core::Inventory::default();
-        store.suppliers = std::mem::take(&mut clean.inventory.suppliers);
-        store.materials = std::mem::take(&mut clean.inventory.materials);
-        clean.inventory = store;
+        // El mismo catálogo (materiales, proveedores, clases y almacenes), sin existencias.
+        clean.inventory = clean.inventory.catalog_only();
         for e in &mut clean.equipment {
             e.state = Default::default();
         }

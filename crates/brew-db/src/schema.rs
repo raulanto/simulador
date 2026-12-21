@@ -50,9 +50,96 @@ const MIGRATIONS: &[&str] = &[
     CREATE TRIGGER events_no_delete BEFORE DELETE ON events
         WHEN EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)
         BEGIN SELECT RAISE(ABORT, 'la bitácora solo admite agregar'); END;",
+    // 2 → 3 (ADR 0005): tablas propias de almacenes, ubicaciones, lotes, movimientos, lotes de
+    // producción, roles y usuarios. El documento sigue siendo la fuente de verdad; estas tablas
+    // se rehacen al guardar (`tables.rs`), salvo los movimientos, que solo se agregan.
+    "CREATE TABLE warehouses (
+        project_id TEXT NOT NULL,
+        id         TEXT NOT NULL,
+        code       TEXT NOT NULL,
+        name       TEXT NOT NULL,
+        kind       TEXT NOT NULL,
+        PRIMARY KEY (project_id, id)
+    );
+    CREATE TABLE locations (
+        project_id   TEXT NOT NULL,
+        id           TEXT NOT NULL,
+        warehouse_id TEXT NOT NULL,
+        parent_id    TEXT,
+        code         TEXT NOT NULL,
+        name         TEXT NOT NULL,
+        path         TEXT NOT NULL,
+        capacity     REAL,
+        min_c        REAL,
+        max_c        REAL,
+        PRIMARY KEY (project_id, id)
+    );
+    CREATE TABLE lots (
+        project_id   TEXT NOT NULL,
+        id           TEXT NOT NULL,
+        material_id  TEXT NOT NULL,
+        supplier_id  TEXT NOT NULL,
+        supplier_lot TEXT NOT NULL,
+        document     TEXT NOT NULL,
+        expires      TEXT,
+        status       TEXT NOT NULL,
+        location_id  TEXT,
+        on_hand      REAL NOT NULL,
+        available    REAL NOT NULL,
+        received_by  TEXT NOT NULL,
+        received_at  TEXT NOT NULL,
+        PRIMARY KEY (project_id, id)
+    );
+    CREATE INDEX lots_material ON lots(project_id, material_id);
+    CREATE TABLE movements (
+        project_id TEXT NOT NULL,
+        seq        INTEGER NOT NULL,
+        kind       TEXT NOT NULL,
+        lot_id     TEXT NOT NULL,
+        quantity   REAL NOT NULL,
+        batch_id   TEXT,
+        stage      INTEGER,
+        to_location TEXT,
+        reason     TEXT NOT NULL,
+        user_id    TEXT NOT NULL,
+        wall_time  TEXT NOT NULL,
+        sim_time_s REAL NOT NULL,
+        PRIMARY KEY (project_id, seq)
+    );
+    CREATE INDEX movements_lot ON movements(project_id, lot_id);
+    CREATE TRIGGER movements_no_update BEFORE UPDATE ON movements
+        BEGIN SELECT RAISE(ABORT, 'los movimientos no se editan'); END;
+    CREATE TRIGGER movements_no_delete BEFORE DELETE ON movements
+        WHEN EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)
+        BEGIN SELECT RAISE(ABORT, 'los movimientos no se borran'); END;
+    CREATE TABLE batches (
+        project_id TEXT NOT NULL,
+        id         TEXT NOT NULL,
+        code       TEXT NOT NULL,
+        recipe_id  TEXT NOT NULL,
+        status     TEXT NOT NULL,
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, id)
+    );
+    CREATE TABLE roles (
+        project_id  TEXT NOT NULL,
+        id          TEXT NOT NULL,
+        name        TEXT NOT NULL,
+        permissions TEXT NOT NULL,
+        PRIMARY KEY (project_id, id)
+    );
+    CREATE TABLE users (
+        project_id TEXT NOT NULL,
+        id         TEXT NOT NULL,
+        name       TEXT NOT NULL,
+        role_id    TEXT NOT NULL,
+        PRIMARY KEY (project_id, id)
+    );",
 ];
 
-pub(crate) fn migrate(conn: &mut Connection) -> Result<(), DbError> {
+/// Aplica lo que falte y devuelve la versión con la que estaba la base.
+pub(crate) fn migrate(conn: &mut Connection) -> Result<i64, DbError> {
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if version > MIGRATIONS.len() as i64 {
         return Err(DbError::FutureSchema(version));
@@ -63,8 +150,11 @@ pub(crate) fn migrate(conn: &mut Connection) -> Result<(), DbError> {
         tx.pragma_update(None, "user_version", n as i64 + 1)?;
         tx.commit()?;
     }
-    Ok(())
+    Ok(version)
 }
+
+/// Versión desde la que existen las tablas propias (`tables.rs`).
+pub(crate) const TABLES_SINCE: i64 = 3;
 
 #[cfg(test)]
 mod tests {

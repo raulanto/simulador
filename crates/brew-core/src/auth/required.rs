@@ -2,6 +2,7 @@
 
 use super::{AuthCommand, Permission};
 use crate::command::{Command, EditCommand};
+use crate::interlock::InterlockCommand;
 use crate::materials::InventoryCommand;
 
 pub fn required(command: &Command) -> Option<Permission> {
@@ -15,12 +16,28 @@ pub fn required(command: &Command) -> Option<Permission> {
         | Command::ContinueSequence
         | Command::AbortSequence
         | Command::InjectFault { .. }
-        | Command::ResetFault { .. } => OperateEquipment,
+        | Command::ResetFault { .. }
+        | Command::SetSensorFault { .. }
+        | Command::Pipe(_)
+        | Command::Interlock(InterlockCommand::Reset { .. }) => OperateEquipment,
+        Command::Interlock(_) => BypassInterlocks,
+        Command::Edit(EditCommand::SetAlarms { .. }) => EditAlarms,
+        Command::Edit(
+            EditCommand::SetWarehouse { .. }
+            | EditCommand::RemoveWarehouse { .. }
+            | EditCommand::SetMaterialClass { .. }
+            | EditCommand::RemoveMaterialClass { .. }
+            | EditCommand::AssignMaterialClass { .. },
+        ) => AdjustInventory,
         Command::Edit(
             EditCommand::SetSequence { .. }
             | EditCommand::RemoveSequence { .. }
-            | EditCommand::SetSensor { .. },
+            | EditCommand::SetSensor { .. }
+            | EditCommand::SetInterlock { .. }
+            | EditCommand::RemoveInterlock { .. }
+            | EditCommand::SetStages { .. },
         )
+        | Command::Calibrate { .. }
         | Command::SetMode { .. } => EditRules,
         Command::Edit(_) | Command::Undo | Command::Redo => EditPlan,
         Command::AcknowledgeAlert { .. } => AcknowledgeAlerts,
@@ -30,7 +47,9 @@ pub fn required(command: &Command) -> Option<Permission> {
         Command::Inventory(i) => match i {
             InventoryCommand::Receive { .. } => ReceiveMaterial,
             InventoryCommand::Inspect { .. } => InspectMaterial,
-            InventoryCommand::Adjust { .. } | InventoryCommand::Return { .. } => AdjustInventory,
+            InventoryCommand::Adjust { .. }
+            | InventoryCommand::Return { .. }
+            | InventoryCommand::Transfer { .. } => AdjustInventory,
         },
         Command::Batch(_) => ManageBatches,
         Command::Auth(AuthCommand::Resolve { .. }) => AuthorizeCritical,

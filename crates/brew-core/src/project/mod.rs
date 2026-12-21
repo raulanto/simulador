@@ -1,6 +1,9 @@
 //! El proyecto de proceso: equipos, sensores, tuberías, interbloqueos, etapas y secuencias.
 
 mod references;
+mod stages;
+mod store;
+mod usage;
 mod validate;
 
 #[cfg(test)]
@@ -21,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 15;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -50,7 +53,11 @@ pub struct Project {
     pub sensors: Vec<Sensor>,
     pub connections: Vec<Connection>,
     pub interlocks: Vec<Interlock>,
+    /// Condiciones de cada etapa, por id.
     pub stages: Vec<StageRule>,
+    /// Las etapas del proceso en orden (esquema 14); sin la lista, las de la cervecería.
+    #[serde(default = "crate::stage::brewing_stages")]
+    pub stage_defs: Vec<crate::stage::StageDef>,
     pub sequences: Vec<Sequence>,
     // Fase 1d. Vacíos en archivos anteriores; la migración v3_a_v4 pone los roles base.
     #[serde(default)]
@@ -69,6 +76,15 @@ pub struct Project {
     /// Configuración del proyecto (esquema 8): general, simulación, plano, almacén y alertas.
     #[serde(default)]
     pub settings: crate::settings::Settings,
+    /// Tipos de instrumento del proyecto (esquema 9), aparte de los de equipo.
+    #[serde(default)]
+    pub instruments: Vec<crate::catalog::InstrumentType>,
+    /// Clases de tubería del proyecto (esquema 12).
+    #[serde(default)]
+    pub pipe_classes: Vec<crate::piping::PipeClass>,
+    /// Dibujo del P&ID (esquema 15): áreas, hoja, líneas de señal, anotaciones y guías.
+    #[serde(default)]
+    pub drawing: crate::drawing::Drawing,
 }
 
 impl Project {
@@ -82,6 +98,7 @@ impl Project {
             connections: Vec::new(),
             interlocks: Vec::new(),
             stages: Vec::new(),
+            stage_defs: crate::stage::brewing_stages(),
             sequences: Vec::new(),
             roles: Vec::new(),
             users: Vec::new(),
@@ -90,6 +107,9 @@ impl Project {
             batches: Vec::new(),
             catalog: crate::catalog::base_catalog(),
             settings: Default::default(),
+            instruments: crate::catalog::base_instruments(),
+            pipe_classes: crate::piping::base_pipe_classes(),
+            drawing: Default::default(),
         }
     }
 
@@ -132,6 +152,17 @@ impl Project {
 
     pub fn role(&self, id: &ElementId) -> Option<&Role> {
         self.roles.iter().find(|r| &r.id == id)
+    }
+}
+
+impl Project {
+    pub fn instrument(&self, id: &ElementId) -> Option<&crate::catalog::InstrumentType> {
+        self.instruments.iter().find(|t| &t.id == id)
+    }
+
+    /// El tipo de instrumento de un sensor, si lo tiene.
+    pub fn instrument_of(&self, s: &Sensor) -> Option<&crate::catalog::InstrumentType> {
+        s.instrument.as_ref().and_then(|id| self.instrument(id))
     }
 }
 
