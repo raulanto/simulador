@@ -51,6 +51,7 @@ pub fn bar(this: &Entity<PlantWindow>, cx: &App) -> impl IntoElement {
                 ),
         )
         .child(div().flex_1().min_w(px(12.0)))
+        .child(crate::views::theme_toggle(cx))
         .child(
             Button::new("inicio-nuevo", "Nuevo proyecto")
                 .icon(IconName::FolderPlus)

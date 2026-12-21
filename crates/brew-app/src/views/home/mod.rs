@@ -3,6 +3,7 @@
 mod bar;
 mod dialog;
 mod hero;
+mod jellyfish;
 mod list;
 mod recent;
 mod row;
@@ -31,7 +32,7 @@ pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
         .flex()
         .flex_col()
         .min_h_0()
-        .child(hero::background(cx))
+        .child(jellyfish::background(cx))
         .child(bar::bar(&this, cx))
         .child(
             div()

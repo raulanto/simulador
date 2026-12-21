@@ -145,6 +145,7 @@ pub fn toolbar(
                 .tooltip("Configuración del proyecto")
                 .on_click(act(&this, |w| w.open_settings())),
         )
+        .child(crate::views::theme_toggle(cx))
         .child(
             IconButton::new("guardar", IconName::Save)
                 .tooltip("Guardar")

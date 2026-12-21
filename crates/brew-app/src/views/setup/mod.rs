@@ -102,7 +102,17 @@ pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoE
             .flex()
             .flex_col()
             .gap_4()
-            .child(Heading::h2(format!("Configuración de «{}»", s.np.name)))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(Heading::h2(format!("Configuración de «{}»", s.np.name))),
+                    )
+                    .child(crate::views::theme_toggle(cx)),
+            )
             .child(
                 div()
                     .text_sm()
@@ -168,6 +178,7 @@ pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoE
                     .flex()
                     .items_center()
                     .child(div().flex_1().child(Heading::h2("Nuevo proyecto")))
+                    .child(crate::views::theme_toggle(cx))
                     .child(
                         Button::new("asistente-cancelar", "Cancelar")
                             .variant(ButtonVariant::Ghost)

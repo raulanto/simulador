@@ -29,6 +29,7 @@ mod sim_bar;
 mod stage_bar;
 mod store_forms;
 pub mod store_text;
+mod theme_toggle;
 mod toolbar;
 mod trend;
 mod users;
@@ -43,6 +44,7 @@ pub use inspector::inspector;
 pub use side_panel::{activity_bar, side_panel};
 use sim_bar::sim_controls;
 pub use stage_bar::stage_bar;
+pub(crate) use theme_toggle::theme_toggle;
 pub use toolbar::toolbar;
 
 use batches::batches;
