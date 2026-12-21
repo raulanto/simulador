@@ -1,5 +1,6 @@
-//! Atajos: Ctrl+Z / Ctrl+Y, Ctrl+D, Ctrl+C / Ctrl+V, Supr, Ctrl+J (panel inferior), Ctrl+Mayús+5
-//! (dividirlo) y flechas (1 mm, o 10 mm
+//! Atajos: Ctrl+Z / Ctrl+Y, Ctrl+D, Ctrl+C / Ctrl+V, Supr, Ctrl+J (panel inferior), Ctrl+W y Ctrl+Tab
+//! (pestañas de documento), Ctrl+Mayús+5
+//! (dividirlo), Esc (soltar el trazo o la herramienta), Enter (cerrar el polígono) y flechas (1 mm, o 10 mm
 //! con Mayús). Solo cuando el foco está en la ventana y no en un campo de texto.
 
 use brew_core::Command;
@@ -22,6 +23,12 @@ pub enum Shortcut {
     TogglePanel,
     /// Divide el panel inferior.
     Split,
+    /// Cierra la pestaña de documento activa.
+    CloseTab,
+    /// Pasa a la pestaña siguiente.
+    NextTab,
+    /// Cierra el polígono que se dibuja.
+    Finish,
 }
 
 pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
@@ -34,6 +41,8 @@ pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
         (true, "y") => Shortcut::Redo,
         (true, "5" | "%") if m.shift => Shortcut::Split,
         (true, "j") => Shortcut::TogglePanel,
+        (true, "w") => Shortcut::CloseTab,
+        (true, "tab") => Shortcut::NextTab,
         (true, "d") => Shortcut::Duplicate,
         (true, "c") => Shortcut::Copy,
         (true, "v") => Shortcut::Paste,
@@ -43,17 +52,32 @@ pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
         (false, "up") => Shortcut::Nudge(0.0, -step),
         (false, "down") => Shortcut::Nudge(0.0, step),
         (false, "escape") => Shortcut::Escape,
+        (false, "enter") => Shortcut::Finish,
         _ => return None,
     })
 }
 
 impl PlantWindow {
     /// Devuelve si la tecla se usó.
-    pub fn key(&mut self, k: &Keystroke) -> bool {
+    pub fn key(&mut self, k: &Keystroke, cx: &mut gpui::Context<Self>) -> bool {
         if self.screen != super::Screen::Editor {
             return false;
         }
         let Some(s) = shortcut(k) else { return false };
+        // Con un documento a la vista, las teclas del plano no tocan el plano escondido.
+        let on_plan = self.form.sheet.is_none();
+        if !on_plan
+            && matches!(
+                s,
+                Shortcut::Duplicate
+                    | Shortcut::Copy
+                    | Shortcut::Paste
+                    | Shortcut::Delete
+                    | Shortcut::Nudge(..)
+            )
+        {
+            return false;
+        }
         match s {
             Shortcut::Undo => self.run(Command::Undo),
             Shortcut::Redo => self.run(Command::Redo),
@@ -63,13 +87,25 @@ impl PlantWindow {
             Shortcut::Delete => self.delete_selection(),
             Shortcut::Nudge(dx, dy) => self.nudge(dx, dy),
             Shortcut::TogglePanel => self.show_bottom = !self.show_bottom,
+            Shortcut::CloseTab => self.close_active(),
+            Shortcut::NextTab => self.next_tab(),
             Shortcut::Split => {
                 self.show_bottom = true;
                 self.dock.split_active();
             }
+            Shortcut::Finish => self.pid_finish(cx),
             Shortcut::Escape => {
+                // Primero suelta el trazo a medias; con nada a medias, vuelve a seleccionar.
+                if !self.pid.draw.is_empty() {
+                    self.pid_cancel();
+                    return true;
+                }
+                if super::pid::draws(self.tool) {
+                    self.set_tool(super::Tool::Select);
+                }
                 self.picked.clear();
                 self.selected = None;
+                self.selected_pipe = None;
                 self.gesture = super::Gesture::Idle;
             }
         }

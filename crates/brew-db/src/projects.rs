@@ -64,6 +64,7 @@ impl Workspace {
         if n == 0 {
             return Err(DbError::UnknownProject(id.into()));
         }
+        crate::tables::sync(&tx, id, project)?;
         tx.commit()?;
         Ok(())
     }
@@ -76,7 +77,9 @@ impl Workspace {
         template: Option<&str>,
     ) -> Result<String, DbError> {
         let id = self.free_id("projects", &project.name)?;
-        self.conn.execute(
+        // `&self`: la transacción no se anida con otra (nadie más la abre aquí).
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
             "INSERT INTO projects (id, name, kind, template, document) VALUES (?1, ?2, ?3, ?4, ?5)",
             params![
                 id,
@@ -86,6 +89,8 @@ impl Workspace {
                 brew_store::to_string(project)?
             ],
         )?;
+        crate::tables::sync(&tx, &id, project)?;
+        tx.commit()?;
         Ok(id)
     }
 
@@ -159,6 +164,7 @@ impl Workspace {
         tx.pragma_update(None, "defer_foreign_keys", true)?;
         tx.execute("DELETE FROM projects WHERE id = ?1", [id])?;
         tx.execute("DELETE FROM events WHERE project_id = ?1", [id])?;
+        crate::tables::drop_project(&tx, id)?;
         tx.commit()?;
         Ok(())
     }

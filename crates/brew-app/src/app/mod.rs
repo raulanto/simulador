@@ -1,24 +1,39 @@
 //! Ventana principal: estado de la sesión y composición de las vistas.
 
 mod actions;
+pub mod alarm_edit;
 mod catalog_edit;
+pub mod class_edit;
 mod design;
 pub mod dock;
+pub mod documents;
 mod drag;
 pub mod home;
+mod instrument_edit;
+pub mod interlock_edit;
 mod keys;
 mod layout;
 mod operate;
+pub mod pages;
+pub mod pid;
+pub mod pid_form;
+pub mod pipe_edit;
+mod pipe_route;
 mod resize;
+pub mod rules_form;
+pub mod sensor_sim;
 mod sequence_diagram;
 mod sequence_edit;
 pub mod sequence_window;
 pub mod session;
 pub mod setup;
 mod snap;
+pub mod stage_edit;
 pub mod store_form;
+pub mod strip;
 mod terminal;
 mod terminal_store;
+pub mod warehouse_edit;
 pub mod workspace;
 
 use std::cell::Cell;
@@ -42,6 +57,14 @@ pub enum Tool {
     /// Muestra los puertos para unir una salida con una entrada.
     Connect,
     Measure,
+    /// Área rectangular: dos clics en esquinas opuestas.
+    Area,
+    /// Área poligonal: un clic por vértice; doble clic o Enter la cierra.
+    Polygon,
+    /// Anotación: texto (un clic), llamada, cota o nube (dos clics).
+    Annotate(brew_core::drawing::AnnotationKind),
+    /// Línea de señal: clic en el origen (instrumento o equipo) y clic en el destino.
+    Signal,
 }
 
 /// Lo que hace el puntero ahora mismo sobre el plano.
@@ -64,6 +87,13 @@ pub enum Gesture {
         start: (f32, f32),
         now: (f32, f32),
     },
+    /// Arrastre de un quiebre de una tubería.
+    Waypoint {
+        connection: ElementId,
+        index: usize,
+        start: (f32, f32),
+        now: (f32, f32),
+    },
 }
 
 /// Sección visible del inspector; se conserva al cambiar de elemento.
@@ -75,6 +105,11 @@ pub enum InspectorTab {
     Connections,
     Sensors,
     Log,
+    /// Solo en tuberías: recorrido, hidráulica en vivo, térmica y problemas.
+    Route,
+    Hydraulics,
+    Thermal,
+    Problems,
 }
 
 /// Lo que ocupa la ventana: el inicio, el editor o el asistente y la configuración.
@@ -98,6 +133,10 @@ pub enum Side {
     Batches,
     Users,
     Requests,
+    Interlocks,
+    Help,
+    /// Propiedades del dibujo P&ID: áreas, señales y anotaciones.
+    Drawing,
 }
 
 pub struct PlantWindow {
@@ -112,14 +151,29 @@ pub struct PlantWindow {
     pub selected: Option<ElementId>,
     /// Selección múltiple (Mayús + clic o panel de capas); incluye `selected`.
     pub picked: Vec<ElementId>,
+    /// Tubería elegida en el plano; el inspector la muestra si no hay equipo elegido.
+    pub selected_pipe: Option<ElementId>,
     /// Equipos copiados con Ctrl+C.
     pub clipboard: Vec<ElementId>,
     pub side: Side,
     /// Paneles visibles: izquierdo, inspector y alertas con bitácora.
     pub show_side: bool,
+    /// Tamaño de la ventana en px lógicos, del último cuadro; los paneles y la barra se
+    /// adaptan a él.
+    pub window_px: (f32, f32),
     pub show_inspector: bool,
     pub show_bottom: bool,
     pub show_map: bool,
+    /// Capas del plano: burbujas ISA-5.1 de los instrumentos y símbolos ISO 10628 (si no,
+    /// cajas).
+    pub show_instruments: bool,
+    pub show_symbols: bool,
+    /// Capa «Designaciones»: la designación de cada línea sobre la tubería.
+    pub show_pipe_labels: bool,
+    /// Herramientas, capas y estado del dibujo P&ID.
+    pub pid: pid::PidState,
+    /// Franja de estado bajo la barra: pestaña, fijada u oculta.
+    pub strip: strip::Strip,
     pub inspector_tab: InspectorTab,
     /// Medidas de los paneles en px, ajustables con su asa.
     pub panels: resize::PanelSizes,
@@ -199,12 +253,19 @@ impl PlantWindow {
             fitted: false,
             selected: None,
             picked: Vec::new(),
+            selected_pipe: None,
             clipboard: Vec::new(),
             side: Side::Board,
             show_side: true,
+            window_px: (0.0, 0.0),
             show_inspector: true,
             show_bottom: true,
             show_map: true,
+            show_instruments: true,
+            show_pipe_labels: true,
+            pid: Default::default(),
+            strip: strip::Strip::default(),
+            show_symbols: true,
             inspector_tab: InspectorTab::General,
             panels: Default::default(),
             dock: Default::default(),

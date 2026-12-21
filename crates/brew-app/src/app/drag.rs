@@ -1,5 +1,5 @@
 //! Fin de un arrastre sobre el plano: mover la selección (con ajuste a otros equipos) o cambiar
-//! el tamaño con el asa. Mientras dura, la vista pide el desplazamiento para dibujarlo.
+//! el tamaño con el asa. Se pega a bordes y centros de otros equipos y a las guías del dibujo. Mientras dura, la vista pide el desplazamiento para dibujarlo.
 
 use brew_core::{EditCommand, ElementId, PositionMm, SizeMm};
 
@@ -31,12 +31,22 @@ impl PlantWindow {
         let (dx, dy) = self.raw_offset(*start, *now);
         let moving = self.selection();
         let e = plant.project.equipment(id)?;
+        // Las guías del dibujo cuentan como rectángulos sin ancho, lejos en el otro eje.
+        let far = 1e12;
+        let guides = plant.project.drawing.guides.iter().map(|g| {
+            if g.vertical {
+                (g.at_mm, far, 0.0, 0.0)
+            } else {
+                (far, g.at_mm, 0.0, 0.0)
+            }
+        });
         let others: Vec<_> = plant
             .project
             .equipment
             .iter()
             .filter(|o| !moving.contains(&o.id) && !o.style.hidden)
             .map(|o| (o.position.x, o.position.y, o.size.width, o.size.height))
+            .chain(guides.filter(|_| self.pid.show_guides))
             .collect();
         let rect = (
             e.position.x + dx,
@@ -71,6 +81,14 @@ impl PlantWindow {
     }
 
     pub fn drag_end(&mut self) {
+        if let Gesture::Waypoint {
+            connection, index, ..
+        } = &self.gesture
+        {
+            let (c, i) = (connection.clone(), *index);
+            self.end_waypoint(c, i);
+            return;
+        }
         let gesture = std::mem::replace(&mut self.gesture, Gesture::Idle);
         let (start, now) = match &gesture {
             Gesture::Dragging { start, now, .. } | Gesture::Resizing { start, now, .. } => {

@@ -1,0 +1,12 @@
+[package]
+name = "icono"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Genera los PNG y el .ico de la app desde assets/icon/app-icon.svg"
+
+# Fuera del workspace: se corre a mano cuando cambia el SVG.
+[workspace]
+
+[dependencies]
+resvg = "0.49"

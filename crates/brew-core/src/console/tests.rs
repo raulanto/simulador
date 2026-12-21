@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::Sequence;
+use crate::Stage;
 use crate::test_support::project;
 
 #[test]

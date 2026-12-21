@@ -258,5 +258,6 @@ fn top_bar(
                 .on_click(on(this, |w, cx| w.run(Command::Redo, cx))),
         )
         .child(div().flex_1())
+        .child(crate::views::theme_toggle(cx))
         .children(status.map(|s| div().text_sm().text_color(colors.danger).child(s)))
 }

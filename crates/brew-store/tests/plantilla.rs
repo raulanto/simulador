@@ -220,7 +220,64 @@ fn version_7_brewery_keeps_everything_and_gets_default_settings() {
     let new = serde_json::to_value(&p).unwrap_or_default();
     for (key, value) in old.as_object().into_iter().flatten() {
         if key != "schema" {
-            assert_eq!(&new[key], value, "cambió «{key}»");
+            assert!(keeps(&new[key], value), "cambió «{key}»");
         }
+    }
+}
+
+/// `new` conserva todo lo de `old`: mismos valores; los objetos pueden traer campos de más.
+/// Los umbrales del esquema 9 no se comparan aquí: pasan a alarmas (prueba en `esquema10.rs`).
+/// Una lista de textos (los permisos de un rol) puede crecer: el esquema 11 agrega dos.
+/// Una etapa por nombre (`"E2Mashing"`) pasa a su id (2) en el esquema 14.
+fn keeps(new: &serde_json::Value, old: &serde_json::Value) -> bool {
+    use serde_json::Value::{Array, Object};
+    match (new, old) {
+        (Object(n), Object(o)) => o
+            .iter()
+            .filter(|(k, _)| k.as_str() != "thresholds")
+            .all(|(k, v)| n.get(k).is_some_and(|nv| keeps(nv, v))),
+        (Array(n), Array(o)) if o.iter().all(serde_json::Value::is_string) && !o.is_empty() => {
+            o.iter().all(|v| n.contains(v))
+        }
+        (Array(n), Array(o)) => n.len() == o.len() && n.iter().zip(o).all(|(a, b)| keeps(a, b)),
+        (serde_json::Value::Number(_), serde_json::Value::String(_)) => {
+            let stage =
+                |v: &serde_json::Value| serde_json::from_value::<brew_core::Stage>(v.clone()).ok();
+            stage(new).is_some() && stage(new) == stage(old)
+        }
+        _ => new == old,
+    }
+}
+
+#[test]
+fn version_8_brewery_keeps_everything_and_gets_its_instruments() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let json = std::fs::read_to_string(dir.join("tests/fixtures/plantilla-v8.brew.json"))
+        .unwrap_or_default();
+    assert!(json.contains("\"schema\": 8") && !json.contains("\"instruments\""));
+    let old: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
+    let p = brew_store::from_str(&json);
+    assert!(p.is_ok(), "{p:?}");
+    let Ok(p) = p else { return };
+    let new = serde_json::to_value(&p).unwrap_or_default();
+    for (key, value) in old.as_object().into_iter().flatten() {
+        if key != "schema" {
+            assert!(keeps(&new[key], value), "cambió «{key}»");
+        }
+    }
+    assert_eq!(p.instruments, brew_core::catalog::base_instruments());
+    for s in &p.sensors {
+        let i = p.instrument_of(s);
+        assert_eq!(i.map(|i| i.variable), Some(s.kind), "{}", s.tag);
+        let letters = i.map(|i| i.letters()).unwrap_or_default();
+        assert_eq!(brew_core::catalog::isa::tag_problem(&s.tag, &letters), None);
+    }
+    for t in &p.catalog {
+        assert_eq!(
+            t.design,
+            brew_core::catalog::Design::typical(t.model),
+            "{}",
+            t.name
+        );
     }
 }

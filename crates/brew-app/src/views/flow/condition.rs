@@ -107,15 +107,20 @@ pub fn condition_row(
                     row()
                         .child(
                             div().flex_1().min_w_0().child(
-                                Select::new(("sensor", k), sensors)
-                                    .selected(sensor_id.0.clone())
-                                    .on_change(pick(|c, v| {
-                                        if let Condition::SensorAtLeast { sensor_id, .. }
-                                        | Condition::SensorAtMost { sensor_id, .. } = c
-                                        {
-                                            *sensor_id = ElementId::new(v);
-                                        }
-                                    })),
+                                crate::views::form::select(
+                                    ("sensor", k),
+                                    sensors,
+                                    None,
+                                    "Sin sensores",
+                                )
+                                .selected(sensor_id.0.clone())
+                                .on_change(pick(|c, v| {
+                                    if let Condition::SensorAtLeast { sensor_id, .. }
+                                    | Condition::SensorAtMost { sensor_id, .. } = c
+                                    {
+                                        *sensor_id = ElementId::new(v);
+                                    }
+                                })),
                             ),
                         )
                         .child(
@@ -200,13 +205,18 @@ pub fn condition_row(
                 .flex_1()
                 .child(
                     div().flex_1().child(
-                        Select::new(("cond-equipo", k), equipment)
-                            .selected(equipment_id.0.clone())
-                            .on_change(pick(|c, v| {
-                                if let Condition::EquipmentIs { equipment_id, .. } = c {
-                                    *equipment_id = ElementId::new(v);
-                                }
-                            })),
+                        crate::views::form::select(
+                            ("cond-equipo", k),
+                            equipment,
+                            None,
+                            "Sin equipos en el plano",
+                        )
+                        .selected(equipment_id.0.clone())
+                        .on_change(pick(|c, v| {
+                            if let Condition::EquipmentIs { equipment_id, .. } = c {
+                                *equipment_id = ElementId::new(v);
+                            }
+                        })),
                     ),
                 )
                 .child(

@@ -24,7 +24,7 @@ fn port<'a>(p: &'a Project, r: &PortRef) -> Result<&'a Port, CommandError> {
 }
 
 /// Id libre para una conexión nueva: `l-001`, `l-002`…
-fn next_connection_id(p: &Project) -> ElementId {
+pub(super) fn next_connection_id(p: &Project) -> ElementId {
     (1..)
         .map(|n| ElementId::new(format!("l-{n:03}")))
         .find(|id| p.connections.iter().all(|c| &c.id != id))
@@ -33,6 +33,9 @@ fn next_connection_id(p: &Project) -> ElementId {
 
 pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edit, CommandError> {
     if let Some(edit) = plan_design(command, p, grid) {
+        return edit;
+    }
+    if let Some(edit) = super::drawing::plan_drawing(command, p) {
         return edit;
     }
     match command {
@@ -56,6 +59,29 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             super::params::set_info(p, name, settings)
         }
         EditCommand::SetComponentType { component } => super::params::set_component(p, component),
+        EditCommand::SetInstrumentType { instrument } => {
+            super::sensor::set_instrument(p, instrument)
+        }
+        EditCommand::RemoveInstrumentType { instrument_id } => {
+            super::sensor::remove_instrument(p, instrument_id)
+        }
+        EditCommand::AddSensor {
+            instrument_id,
+            equipment_id,
+        } => super::sensor::add_sensor(p, instrument_id, equipment_id),
+        EditCommand::RemoveSensor { sensor_id } => super::sensor::remove_sensor(p, sensor_id),
+        EditCommand::AddSensorOnPipe {
+            instrument_id,
+            connection_id,
+            at_pct,
+        } => super::sensor::add_sensor_on_pipe(p, instrument_id, connection_id, *at_pct),
+        EditCommand::SetAlarms { sensor_id, alarms } => {
+            super::rules::set_alarms(p, sensor_id, alarms)
+        }
+        EditCommand::SetInterlock { interlock } => super::rules::set_interlock(p, interlock),
+        EditCommand::RemoveInterlock { interlock_id } => {
+            super::rules::remove_interlock(p, interlock_id)
+        }
         EditCommand::RemoveComponentType { component_id } => {
             super::params::remove_component(p, component_id)
         }
@@ -94,15 +120,30 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             equipment_id,
             power_w,
         } => super::params::set_power(p, equipment_id, *power_w),
-        EditCommand::Disconnect { connection_id } => p
-            .connections
-            .iter()
-            .position(|c| &c.id == connection_id)
-            .map(|index| Edit::Disconnect {
-                index,
-                connection: p.connections[index].clone(),
-            })
-            .ok_or_else(|| CommandError::UnknownConnection(connection_id.clone())),
+        EditCommand::Disconnect { connection_id } => super::rules::disconnect(p, connection_id),
+        EditCommand::SetPipeSpec {
+            connection_id,
+            spec,
+        } => super::piping::set_spec(p, connection_id, spec),
+        EditCommand::SetPipeClass { class } => super::piping::set_class(p, class),
+        EditCommand::SetMaterialClass { class } => super::material_class::set_class(p, class),
+        EditCommand::RemoveMaterialClass { class_id } => {
+            super::material_class::remove_class(p, class_id)
+        }
+        EditCommand::AssignMaterialClass {
+            material_id,
+            class_id,
+        } => super::material_class::assign(p, material_id, class_id.as_ref()),
+        EditCommand::SetStages { defs, rules } => super::stages::set_stages(p, defs, rules),
+        EditCommand::SetWarehouse { warehouse } => super::warehouse::set_warehouse(p, warehouse),
+        EditCommand::RemoveWarehouse { warehouse_id } => {
+            super::warehouse::remove_warehouse(p, warehouse_id)
+        }
+        EditCommand::RemovePipeClass { class_id } => super::piping::remove_class(p, class_id),
+        EditCommand::SplitPipe {
+            connection_id,
+            equipment_id,
+        } => super::piping::split(p, connection_id, equipment_id),
         // Los de diseño ya los atendió `plan_design`.
         _ => Err(CommandError::EmptyBatch),
     }
@@ -122,10 +163,18 @@ fn remove(p: &Project, id: &ElementId) -> Result<Edit, CommandError> {
         return Err(CommandError::EquipmentRunning(id.clone()));
     }
     let index = p.equipment.iter().position(|e| &e.id == id).unwrap_or(0);
+    // Los sensores de sus tuberías se van con ellas.
+    let piped = |s: &crate::sensor::Sensor| {
+        s.pipe.as_ref().is_some_and(|m| {
+            p.connections
+                .iter()
+                .any(|c| c.id == m.connection_id && touches(c, id))
+        })
+    };
     Ok(Edit::Remove(Placed {
         index,
         equipment: e.clone(),
-        sensors: indexed(&p.sensors, |s| &s.equipment_id == id),
+        sensors: indexed(&p.sensors, |s| &s.equipment_id == id || piped(s)),
         connections: indexed(&p.connections, |c| touches(c, id)),
     }))
 }
@@ -148,6 +197,8 @@ fn connect(p: &Project, from: &PortRef, to: &PortRef) -> Result<Edit, CommandErr
             from: from.clone(),
             to: to.clone(),
             style: Default::default(),
+            spec: super::piping::new_spec(p, from, to, out.kind),
+            fault: None,
         },
     })
 }

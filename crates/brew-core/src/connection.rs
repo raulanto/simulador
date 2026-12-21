@@ -48,4 +48,10 @@ pub struct Connection {
     pub to: PortRef,
     #[serde(default)]
     pub style: PipeStyle,
+    /// Especificación de la línea (esquema 12); `None` en señales.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spec: Option<crate::piping::PipeSpec>,
+    /// Problema introducido en modo prueba.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fault: Option<crate::piping::ScheduledFault>,
 }

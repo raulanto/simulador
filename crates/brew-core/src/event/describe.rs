@@ -46,6 +46,10 @@ impl EventKind {
             }
             Self::ComponentTypeSaved { name } => format!("Tipo de catálogo «{name}» guardado"),
             Self::ComponentTypeRemoved { name } => format!("Tipo de catálogo «{name}» borrado"),
+            Self::InstrumentTypeSaved { name } => format!("Tipo de instrumento «{name}» guardado"),
+            Self::InstrumentTypeRemoved { name } => format!("Tipo de instrumento «{name}» borrado"),
+            Self::SensorMounted { tag, on } => format!("Sensor {tag} montado en {on}"),
+            Self::SensorUnmounted { tag } => format!("Sensor {tag} quitado"),
             Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
             Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
             Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),
@@ -58,26 +62,64 @@ impl EventKind {
                 severity,
                 value,
                 threshold,
+                source: limit,
+            } if limit.starts_with("NE") => format!(
+                "Alerta {alert_id} ({}) en {source}: diagnóstico {limit}, lectura {value:.1}",
+                severity.label()
+            ),
+            Self::AlertRaised {
+                alert_id,
+                severity,
+                value,
+                threshold,
+                source: limit,
             } => format!(
-                "Alerta {alert_id} ({}) en {source}: {value:.1} cruzó {threshold}",
+                "Alerta {alert_id} ({}) en {source}: {limit} {value:.1} cruzó {threshold}",
                 severity.label()
             ),
             Self::AlertAcknowledged { alert_id } => format!("Alerta {alert_id} reconocida"),
             Self::AlertResolved { alert_id } => format!("Alerta {alert_id} resuelta"),
+            Self::AlertReturned { alert_id } => {
+                format!("Alerta {alert_id}: volvió a lo normal sin reconocer")
+            }
             Self::InterlockTripped { reason } => format!("{source} bloqueado: {reason}"),
             Self::InterlockCleared => format!("{source}: interbloqueo despejado"),
             Self::EmergencyStop => "PARO DE EMERGENCIA: todos los equipos apagados".into(),
             Self::EmergencyReset => "Paro de emergencia restablecido".into(),
             Self::FaultInjected => format!("{source}: falla simulada"),
             Self::FaultReset => format!("{source}: falla restablecida"),
+            Self::SensorFaultSet { fault: Some(f) } => {
+                format!("{source}: falla de instrumento simulada ({})", f.label())
+            }
+            Self::SensorFaultSet { fault: None } => {
+                format!("{source}: falla de instrumento quitada")
+            }
             Self::ModeChanged { mode } => format!("Modo {}", mode.label()),
-            Self::SimulationReset => "Simulación reiniciada: todo apagado, etapa E0".into(),
-            Self::StageChanged { from, to, forced } => format!(
-                "Etapa {} {} → {} {}{}",
-                from.code(),
-                from.label(),
-                to.code(),
-                to.label(),
+            Self::SimulationReset => "Simulación reiniciada: todo apagado, primera etapa".into(),
+            Self::DrawingChanged { label } => label.clone(),
+            Self::WarehouseSaved { code } => format!("Almacén {code} guardado"),
+            Self::WarehouseRemoved { code } => format!("Almacén {code} quitado"),
+            Self::MaterialClassSaved { code } => format!("Clase de material {code} guardada"),
+            Self::MaterialClassRemoved { code } => format!("Clase de material {code} quitada"),
+            Self::MaterialClassAssigned { class } => match class {
+                Some(c) => format!("{source}: ahora es de la clase {c}"),
+                None => format!("{source}: sin clase"),
+            },
+            Self::StagesChanged { codes } => {
+                format!("Etapas del proyecto: {}", codes.join(" → "))
+            }
+            Self::StageChanged {
+                from,
+                to,
+                forced,
+                text,
+            } => format!(
+                "Etapa {}{}",
+                if text.is_empty() {
+                    format!("{from} → {to}")
+                } else {
+                    text.clone()
+                },
                 if *forced { " (forzada)" } else { "" }
             ),
             Self::SequenceStarted { name } => format!("Secuencia «{name}» iniciada"),
@@ -105,6 +147,8 @@ impl EventKind {
             Self::Material(m) => m.describe(source),
             Self::Batch(b) => b.describe(source),
             Self::Access(a) => a.describe(source),
+            Self::Safety(s) => s.describe(source),
+            Self::Piping(p) => p.describe(source),
         }
     }
 }

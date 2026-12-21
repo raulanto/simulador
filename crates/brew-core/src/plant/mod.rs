@@ -4,15 +4,20 @@
 mod access;
 mod alerts;
 mod batch;
+mod calibrate;
+mod display;
 mod editing;
+mod interlocks;
 mod inventory;
 mod operate;
+mod piping;
 mod safety;
 mod sequence;
 mod sequence_material;
 mod sequence_node;
 mod sequence_step;
 mod stage;
+mod storage;
 mod tick;
 
 pub use access::AuthorizationRequest;
@@ -28,17 +33,35 @@ mod batch_tests;
 #[cfg(test)]
 mod catalog_tests;
 #[cfg(test)]
+mod class_tests;
+#[cfg(test)]
 mod design_tests;
+#[cfg(test)]
+mod diagnostic_tests;
+#[cfg(test)]
+mod drawing_tests;
 #[cfg(test)]
 mod edit_tests;
 #[cfg(test)]
 mod graph_tests;
 #[cfg(test)]
+mod instrument_tests;
+#[cfg(test)]
+mod lot_rules_tests;
+#[cfg(test)]
+mod piping_tests;
+#[cfg(test)]
+mod rules_tests;
+#[cfg(test)]
 mod run_tests;
 #[cfg(test)]
 mod sequence_tests;
 #[cfg(test)]
+mod stages_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod warehouse_tests;
 
 use jiff::Timestamp;
 
@@ -72,6 +95,10 @@ pub struct Plant {
     log: Log,
     history: History,
     readings: Readings,
+    /// Estado NE 107 y corriente de cada sensor en la última lectura.
+    diagnostics: std::collections::BTreeMap<ElementId, crate::sensor::Diagnosis>,
+    /// Lecturas apartadas por no confiables, para mostrarlas.
+    unreliable: Readings,
     alerts: AlertBook,
     run: Option<SequenceRun>,
     stage_started_s: f64,
@@ -82,6 +109,9 @@ pub struct Plant {
     /// Arranques que esperan autorización.
     requests: Vec<AuthorizationRequest>,
     next_request: u32,
+    /// Retardo, disparo y enclavamiento de cada interbloqueo.
+    interlocks: interlocks::Runtimes,
+    piping: piping::Runtime,
 }
 
 impl Plant {
@@ -90,11 +120,13 @@ impl Plant {
         project.validate()?;
         let name = project.name.clone();
         let mut plant = Self {
-            stage: Stage::E0Preparation,
+            stage: project.first_stage(),
             sim_time_s: 0.0,
             log: Log::default(),
             history: History::default(),
             readings: Readings::new(),
+            diagnostics: Default::default(),
+            unreliable: Readings::new(),
             alerts: AlertBook::default(),
             run: None,
             stage_started_s: 0.0,
@@ -103,6 +135,8 @@ impl Plant {
             wall_time,
             requests: Vec::new(),
             next_request: 0,
+            interlocks: Default::default(),
+            piping: Default::default(),
             project,
         };
         plant.emit(
@@ -123,6 +157,11 @@ impl Plant {
 
     pub fn readings(&self) -> &Readings {
         &self.readings
+    }
+
+    /// Diagnóstico del sensor en la última lectura (OK si todavía no leyó).
+    pub fn diagnosis(&self, id: &ElementId) -> crate::sensor::Diagnosis {
+        self.diagnostics.get(id).copied().unwrap_or_default()
     }
 
     pub fn alerts(&self) -> &AlertBook {
@@ -166,7 +205,7 @@ impl Plant {
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),
             Command::AcknowledgeAlert { alert_id } => self.acknowledge(alert_id),
-            Command::ForceStage { stage } => Ok(self.change_stage(*stage, true)),
+            Command::ForceStage { stage } => self.force_stage(*stage),
             Command::StartSequence { sequence_id } => self.start_sequence(sequence_id),
             Command::PauseSequence => self.pause_sequence(),
             Command::ResumeSequence => self.resume_sequence(),
@@ -175,19 +214,29 @@ impl Plant {
             Command::EmergencyStop => Ok(self.emergency_stop()),
             Command::ResetEmergency => self.reset_emergency(),
             Command::InjectFault { equipment_id } => self.inject_fault(equipment_id),
+            Command::SetSensorFault { sensor_id, fault } => {
+                self.set_sensor_fault(sensor_id, *fault)
+            }
             Command::ResetFault { equipment_id } => self.reset_fault(equipment_id),
             Command::SetMode { mode } => self.set_mode(*mode),
             Command::ResetSimulation => Ok(self.reset_simulation()),
             Command::Inventory(c) => self.inventory(c),
             Command::Batch(c) => self.batch(c),
             Command::Auth(c) => self.access(c),
+            Command::Interlock(c) => self.interlock_command(c),
+            Command::Pipe(c) => self.pipe_command(c),
+            Command::Calibrate {
+                sensor_id,
+                offset,
+                gain,
+            } => self.calibrate(sensor_id, *offset, *gain),
         };
         match result {
             Ok((source, kind)) => {
                 let severity = severity_of(&kind);
                 let seq = self.emit(source, severity, kind).seq as usize;
                 if let Command::ForceStage { stage } = command {
-                    self.consume_for(stage);
+                    self.entered(stage);
                 }
                 Ok(&self.log.all()[seq])
             }

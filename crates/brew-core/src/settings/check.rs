@@ -22,6 +22,13 @@ impl Settings {
     /// Lo que falla, sección por sección (`general`, `simulacion`, `plano`, `almacen`, `alertas`).
     pub fn problems(&self) -> Vec<Problem> {
         let mut out = Vec::new();
+        for k in self.units.mismatched() {
+            out.push(Problem {
+                section: "unidades",
+                field: "unidad",
+                text: format!("la unidad elegida no es de {}", k.label().to_lowercase()),
+            });
+        }
         let g = &self.general;
         if g.code.chars().any(char::is_whitespace) {
             out.push(bad("general", "codigo", "el código va sin espacios"));
@@ -84,6 +91,12 @@ impl Settings {
                 "formato",
                 "el formato lleva el contador {n}",
             ));
+        } else if let Some(t) = self.unknown_lot_token() {
+            out.push(bad(
+                "almacen",
+                "formato",
+                &format!("el formato no conoce {t}"),
+            ));
         }
         if st.expiry_alert_days > 3650 {
             out.push(bad("almacen", "caducidad", "hasta 3650 días de aviso"));
@@ -101,15 +114,6 @@ impl Settings {
         }
         out
     }
-
-    /// El número de lote interno `n` con el formato del proyecto.
-    pub fn lot_code(&self, n: u32, date: &str) -> String {
-        self.store
-            .lot_format
-            .replace("{prefijo}", &self.store.lot_prefix)
-            .replace("{n}", &format!("{n:04}"))
-            .replace("{fecha}", date)
-    }
 }
 
 #[cfg(test)]
@@ -120,7 +124,6 @@ mod tests {
     fn defaults_are_valid_and_each_section_reports_its_fields() {
         let mut s = Settings::default();
         assert_eq!(s.problems(), vec![]);
-        assert_eq!(s.lot_code(2, "2026-12-18"), "L-0002");
         s.simulation.speed = 7;
         s.store.lot_format = "{prefijo}-{fecha}".into();
         s.plan.grid_mm = 0.0;

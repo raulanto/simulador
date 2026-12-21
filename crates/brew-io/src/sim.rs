@@ -1,12 +1,25 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use brew_core::event::{Event, EventKind, MaterialEvent};
+use brew_core::sensor::diagnostic::diagnose;
 use brew_core::{ElementId, EquipmentState, MaterialKind, Project, Readings};
 use brew_sim::Simulation;
+use jiff::Timestamp;
+
+use crate::link::Link;
+use crate::receiver::{Receiver, Track};
+use crate::sample::Sample;
 
 use crate::error::IoError;
 use crate::traits::{ActuatorSink, SignalSource};
 
+/// Inicio UTC de la simulación si nadie lo fija: 2026-01-01T00:00:00Z.
+const DEFAULT_EPOCH_S: i64 = 1_767_225_600;
+
 /// Driver del modo Prueba: los actuadores mueven el motor de simulación y los sensores
-/// leen de él.
+/// leen de él. Cada lectura nueva sale como `Sample` (marca UTC y secuencia); la de un sensor
+/// con red simulada (`SensorSim::networked`) pasa por `Link` y el valor que ve la planta es el
+/// último que llegó al receptor.
 #[derive(Debug, Clone)]
 pub struct SimDriver {
     sim: Simulation,
@@ -14,6 +27,12 @@ pub struct SimDriver {
     plant: Project,
     /// Primer evento que `absorb` no ha visto.
     seen: u64,
+    epoch: Timestamp,
+    seqs: BTreeMap<ElementId, u64>,
+    link: Link,
+    receiver: Receiver,
+    /// Las muestras que tomaron los sensores en el último paso, para publicarlas.
+    samples: Vec<Sample>,
 }
 
 impl SimDriver {
@@ -22,6 +41,11 @@ impl SimDriver {
             sim: Simulation::new(project, seed, dt_s),
             plant: project.clone(),
             seen: 0,
+            epoch: Timestamp::from_second(DEFAULT_EPOCH_S).unwrap_or_default(),
+            seqs: BTreeMap::new(),
+            link: Link::new(seed),
+            receiver: Receiver::default(),
+            samples: Vec::new(),
         }
     }
 
@@ -66,9 +90,73 @@ impl SimDriver {
         }
     }
 
+    /// Fija el inicio UTC al que se suma el tiempo de simulación en las marcas.
+    pub fn set_epoch(&mut self, epoch: Timestamp) {
+        self.epoch = epoch;
+    }
+
+    /// Tiempo de simulación en ms.
+    pub fn now_ms(&self) -> i64 {
+        (self.sim.time_s() * 1000.0).round() as i64
+    }
+
     /// Un paso de simulación con lo último que escribieron los actuadores.
     pub fn step(&mut self) -> Readings {
-        self.sim.step(&self.plant).clone()
+        let mut readings = self.sim.step(&self.plant).clone();
+        let now = self.now_ms();
+        let at =
+            Timestamp::from_millisecond(self.epoch.as_millisecond() + now).unwrap_or(self.epoch);
+        self.samples.clear();
+        let fresh: BTreeSet<&ElementId> = self.sim.fresh().iter().collect();
+        for s in self.plant.sensors.iter().filter(|s| fresh.contains(&s.id)) {
+            let (id, Some(value)) = (&s.id, readings.get(&s.id).copied()) else {
+                continue;
+            };
+            let seq = self.seqs.entry(id.clone()).or_default();
+            *seq += 1;
+            let sample = Sample {
+                sensor_id: id.clone(),
+                tag: s.tag.clone(),
+                seq: *seq,
+                at,
+                value,
+                ucum: s.unit.ucum(),
+                status: diagnose(value, s.range, s.fault, false).status,
+            };
+            self.samples.push(sample.clone());
+            if s.sim.networked() {
+                self.link.send(sample, &s.sim, now);
+            } else {
+                self.receiver.accept(sample, now);
+            }
+        }
+        for sample in self.link.deliver(now) {
+            self.receiver.accept(sample, now);
+        }
+        let ids: BTreeSet<&ElementId> = self.plant.sensors.iter().map(|s| &s.id).collect();
+        self.receiver.retain(|id| ids.contains(id));
+        for s in self.plant.sensors.iter().filter(|s| s.sim.networked()) {
+            match self.receiver.track(&s.id).and_then(|t| t.last.as_ref()) {
+                Some(last) => readings.insert(s.id.clone(), last.value),
+                None => readings.remove(&s.id),
+            };
+        }
+        readings
+    }
+
+    /// Las muestras del último paso, tal como salieron de los transmisores.
+    pub fn samples(&self) -> &[Sample] {
+        &self.samples
+    }
+
+    /// Lo que sabe el receptor de un sensor: última muestra, perdidas, desorden.
+    pub fn track(&self, sensor_id: &ElementId) -> Option<&Track> {
+        self.receiver.track(sensor_id)
+    }
+
+    /// Muestras en camino por la red simulada.
+    pub fn in_flight(&self) -> usize {
+        self.link.in_flight()
     }
 }
 

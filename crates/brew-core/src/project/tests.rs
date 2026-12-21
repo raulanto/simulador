@@ -95,6 +95,8 @@ fn interlock_on_unknown_sensor_is_rejected() {
             sensor_id: ElementId::new("lt-999"),
             value: 20.0,
         }],
+        id: ElementId::new("il-001"),
+        ..Default::default()
     });
     assert!(matches!(
         p.validate(),

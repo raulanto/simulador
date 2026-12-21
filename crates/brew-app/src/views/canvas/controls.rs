@@ -1,14 +1,17 @@
 //! Controles que flotan sobre el plano: herramientas arriba a la izquierda, el aviso de la
-//! herramienta al lado, el minimapa abajo a la izquierda y el zoom con la escala abajo a la derecha.
+//! herramienta al lado, la barra del P&ID debajo, el minimapa abajo a la izquierda y el zoom con la escala abajo a la derecha.
 
 use brew_core::Plant;
 use ely_gpui_component::{
-    buttons::{IconButton, ToggleGroup, ToggleItem},
+    buttons::{ButtonVariant, IconButton, ToggleGroup, ToggleItem},
     canvas::{AlignmentToolbar, Frame, MiniMap, ZoomControls},
     primitives::IconName,
     theme::ActiveTheme,
 };
-use gpui::{AnyElement, App, Div, Entity, IntoElement, ParentElement, Styled, div, px};
+use gpui::{
+    AnyElement, App, Div, Entity, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder,
+    px,
+};
 
 use crate::app::{PlantWindow, Side, Tool};
 use crate::scale::{self, format_length};
@@ -34,6 +37,9 @@ const TOOLS: [(Tool, &str, IconName, &str); 4] = [
         "Medir entre dos equipos",
     ),
 ];
+
+/// Ancho del plano, en px, por debajo del cual el minimapa se oculta y la escala va arriba del zoom.
+const NARROW: f32 = 620.0;
 
 /// Caja flotante con el fondo y el borde del tema.
 fn float(cx: &App) -> Div {
@@ -83,22 +89,80 @@ pub fn controls(
                 cx.notify();
             })
         });
+    // En un plano angosto el minimapa taparía el zoom: se oculta hasta que haya lugar.
+    let narrow = w.canvas_size.get().0 > 0.0 && w.canvas_size.get().0 < NARROW;
     let flip_map = this.clone();
     let add = this.clone();
-    let palette = float(cx)
-        .top(px(28.0))
-        .left(px(36.0))
+    let (flip_inst, flip_sym, flip_lbl) = (this.clone(), this.clone(), this.clone());
+    let on = |b: bool| {
+        if b {
+            ButtonVariant::Primary
+        } else {
+            ButtonVariant::Ghost
+        }
+    };
+    let palette = div()
+        .flex()
+        .items_center()
+        .gap_1()
         .child(tools)
         .child(
             IconButton::new("minimapa-ver", IconName::Map)
-                .tooltip(if w.show_map {
-                    "Ocultar el minimapa"
-                } else {
-                    "Mostrar el minimapa"
+                .tooltip(match (w.show_map, narrow) {
+                    (true, true) => {
+                        "Minimapa oculto mientras el plano sea angosto; clic para apagarlo"
+                    }
+                    (true, false) => "Ocultar el minimapa",
+                    (false, _) => "Mostrar el minimapa",
                 })
                 .on_click(move |_, _, cx| {
                     flip_map.update(cx, |w, cx| {
                         w.show_map = !w.show_map;
+                        cx.notify();
+                    })
+                }),
+        )
+        .child(
+            IconButton::new("capa-instrumentos", IconName::Gauge)
+                .tooltip(if w.show_instruments {
+                    "Capa «Instrumentos»: ocultar las burbujas ISA-5.1"
+                } else {
+                    "Capa «Instrumentos»: mostrar las burbujas ISA-5.1"
+                })
+                .variant(on(w.show_instruments))
+                .on_click(move |_, _, cx| {
+                    flip_inst.update(cx, |w, cx| {
+                        w.show_instruments = !w.show_instruments;
+                        cx.notify();
+                    })
+                }),
+        )
+        .child(
+            IconButton::new("capa-designaciones", IconName::Tag)
+                .tooltip(if w.show_pipe_labels {
+                    "Capa «Designaciones»: ocultar la designación de las líneas"
+                } else {
+                    "Capa «Designaciones»: mostrar la designación de las líneas"
+                })
+                .variant(on(w.show_pipe_labels))
+                .on_click(move |_, _, cx| {
+                    flip_lbl.update(cx, |w, cx| {
+                        w.show_pipe_labels = !w.show_pipe_labels;
+                        cx.notify();
+                    })
+                }),
+        )
+        .child(
+            IconButton::new("capa-simbolos", IconName::Box)
+                .tooltip(if w.show_symbols {
+                    "Capa «Símbolos o cajas»: ver cajas en lugar de símbolos ISO 10628"
+                } else {
+                    "Capa «Símbolos o cajas»: ver símbolos ISO 10628"
+                })
+                .variant(on(w.show_symbols))
+                .on_click(move |_, _, cx| {
+                    flip_sym.update(cx, |w, cx| {
+                        w.show_symbols = !w.show_symbols;
                         cx.notify();
                     })
                 }),
@@ -117,9 +181,9 @@ pub fn controls(
     let note = w.measurement_text().or_else(|| w.status.clone());
     let note = note.map(|n| {
         float(cx)
-            .top(px(28.0))
-            .left(px(260.0))
-            .right(px(16.0))
+            .top(px(112.0))
+            .left(px(36.0))
+            .max_w(px(720.0))
             .px_2()
             .text_sm()
             .child(div().truncate().child(n))
@@ -134,7 +198,7 @@ pub fn controls(
         })
         .collect();
     let on_map = this.clone();
-    let map = w.show_map.then(|| {
+    let map = (w.show_map && !narrow).then(|| {
         float(cx).bottom(px(12.0)).left(px(36.0)).child(
             MiniMap::new("minimapa", frames, w.viewport, w.canvas_size.get()).on_viewport(
                 move |v, _, cx| {
@@ -150,7 +214,7 @@ pub fn controls(
     let on_align = this.clone();
     let align = (count >= 2).then(|| {
         float(cx)
-            .top(px(80.0))
+            .top(px(150.0))
             .left(px(36.0))
             .px_2()
             .child(
@@ -168,7 +232,7 @@ pub fn controls(
                 }),
             )
     });
-    let (zoom_to, fit_to) = (this.clone(), this);
+    let (zoom_to, fit_to, pid_this) = (this.clone(), this.clone(), this);
     let scale_text = format!(
         "Escala: 100 px = {} · cuadrícula {}",
         format_length(scale::mm_per_px(w.viewport.zoom) * 100.0),
@@ -177,10 +241,12 @@ pub fn controls(
     let zoom = float(cx)
         .bottom(px(12.0))
         .right(px(12.0))
+        .when(narrow, |z| z.flex_col().items_end())
         .child(
             div()
                 .px_1()
                 .text_xs()
+                .whitespace_nowrap()
                 .text_color(colors.fg_muted)
                 .child(scale_text),
         )
@@ -199,6 +265,15 @@ pub fn controls(
                     })
                 }),
         );
+    // Una sola caja: herramientas y capas arriba, el dibujo P&ID debajo.
+    let pid = super::pid_bar::bar(w, &pid_this, div().flex().items_center().gap_1());
+    let palette = float(cx)
+        .top(px(28.0))
+        .left(px(36.0))
+        .flex_col()
+        .items_start()
+        .child(palette)
+        .child(pid);
     let mut out = vec![palette.into_any_element(), zoom.into_any_element()];
     out.extend(map.map(IntoElement::into_any_element));
     out.extend(note.map(IntoElement::into_any_element));

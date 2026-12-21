@@ -38,13 +38,18 @@ pub fn actions(
             .children(dot)
             .child(
                 div().flex_1().min_w_0().child(
-                    Select::new(("equipo", k), equipment.clone())
-                        .selected(a.equipment_id.0.clone())
-                        .on_change(pick(this, id, move |s, v| {
-                            if let Some(a) = s.actions.get_mut(k) {
-                                a.equipment_id = ElementId::new(v);
-                            }
-                        })),
+                    crate::views::form::select(
+                        ("equipo", k),
+                        equipment.clone(),
+                        None,
+                        "Sin equipos en el plano",
+                    )
+                    .selected(a.equipment_id.0.clone())
+                    .on_change(pick(this, id, move |s, v| {
+                        if let Some(a) = s.actions.get_mut(k) {
+                            a.equipment_id = ElementId::new(v);
+                        }
+                    })),
                 ),
             )
             .child(

@@ -37,14 +37,128 @@ pub const COMPONENT: [(&str, &str); 8] = [
     ("tipo-salidas", "Puertos de salida, separados por coma"),
 ];
 
+/// Datos de diseño de un tipo de equipo; cuáles se ven depende de su clase (ISO 14224).
+pub const DESIGN: [(&str, &str); 13] = [
+    ("dis-volumen", "Volumen nominal en L"),
+    ("dis-presion", "Presión de diseño manométrica en kPa"),
+    ("dis-temperatura", "Temperatura de diseño en °C"),
+    ("dis-material", "Material, por ejemplo 1.4301 (AISI 304)"),
+    ("dis-valvula", "Bola, mariposa, solenoide o retención"),
+    ("dis-actuador", "Manual, neumático o eléctrico"),
+    ("dis-dn", "DN, por ejemplo 25"),
+    ("dis-kv", "Kv en m³/h"),
+    ("dis-caudal", "Caudal nominal en L/s"),
+    ("dis-altura", "Altura nominal en m"),
+    ("dis-tension", "Tensión en V"),
+    ("dis-fases", "1 o 3"),
+    ("dis-ip", "Por ejemplo IP55"),
+];
+/// Ficha de un tipo de instrumento (estructura de IEC 61987).
+pub const INSTRUMENT: [(&str, &str); 12] = [
+    ("inst-nombre", "Por ejemplo «Pt100 clase A, 3 hilos»"),
+    (
+        "inst-funcion",
+        "T transmisor, I indicador, E elemento, SH interruptor alto",
+    ),
+    (
+        "inst-principio",
+        "Cómo mide, por ejemplo «RTD Pt100, 3 hilos»",
+    ),
+    ("inst-norma", "Norma de producto, por ejemplo IEC 60751"),
+    ("inst-lrv", "LRV, en la unidad de la variable"),
+    ("inst-urv", "URV, en la unidad de la variable"),
+    ("inst-exactitud", "Exactitud ±"),
+    ("inst-resolucion", "Resolución, en la unidad de la variable"),
+    ("inst-respuesta", "T90 en s"),
+    ("inst-ip", "Por ejemplo IP67"),
+    ("inst-mojadas", "Por ejemplo 1.4404 (AISI 316L)"),
+    ("inst-conexion", "Por ejemplo Tri-Clamp 1,5\" (DIN 32676)"),
+];
+
+/// Alta o edición que se abre como pestaña de documento (`app/documents.rs`, `views/form`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sheet {
+    Component,
+    Instrument,
+    Receive,
+    Adjust,
+    NewUser,
+    /// «Alarmas de <tag>» (`RulesForm::sensor`).
+    Alarms,
+    /// Un interbloqueo nuevo o en edición (`RulesForm::interlock`).
+    Interlock,
+    /// «Sensor <tag>»: estado, tendencia, alarmas, usos y calibración (`RulesForm::view`).
+    Sensor,
+    /// «Línea <designación>»: especificación de una tubería (`PipeForm::line`).
+    Line,
+    /// Especificaciones de tubería: las clases del proyecto (`PipeForm::class`).
+    PipeClasses,
+    /// Lista de líneas en tabla, con filtro y exportación a CSV.
+    LineList,
+    /// Configuración del proyecto abierto.
+    Settings,
+    /// Las etapas del proyecto (`StageForm`).
+    Stages,
+    /// Almacenes y ubicaciones (`WarehouseForm`).
+    Warehouses,
+    /// Clases de material (`ClassForm`).
+    MaterialClasses,
+    /// Pestaña de trabajo «Materiales»: tabla, filtros y detalle (`PageState`).
+    MaterialsPage,
+    /// Pestaña de trabajo «Lotes»: producción, lotes de material y trazabilidad.
+    LotsPage,
+    /// Pestaña de trabajo «Usuarios y roles».
+    UsersPage,
+    /// Áreas del plano (ISA-88) con su numeración.
+    Areas,
+    /// Hoja, marco, cuadro de rotulación, revisiones y notas.
+    PageSetup,
+    /// Líneas de señal y anotaciones.
+    Marks,
+    /// Leyenda generada del proyecto.
+    Legend,
+    /// Guía de nomenclatura con el asistente de tags.
+    NamingGuide,
+}
+
 #[derive(Default)]
 pub struct StoreForm {
+    /// La pestaña de documento activa; `None` es el plano.
+    pub sheet: Option<Sheet>,
+    /// Pestañas de documento abiertas, en orden (el plano va antes, siempre).
+    pub open: Vec<Sheet>,
+    /// Pedido del menú de pestañas: número creciente y punto del clic derecho.
+    pub tab_menu: Option<(u64, gpui::Point<gpui::Pixels>)>,
     pub fields: Vec<(&'static str, Entity<TextInput>)>,
     /// Material elegido para recibir.
     pub material: Option<ElementId>,
     /// Tipo del catálogo en edición (`None`: uno nuevo) y su modelo de simulación.
     pub component: Option<ElementId>,
     pub model: Option<brew_core::EquipmentKind>,
+    /// Datos de diseño que no son texto: camisa y posición sin energía (NA/NC).
+    pub jacketed: bool,
+    pub normally_open: Option<bool>,
+    /// Pestaña del catálogo: instrumentos (`true`) o equipos.
+    pub instruments_tab: bool,
+    /// Tipo de instrumento en edición (`None`: uno nuevo) y lo que no es texto de su ficha.
+    pub instrument: Option<ElementId>,
+    pub variable: Option<brew_core::SensorKind>,
+    pub accuracy_span: bool,
+    pub signal: Option<brew_core::catalog::Signal>,
+    pub rtd: Option<brew_core::catalog::RtdClass>,
+    /// Instrumento elegido para montar en el equipo del inspector.
+    pub mount: Option<ElementId>,
+    /// Alarmas, interbloqueos y vista del sensor.
+    pub rules: super::rules_form::RulesForm,
+    /// Líneas, clases de tubería y problemas de línea.
+    pub pipe: super::pipe_edit::PipeForm,
+    pub stages: super::stage_edit::StageForm,
+    pub warehouse: super::warehouse_edit::WarehouseForm,
+    pub class: super::class_edit::ClassForm,
+    /// Selección y filtros de las pestañas de Materiales y Lotes.
+    pub pages: super::pages::PageState,
+    /// Áreas, hoja, anotaciones, señales y asistente de tags del P&ID.
+    pub pid: super::pid_form::PidForm,
 }
 
 impl StoreForm {
@@ -81,10 +195,36 @@ impl PlantWindow {
             .chain(&ADJUST)
             .chain([&NEW_USER, &PROJECT_NAME])
             .chain(&COMPONENT)
+            .chain(&DESIGN)
+            .chain(&INSTRUMENT)
             .chain(&super::setup::FIELDS)
             .chain(&super::home::FIELDS)
+            .copied()
+            .chain(super::rules_form::rules_fields())
+            .chain(super::pipe_edit::pipe_fields())
+            .chain(super::stage_edit::stage_fields())
+            .chain(super::warehouse_edit::warehouse_fields())
+            .chain(super::class_edit::class_fields())
+            .chain(super::pages::page_fields())
+            .chain(super::pid::pid_fields())
+            .chain(super::pid_form::pid_form_fields())
         {
-            let f = cx.new(|cx| TextInput::new(window, cx).placeholder(*hint));
+            let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
+            // Intro guarda el texto de una anotación o el nombre de un área (en sitio o en el panel).
+            if matches!(key, super::pid_form::MARK_TEXT | super::pid_form::AREA_NAME) {
+                cx.subscribe(
+                    &f,
+                    move |w, _, ev: &ely_gpui_component::forms::InputEvent, cx| {
+                        match ev {
+                            ely_gpui_component::forms::InputEvent::Submit => w.commit_text(key, cx),
+                            ely_gpui_component::forms::InputEvent::Blur => w.pid.editing = None,
+                            _ => return,
+                        }
+                        cx.notify();
+                    },
+                )
+                .detach();
+            }
             self.form.fields.push((key, f));
         }
     }
@@ -131,6 +271,7 @@ impl PlantWindow {
         if self.status.is_none() {
             let keys: Vec<&str> = RECEIVE.iter().map(|(k, _)| *k).collect();
             self.form.clear(&keys, cx);
+            self.close_sheet(Sheet::Receive);
         }
     }
 
@@ -155,6 +296,7 @@ impl PlantWindow {
         }));
         if self.status.is_none() {
             self.form.clear(&["ajuste-cantidad", "ajuste-motivo"], cx);
+            self.close_sheet(Sheet::Adjust);
         }
     }
 
@@ -173,6 +315,7 @@ impl PlantWindow {
         }));
         if self.status.is_none() {
             self.form.clear(&[NEW_USER.0], cx);
+            self.close_sheet(Sheet::NewUser);
         }
     }
 }

@@ -13,6 +13,14 @@ pub enum EquipmentState {
 }
 
 impl EquipmentState {
+    pub const ALL: [Self; 5] = [
+        Self::On,
+        Self::Off,
+        Self::Pending,
+        Self::Fault,
+        Self::Blocked,
+    ];
+
     pub fn label(self) -> &'static str {
         match self {
             Self::On => "Encendido",

@@ -8,6 +8,18 @@ fn insert_at<T>(v: &mut Vec<T>, index: usize, item: T) {
     v.insert(index.min(v.len()), item);
 }
 
+/// Crea, reemplaza o borra un elemento de una lista por id: `at` es dónde estaba el de `from`.
+fn put<T: Clone>(v: &mut Vec<T>, at: Option<usize>, index: usize, to: Option<&T>) {
+    match (at, to) {
+        (Some(i), Some(t)) => v[i] = t.clone(),
+        (Some(i), None) => {
+            v.remove(i);
+        }
+        (None, Some(t)) => insert_at(v, index, t.clone()),
+        (None, None) => {}
+    }
+}
+
 impl Edit {
     /// Aplica el cambio. Ya fue validado al planearlo.
     pub(crate) fn apply(&self, project: &mut Project) {
@@ -23,8 +35,9 @@ impl Edit {
             }
             Self::Remove(p) => {
                 let id = &p.equipment.id;
+                let gone: Vec<_> = p.sensors.iter().map(|(_, s)| s.id.clone()).collect();
                 project.connections.retain(|c| !touches(c, id));
-                project.sensors.retain(|s| &s.equipment_id != id);
+                project.sensors.retain(|s| !gone.contains(&s.id));
                 project.equipment.retain(|e| &e.id != id);
             }
             Self::Move { id, to, .. } => {
@@ -102,6 +115,64 @@ impl Edit {
                     (None, Some(t)) => insert_at(&mut project.catalog, *index, (**t).clone()),
                     (None, None) => {}
                 }
+            }
+            Self::Instrument { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.instruments.iter().position(|t| t.id == f.id));
+                put(&mut project.instruments, at, *index, to.as_deref());
+            }
+            Self::Interlock { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.interlocks.iter().position(|i| i.id == f.id));
+                put(&mut project.interlocks, at, *index, to.as_deref());
+            }
+            Self::PipeSpec { id, to, .. } => {
+                if let Some(c) = project.connections.iter_mut().find(|c| &c.id == id) {
+                    c.spec = to.as_deref().cloned();
+                }
+            }
+            Self::PipeClass { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.pipe_classes.iter().position(|c| c.id == f.id));
+                put(&mut project.pipe_classes, at, *index, to.as_deref());
+            }
+            Self::Warehouse { index, from, to } => {
+                let list = &mut project.inventory.warehouses;
+                let at = from
+                    .as_ref()
+                    .and_then(|f| list.iter().position(|w| w.id == f.id));
+                put(list, at, *index, to.as_deref());
+            }
+            Self::MaterialClass { index, from, to } => {
+                let list = &mut project.inventory.classes;
+                let at = from
+                    .as_ref()
+                    .and_then(|f| list.iter().position(|c| c.id == f.id));
+                put(list, at, *index, to.as_deref());
+            }
+            Self::ClassOf { material, to, .. } => {
+                if let Some(m) = project
+                    .inventory
+                    .materials
+                    .iter_mut()
+                    .find(|m| &m.id == material)
+                {
+                    m.class = to.clone();
+                }
+            }
+            Self::Drawing { to, .. } => project.drawing = (**to).clone(),
+            Self::Stages { to, .. } => {
+                project.stage_defs = to.0.clone();
+                project.stages = to.1.clone();
+            }
+            Self::Mount { index, from, to } => {
+                let at = from
+                    .as_ref()
+                    .and_then(|f| project.sensors.iter().position(|s| s.id == f.id));
+                put(&mut project.sensors, at, *index, to.as_deref());
             }
             Self::Info { to, .. } => {
                 project.name = to.0.clone();

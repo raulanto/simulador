@@ -55,6 +55,38 @@ impl Plant {
         Ok((id.clone(), EventKind::FaultInjected))
     }
 
+    pub(super) fn set_sensor_fault(
+        &mut self,
+        id: &ElementId,
+        fault: Option<crate::sensor::SensorFault>,
+    ) -> Result<Change, CommandError> {
+        if self.project.mode == Mode::Real {
+            return Err(CommandError::RealMode);
+        }
+        let sensor = self
+            .project
+            .sensor(id)
+            .ok_or_else(|| CommandError::UnknownSensor(id.clone()))?;
+        if fault == Some(crate::sensor::SensorFault::LowBattery) {
+            let wireless = sensor.instrument.as_ref().is_some_and(|i| {
+                self.project
+                    .instruments
+                    .iter()
+                    .any(|t| &t.id == i && t.signal == crate::catalog::Signal::Wireless)
+            });
+            if !wireless {
+                return Err(CommandError::InvalidParameter(
+                    "solo un transmisor inalámbrico tiene batería".into(),
+                ));
+            }
+        }
+        let Some(sensor) = self.project.sensors.iter_mut().find(|s| &s.id == id) else {
+            return Err(CommandError::UnknownSensor(id.clone()));
+        };
+        sensor.fault = fault;
+        Ok((id.clone(), EventKind::SensorFaultSet { fault }))
+    }
+
     pub(super) fn reset_fault(&mut self, id: &ElementId) -> Result<Change, CommandError> {
         match self.project.equipment(id).map(|e| e.state) {
             None => Err(CommandError::UnknownEquipment(id.clone())),
@@ -97,7 +129,7 @@ impl Plant {
         self.run = None;
         self.alerts = crate::alert::AlertBook::default();
         self.readings.clear();
-        self.stage = crate::stage::Stage::E0Preparation;
+        self.stage = self.project.first_stage();
         self.stage_started_s = self.sim_time_s;
         (ElementId::new(PLANT_SOURCE), EventKind::SimulationReset)
     }

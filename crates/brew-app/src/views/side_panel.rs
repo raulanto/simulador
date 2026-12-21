@@ -12,11 +12,13 @@ use ely_gpui_component::{
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use super::{
-    act, batches, board, catalog, layers, materials, projects, requests, sequences, users,
+    act, batches, board, catalog, interlocks, layers, materials, projects, requests, sequences,
+    users,
 };
+use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
 
-const SECTIONS: [(Side, &str, IconName, &str); 9] = [
+const SECTIONS: [(Side, &str, IconName, &str); 12] = [
     (
         Side::Projects,
         "proyectos",
@@ -31,6 +33,12 @@ const SECTIONS: [(Side, &str, IconName, &str); 9] = [
         "Secuencias",
     ),
     (Side::Catalog, "catalogo", IconName::Package, "Catálogo"),
+    (
+        Side::Interlocks,
+        "interbloqueos",
+        IconName::Shield,
+        "Interbloqueos",
+    ),
     (Side::Layers, "capas", IconName::Layers, "Capas"),
     (Side::Materials, "materiales", IconName::Box, "Materiales"),
     (Side::Batches, "lotes", IconName::ClipboardCheck, "Lotes"),
@@ -41,6 +49,8 @@ const SECTIONS: [(Side, &str, IconName, &str); 9] = [
         IconName::Inbox,
         "Solicitudes",
     ),
+    (Side::Drawing, "dibujo", IconName::Pencil, "Dibujo P&ID"),
+    (Side::Help, "ayuda", IconName::Info, "Ayuda"),
 ];
 
 pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
@@ -53,6 +63,18 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
             let count = match side {
                 Side::Requests => plant.requests().len(),
                 Side::Materials => plant.project.inventory.warnings(plant.today()).len(),
+                // Disparados, enclavados o puenteados: lo que pide atención.
+                Side::Interlocks => plant
+                    .project
+                    .interlocks
+                    .iter()
+                    .filter(|il| {
+                        !matches!(
+                            plant.interlock_state(il),
+                            brew_core::InterlockStatus::Ok | brew_core::InterlockStatus::Pending(_)
+                        )
+                    })
+                    .count(),
                 _ => 0,
             };
             bar.item(if count > 0 {
@@ -77,6 +99,16 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                 Some(side) => {
                     w.side = side;
                     w.show_side = true;
+                    // Estas secciones se trabajan en su pestaña; el panel queda de resumen.
+                    let page = match side {
+                        Side::Materials => Some(Sheet::MaterialsPage),
+                        Side::Batches => Some(Sheet::LotsPage),
+                        Side::Users => Some(Sheet::UsersPage),
+                        _ => None,
+                    };
+                    if let Some(page) = page {
+                        w.open_page(page);
+                    }
                 }
                 None => w.show_bottom = !w.show_bottom,
             }
@@ -101,6 +133,11 @@ pub fn side_panel(
         Side::Batches => batches(w, plant, this.clone(), cx).into_any_element(),
         Side::Users => users(w, plant, this.clone(), cx).into_any_element(),
         Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
+        Side::Interlocks => interlocks(w, plant, this.clone(), cx).into_any_element(),
+        Side::Help => crate::views::help::help(w, this.clone(), cx).into_any_element(),
+        Side::Drawing => {
+            crate::views::pid::drawing_panel(w, plant, this.clone(), cx).into_any_element()
+        }
     };
     let title = SECTIONS.iter().find(|s| s.0 == w.side).map_or("", |s| s.3);
     div()

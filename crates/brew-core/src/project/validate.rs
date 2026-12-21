@@ -6,6 +6,7 @@ use super::{Project, SCHEMA_VERSION};
 use crate::condition::Condition;
 use crate::connection::{Connection, Port, PortRef};
 use crate::error::ProjectError;
+use crate::id::ElementId;
 use crate::sensor::Sensor;
 
 impl Project {
@@ -37,8 +38,27 @@ impl Project {
         if let Some(problem) = self.settings.problems().first() {
             return Err(ProjectError::InvalidSettings(problem.text.clone()));
         }
+        if let Some(problem) = self
+            .inventory
+            .warehouse_problem()
+            .or_else(|| self.inventory.class_problem())
+        {
+            return Err(ProjectError::InvalidCatalog(problem));
+        }
         if let Some(problem) = self.catalog.iter().find_map(|t| t.problem()) {
             return Err(ProjectError::InvalidCatalog(problem));
+        }
+        if let Some(problem) = self
+            .instruments
+            .iter()
+            .find_map(|t| t.problem().map(|p| format!("{}: {p}", t.name)))
+        {
+            return Err(ProjectError::InvalidCatalog(problem));
+        }
+        let mut ids: Vec<&ElementId> = self.instruments.iter().map(|t| &t.id).collect();
+        ids.sort();
+        if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
+            return Err(ProjectError::DuplicateId(w[0].clone()));
         }
         for s in &self.sensors {
             self.validate_sensor(s)?;
@@ -51,9 +71,35 @@ impl Project {
         for i in &self.interlocks {
             self.require_equipment(&i.description, &i.equipment_id)?;
             self.validate_conditions(&i.description, &i.conditions)?;
+            if let Some((field, text)) = i.problems(self).into_iter().next() {
+                return Err(ProjectError::InvalidInterlock(format!(
+                    "«{}», {field}: {text}",
+                    i.description
+                )));
+            }
+        }
+        for c in &self.pipe_classes {
+            if let Some((field, text)) = c.problems().into_iter().next() {
+                return Err(ProjectError::InvalidPipe(format!(
+                    "clase {}, {field}: {text}",
+                    c.code
+                )));
+            }
+        }
+        for c in &self.connections {
+            let errors = c
+                .spec
+                .as_ref()
+                .map(|s| crate::piping::check::spec_errors(self, s));
+            if let Some((field, text)) = errors.and_then(|e| e.into_iter().next()) {
+                return Err(ProjectError::InvalidPipe(format!(
+                    "{}, {field}: {text}",
+                    c.id
+                )));
+            }
         }
         for r in &self.stages {
-            let owner = r.stage.code();
+            let owner = &self.stage_code(r.stage);
             self.validate_conditions(owner, &r.entry)?;
             self.validate_conditions(owner, &r.exit)?;
         }
@@ -82,7 +128,8 @@ impl Project {
             .map(|e| (&e.id, Some(&e.tag)))
             .chain(self.sensors.iter().map(|s| (&s.id, Some(&s.tag))))
             .chain(self.connections.iter().map(|c| (&c.id, None)))
-            .chain(self.sequences.iter().map(|s| (&s.id, None)));
+            .chain(self.sequences.iter().map(|s| (&s.id, None)))
+            .chain(self.interlocks.iter().map(|i| (&i.id, None)));
         for (id, tag) in elements {
             if !ids.insert(id) {
                 return Err(ProjectError::DuplicateId(id.clone()));
@@ -144,6 +191,15 @@ impl Project {
                 equipment: s.equipment_id.clone(),
             });
         }
+        if let Some(m) = &s.pipe
+            && (self.connections.iter().all(|c| c.id != m.connection_id)
+                || !(0.0..=100.0).contains(&m.at_pct))
+        {
+            return Err(ProjectError::UnknownReference {
+                owner: s.tag.clone(),
+                id: m.connection_id.clone(),
+            });
+        }
         if s.unit != s.kind.unit() {
             return Err(ProjectError::WrongUnit {
                 sensor: s.id.clone(),
@@ -153,6 +209,23 @@ impl Project {
         }
         if !s.has_valid_params() {
             return Err(ProjectError::InvalidSensor(s.id.clone()));
+        }
+        if let Some(id) = &s.instrument {
+            let t = self
+                .instrument(id)
+                .ok_or_else(|| ProjectError::UnknownReference {
+                    owner: s.tag.clone(),
+                    id: id.clone(),
+                })?;
+            if t.variable != s.kind {
+                return Err(ProjectError::InvalidCatalog(format!(
+                    "{} mide {} pero su instrumento «{}» mide {}",
+                    s.tag,
+                    s.kind.label().to_lowercase(),
+                    t.name,
+                    t.variable.label().to_lowercase()
+                )));
+            }
         }
         Ok(())
     }

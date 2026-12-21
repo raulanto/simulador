@@ -1,34 +1,34 @@
 //! El motor: un paso fijo aplica bombas, tomas, resistencias, intercambiador, glicol y
-//! fermentación sobre los recipientes, y después muestrea los sensores.
+//! fermentación sobre los recipientes, y después muestrea los sensores con la ficha de su
+//! tipo de instrumento (`sensors.rs`). La química del líquido está en `process.rs`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use brew_core::sensor::diagnostic::diagnose;
 use brew_core::{ElementId, EquipmentKind, EquipmentState, Project, Readings, SensorKind};
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::SeedableRng;
 
-use crate::flow::{self, PUMP_LPS, SUPPLY_LPS};
-use crate::sensors::measure;
-use crate::vessel::{AMBIENT_C, Vessel, WATER_DENSITY};
+mod pipe;
+mod pump;
+
+pub use pipe::PipeState;
+use pipe::{Held, InPipe};
+
+use brew_core::piping::PipeObservation;
+
+use crate::flow;
+use crate::process::{condition, ferment, mash};
+use crate::sensors::{Probe, measure};
+use crate::vessel::{Vessel, WATER_CONDUCTIVITY, WATER_DENSITY, WATER_PH};
 
 /// Paso por defecto, en s.
 pub const DEFAULT_DT_S: f64 = 1.0;
-/// Salida del intercambiador de placas con agua de red, en °C.
-const HX_OUT_C: f64 = 20.0;
 const GLYCOL_C: f64 = 0.0;
 const GLYCOL_RATE: f64 = 2e-4;
 /// Regulador del CO₂: sube la presión hasta este valor, en Pa.
-const CO2_REGULATOR_PA: f64 = 150_000.0;
-const CO2_PA_PER_S: f64 = 1_000.0;
-/// Densidad final y velocidad de la fermentación a 20 °C, por s.
-const FINAL_DENSITY: f64 = 1010.0;
-const FERMENT_RATE: f64 = 2e-5;
-/// Conversión del macerado: rango de temperatura, densidad del mosto y velocidad, por s.
-const MASH_RANGE_C: (f64, f64) = (62.0, 72.0);
-/// Puntos de densidad por kg de malta en 1 L (309 L·kg⁻¹ ≈ 37 PPG) y eficiencia supuesta.
-const MALT_POTENTIAL: f64 = 309.0;
-const MASH_EFFICIENCY: f64 = 0.75;
-const MASH_RATE: f64 = 1.5e-3;
+pub(crate) const CO2_REGULATOR_PA: f64 = 150_000.0;
+pub(crate) const CO2_PA_PER_S: f64 = 1_000.0;
 /// Capacidad cuando el recipiente no tiene sensor de nivel, en L.
 const DEFAULT_CAPACITY_L: f64 = 1000.0;
 
@@ -43,7 +43,25 @@ pub struct Simulation {
     flows: BTreeMap<ElementId, f64>,
     /// Temperatura de salida de cada intercambiador por el que pasó fluido.
     hx_out: BTreeMap<ElementId, f64>,
+    /// Lo que pasó por cada tubería en este paso y lo que retiene cada una.
+    pipes: BTreeMap<ElementId, InPipe>,
+    held: BTreeMap<ElementId, Held>,
+    /// Velocidad del paso anterior y la bomba que mueve cada línea (golpe de ariete).
+    velocities: BTreeMap<ElementId, f64>,
+    driven: BTreeMap<ElementId, ElementId>,
+    /// NPSH disponible de cada bomba en marcha, m.
+    npsh: BTreeMap<ElementId, f64>,
+    /// Lo que el motor observó en las líneas en este paso.
+    observed: Vec<PipeObservation>,
     readings: Readings,
+    /// Filtro T90, última lectura y deriva de cada sensor.
+    probes: BTreeMap<ElementId, Probe>,
+    /// Corriente del lazo 4–20 mA de cada sensor en la última lectura.
+    currents: BTreeMap<ElementId, f64>,
+    /// Sensores que tomaron una lectura nueva en el último paso.
+    fresh: Vec<ElementId>,
+    /// Temperatura ambiente y del agua de red, °C (configuración del proyecto).
+    ambient_c: f64,
 }
 
 impl Simulation {
@@ -57,10 +75,24 @@ impl Simulation {
             vessels: BTreeMap::new(),
             flows: BTreeMap::new(),
             hx_out: BTreeMap::new(),
+            pipes: BTreeMap::new(),
+            held: BTreeMap::new(),
+            velocities: BTreeMap::new(),
+            driven: BTreeMap::new(),
+            npsh: BTreeMap::new(),
+            observed: Vec::new(),
             readings: Readings::new(),
+            probes: BTreeMap::new(),
+            currents: BTreeMap::new(),
+            fresh: Vec::new(),
+            ambient_c: project.settings.simulation.ambient_c,
         };
         sim.sync_vessels(project);
         sim
+    }
+
+    pub fn ambient_c(&self) -> f64 {
+        self.ambient_c
     }
 
     /// Tiempo de simulación en s. Se calcula por pasos para no acumular error de redondeo.
@@ -80,8 +112,29 @@ impl Simulation {
         self.flows.get(pump).copied().unwrap_or(0.0)
     }
 
+    /// Lo que observó el motor en las líneas en el último paso.
+    pub fn observations(&self) -> &[PipeObservation] {
+        &self.observed
+    }
+
+    /// NPSH disponible de una bomba en el último paso en que corrió, m.
+    pub fn npsh_m(&self, pump: &ElementId) -> Option<f64> {
+        self.npsh.get(pump).copied()
+    }
+
     pub fn readings(&self) -> &Readings {
         &self.readings
+    }
+
+    /// Sensores que tomaron una lectura nueva en el último paso (los demás conservan la
+    /// anterior: no les tocaba, o no hubo comunicación).
+    pub fn fresh(&self) -> &[ElementId] {
+        &self.fresh
+    }
+
+    /// Corriente del lazo del sensor, en mA (NAMUR NE 43), si ya leyó.
+    pub fn current_ma(&self, sensor: &ElementId) -> Option<f64> {
+        self.currents.get(sensor).copied()
     }
 
     /// Agrega los recipientes nuevos del plano y quita los que ya no están.
@@ -99,7 +152,7 @@ impl Simulation {
                 .map_or(DEFAULT_CAPACITY_L, |s| s.range.max);
             self.vessels
                 .entry(e.id.clone())
-                .or_insert_with(|| Vessel::empty(capacity));
+                .or_insert_with(|| Vessel::empty(capacity).at(self.ambient_c));
         }
     }
 
@@ -109,6 +162,8 @@ impl Simulation {
         self.steps += 1;
         self.flows.clear();
         self.hx_out.clear();
+        self.pipes.clear();
+        self.observed.clear();
         for e in project
             .equipment
             .iter()
@@ -131,13 +186,16 @@ impl Simulation {
                 _ => {}
             }
         }
+        self.water_hammer(project);
+        self.cool_pipes(project, dt);
         for (id, v) in &mut self.vessels {
             let kind = project.equipment(id).map(|e| e.kind);
             if flow::glycol_cooled(project, id) {
                 v.approach(GLYCOL_C, GLYCOL_RATE, dt);
             }
-            v.lose_heat(dt);
+            v.lose_heat(self.ambient_c, dt);
             if v.volume_l > 0.0 {
+                condition(v, dt);
                 match kind {
                     Some(EquipmentKind::Tank) => mash(v, dt),
                     Some(EquipmentKind::Fermenter) => ferment(v, dt),
@@ -149,114 +207,59 @@ impl Simulation {
         &self.readings
     }
 
-    fn pump(&mut self, project: &Project, pump: &ElementId, dt: f64) {
-        let (Some(from), Some(path)) = (
-            flow::upstream(project, pump),
-            flow::downstream(project, pump),
-        ) else {
-            return;
-        };
-        let Some(src) = self.vessels.get_mut(&from) else {
-            return;
-        };
-        let (temp, density) = (src.temp_c, src.density);
-        let moved = src.drain(PUMP_LPS * dt);
-        let temp = match &path.through_hx {
-            Some(hx) => {
-                let out = temp.min(HX_OUT_C);
-                if moved > 0.0 {
-                    self.hx_out.insert(hx.clone(), out);
-                }
-                out
-            }
-            None => temp,
-        };
-        if let Some(dst) = self.vessels.get_mut(&path.to) {
-            dst.fill(moved, temp, density);
-        }
-        self.flows.insert(pump.clone(), moved / dt);
-    }
-
-    fn supply(&mut self, project: &Project, valve: &ElementId, dt: f64) {
-        let Some(path) = flow::downstream(project, valve) else {
-            return;
-        };
-        let Some(dst) = self.vessels.get_mut(&path.to) else {
-            return;
-        };
-        if path.port.starts_with("co2") {
-            dst.pressure_pa = (dst.pressure_pa + CO2_PA_PER_S * dt).min(CO2_REGULATOR_PA);
-        } else {
-            dst.fill(SUPPLY_LPS * dt, AMBIENT_C, WATER_DENSITY);
-        }
-    }
-
-    /// Cada sensor lee según su período; entre lecturas conserva la última.
+    /// El elemento de cada sensor sigue al proceso (o a su perfil de prueba) en cada paso,
+    /// con su filtro T90; el sensor lee según su período y entre lecturas conserva la última.
     fn sample(&mut self, project: &Project) {
+        let ids: BTreeSet<&ElementId> = project.sensors.iter().map(|s| &s.id).collect();
+        self.probes.retain(|id, _| ids.contains(id));
+        self.fresh.clear();
+        let now = self.time_s();
         for s in &project.sensors {
+            let instrument = s
+                .instrument
+                .as_ref()
+                .and_then(|id| project.instruments.iter().find(|i| &i.id == id));
+            let truth = match (&s.sim.profile, &s.pipe) {
+                (Some(p), _) => p.value(now),
+                (None, Some(m)) => self.pipe_truth(s.kind, &m.connection_id),
+                (None, None) => self.truth(s.kind, &s.equipment_id),
+            };
+            let probe = self.probes.entry(s.id.clone()).or_default();
+            let seen = probe.follow(truth, instrument.map_or(0.0, |i| i.response_s), self.dt_s);
             let every = (s.period_s / self.dt_s).round().max(1.0) as u64;
             let due = self.steps.is_multiple_of(every) || !self.readings.contains_key(&s.id);
             if !due {
                 continue;
             }
-            let v = self.vessels.get(&s.equipment_id);
-            let truth = match s.kind {
-                SensorKind::Temperature => v
-                    .map(|v| v.temp_c)
-                    .or_else(|| self.hx_out.get(&s.equipment_id).copied())
-                    .unwrap_or(AMBIENT_C),
-                SensorKind::Level => v.map_or(0.0, |v| v.volume_l),
-                SensorKind::Pressure => v.map_or(0.0, |v| v.pressure_pa),
-                SensorKind::Density => v.map_or(WATER_DENSITY, |v| v.density),
-                SensorKind::Flow => self.flow(&s.equipment_id),
+            let since = self.dt_s * every as f64;
+            let Some(value) = measure(s, instrument, seen, probe, since, &mut self.rng) else {
+                continue;
             };
-            let value = measure(s, truth, &mut self.rng);
+            if let Some(ma) = diagnose(value, s.range, s.fault, true).ma {
+                self.currents.insert(s.id.clone(), ma);
+            }
             self.readings.insert(s.id.clone(), value);
+            self.fresh.push(s.id.clone());
         }
     }
-}
 
-/// Entre 62 y 72 °C la malta de la olla se convierte en azúcar: la densidad sube hacia la que
-/// dan sus kg en el volumen de agua. Sin malta no pasa nada.
-fn mash(v: &mut Vessel, dt: f64) {
-    if v.grist_kg <= 0.0
-        || v.volume_l <= 0.0
-        || !(MASH_RANGE_C.0..=MASH_RANGE_C.1).contains(&v.temp_c)
-    {
-        return;
-    }
-    let converted = v.grist_kg * (MASH_RATE * dt).min(1.0);
-    v.grist_kg -= converted;
-    v.density += converted * MALT_POTENTIAL * MASH_EFFICIENCY / v.volume_l;
-}
-
-/// La levadura baja la densidad hacia la final; más rápido con calor, nada bajo 8 °C.
-fn ferment(v: &mut Vessel, dt: f64) {
-    let activity = ((v.temp_c - 8.0) / 12.0).clamp(0.0, 1.5);
-    if v.density > FINAL_DENSITY {
-        v.density -= (v.density - FINAL_DENSITY) * (FERMENT_RATE * activity * dt).min(1.0);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn mash_needs_malt_and_converts_it_into_density() {
-        let mut v = Vessel::empty(60.0);
-        v.fill(20.0, 67.0, WATER_DENSITY);
-        for _ in 0..600 {
-            mash(&mut v, 1.0);
+    /// El valor real que ve un sensor de la variable `kind` montado en `on`.
+    fn truth(&self, kind: SensorKind, on: &ElementId) -> f64 {
+        let v = self.vessels.get(on);
+        match kind {
+            SensorKind::Temperature => v
+                .map(|v| v.temp_c)
+                .or_else(|| self.hx_out.get(on).copied())
+                .unwrap_or(self.ambient_c),
+            SensorKind::Level => v.map_or(0.0, |v| v.volume_l),
+            SensorKind::Pressure => v.map_or(0.0, |v| v.pressure_pa),
+            SensorKind::Density => v.map_or(WATER_DENSITY, |v| v.density),
+            SensorKind::Flow => self.flow(on),
+            SensorKind::Ph => v.map_or(WATER_PH, |v| v.ph),
+            SensorKind::DissolvedOxygen => v.map_or(0.0, |v| v.oxygen_mg_l),
+            SensorKind::Conductivity => v.map_or(WATER_CONDUCTIVITY, |v| v.conductivity),
+            SensorKind::Co2 => v.map_or(0.0, |v| v.co2_g_l),
+            SensorKind::Turbidity => v.map_or(0.0, |v| v.turbidity),
         }
-        assert_eq!(v.density, WATER_DENSITY, "sin malta no hay mosto");
-        v.grist_kg = 5.0;
-        for _ in 0..20_000 {
-            mash(&mut v, 1.0);
-        }
-        // 5 kg × 309 × 0,75 / 20 L ≈ 58 puntos sobre el agua.
-        let target = WATER_DENSITY + 5.0 * MALT_POTENTIAL * MASH_EFFICIENCY / 20.0;
-        assert!((v.density - target).abs() < 0.5, "{}", v.density);
-        assert!(v.grist_kg < 1e-6);
     }
 }

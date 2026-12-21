@@ -9,6 +9,7 @@ use super::PlantWindow;
 impl PlantWindow {
     /// Con `add` (Mayús) suma o quita de la selección; si no, la reemplaza.
     pub fn select(&mut self, id: ElementId, add: bool) {
+        self.selected_pipe = None;
         if !add {
             self.picked = vec![id.clone()];
             self.selected = Some(id);
