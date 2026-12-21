@@ -125,7 +125,7 @@ pub(super) fn add_sensor(
         resolution: ty.resolution,
         offset: 0.0,
         gain: 1.0,
-        period_s: 1.0,
+        period_s: crate::sensor::sim::default_period_s(ty.variable),
         noise: ty.noise(),
         alarms: Vec::new(),
         display: None,
@@ -133,6 +133,7 @@ pub(super) fn add_sensor(
         location: Default::default(),
         pipe: None,
         calibration: None,
+        sim: Default::default(),
     };
     validated(
         p,

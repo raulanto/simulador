@@ -164,7 +164,7 @@ pub enum EditCommand {
     },
     /// Reemplaza los parámetros de un sensor (umbrales, rango, ruido…), por id.
     SetSensor {
-        sensor: Sensor,
+        sensor: Box<Sensor>,
     },
     /// Potencia nominal de un equipo en W; `None` si no consume.
     SetPower {

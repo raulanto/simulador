@@ -7,12 +7,14 @@ pub mod diagnostic;
 mod kind;
 mod location;
 mod mount;
+pub mod sim;
 
 pub use alarm::{Alarm, AlarmMode, Limit, Priority};
 pub use diagnostic::{Diagnosis, Ne107, SensorFault};
 pub use kind::SensorKind;
 pub use location::Location;
 pub use mount::{Calibration, PipeMount};
+pub use sim::{Profile, SensorSim};
 
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +56,9 @@ pub struct Sensor {
     pub pipe: Option<PipeMount>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub calibration: Option<Calibration>,
+    /// Simulación del instrumento en modo prueba (esquema 13).
+    #[serde(default, skip_serializing_if = "SensorSim::is_default")]
+    pub sim: SensorSim,
 }
 
 impl Sensor {
@@ -82,6 +87,7 @@ impl Sensor {
             && self.gain != 0.0
             && self.period_s > 0.0
             && self.noise >= 0.0
+            && self.sim.problems().is_empty()
     }
 }
 

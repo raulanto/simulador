@@ -21,6 +21,7 @@ pub fn rules_fields() -> impl Iterator<Item = (&'static str, &'static str)> {
     .into_iter()
     .chain(super::alarm_edit::alarm_fields())
     .chain(super::interlock_edit::interlock_fields())
+    .chain(super::sensor_sim::sim_fields())
 }
 
 /// Filtro de estado de la lista de interbloqueos.
@@ -74,6 +75,8 @@ impl PlantWindow {
             return;
         };
         let (offset, gain) = (s.offset, s.gain);
+        let s = s.clone();
+        self.load_sensor_sim(&s, cx);
         for (key, value) in [(CAL_OFFSET, offset), (CAL_GAIN, gain)] {
             if let Some(f) = self.form.field(key) {
                 f.update(cx, |f, cx| f.set_text(format!("{value}"), cx));

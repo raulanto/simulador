@@ -4,7 +4,10 @@
 
 use thiserror::Error;
 
+mod sensor;
 mod store;
+
+pub use sensor::{parse_profile, profile_text};
 
 use crate::{Command, ElementId, Project, Stage, UserId};
 
@@ -67,12 +70,20 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 23] = [
+pub const HELP: [(&str, &str); 25] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
     ("leer TAG", "lectura de un sensor"),
     ("falla TAG", "simula una falla (modo prueba)"),
+    (
+        "sensor TAG forzar 78",
+        "también soltar, ruido σ, deriva X/h, latencia MS [JITTER], perdida 0,1, periodo S, picos P TAM, normal",
+    ),
+    (
+        "sensor TAG perfil seno 60 5 600",
+        "también constante V, rampa DESDE /S, escalon A B SEG, diario MEDIA AMP, quitar; «sensor TAG falla congelado» o «… falla quitar»",
+    ),
     ("restablecer TAG", "restablece la falla"),
     (
         "secuencia iniciar NOMBRE",
@@ -108,7 +119,7 @@ pub const HELP: [(&str, &str); 23] = [
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 25] = [
+const WORDS: [&str; 26] = [
     "encender",
     "apagar",
     "estado",
@@ -134,6 +145,7 @@ const WORDS: [&str; 25] = [
     "traza",
     "usuario",
     "autorizar",
+    "sensor",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -181,6 +193,7 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
                 .ok_or_else(|| ConsoleError::UnknownTag(tag.into()))
         }
         "secuencia" => sequence(&rest, project),
+        "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),
             ["forzar", code] => Stage::ALL

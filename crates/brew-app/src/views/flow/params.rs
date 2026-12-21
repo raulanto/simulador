@@ -92,7 +92,12 @@ pub fn params(
                                     t.value = unit.to_si(v, ctx);
                                 }
                                 this.update(cx, |w, cx| {
-                                    w.run(Command::Edit(EditCommand::SetSensor { sensor }), cx);
+                                    w.run(
+                                        Command::Edit(EditCommand::SetSensor {
+                                            sensor: Box::new(sensor),
+                                        }),
+                                        cx,
+                                    );
                                     cx.notify();
                                 })
                             }),

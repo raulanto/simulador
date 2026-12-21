@@ -61,7 +61,7 @@ pub use project::{Mode, Project, SCHEMA_VERSION};
 pub use readings::Readings;
 pub use sensor::{
     Alarm, AlarmMode, Calibration, Diagnosis, Limit, Location, Ne107, PipeMount, Priority, Sensor,
-    SensorFault, SensorKind,
+    SensorFault, SensorKind, SensorSim,
 };
 pub use sequence::{
     Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,

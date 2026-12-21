@@ -180,7 +180,11 @@ fn sensor_and_power_parameters_are_edited_with_undo() {
     let mut p = plant_with(vec![], vec![]);
     let mut sensor = p.project.sensors[0].clone();
     sensor.alarms.clear();
-    let set = |s| Command::Edit(EditCommand::SetSensor { sensor: s });
+    let set = |s| {
+        Command::Edit(EditCommand::SetSensor {
+            sensor: Box::new(s),
+        })
+    };
     assert_eq!(run(&mut p, set(sensor.clone())), Ok(()));
     assert!(p.project.sensors[0].alarms.is_empty());
     sensor.resolution = -1.0;

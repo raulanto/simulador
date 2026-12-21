@@ -39,6 +39,10 @@ pub(super) fn set_sensor(p: &Project, sensor: &Sensor) -> Result<Edit, CommandEr
             "no se cambia el tipo ni el equipo del sensor".into(),
         ));
     }
+    // La simulación del instrumento solo se toca en modo prueba.
+    if p.mode == crate::Mode::Real && from.sim != sensor.sim {
+        return Err(CommandError::RealMode);
+    }
     if let Some(problem) = super::sensor::tag_problem(p, from, sensor) {
         return Err(CommandError::InvalidParameter(problem));
     }

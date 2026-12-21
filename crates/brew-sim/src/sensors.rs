@@ -1,15 +1,18 @@
 //! Lectura de sensores con la ficha de su tipo de instrumento:
 //! - T90 como filtro de primer orden: τ = T90 / ln 10 = T90 / 2,303, así el 90 % de un escalón
 //!   llega en T90.
-//! - Exactitud como cota del error con k = 2 (≈ 95 %): ruido uniforme de semiancho
-//!   exactitud·√3/2, que da σ = exactitud/2 y nunca la pasa. Si el sensor pide más ruido
-//!   (`noise`), se usa el suyo.
+//! - Ruido gaussiano (Box–Muller) de σ = el mayor entre el `noise` del sensor y exactitud/2
+//!   (la exactitud es la cota con k = 2, ≈ 95 %), recortado en ±2σ: con instrumento, el error
+//!   nunca pasa su exactitud.
 //! - Resolución: la mayor entre la del tipo y la del sensor.
 //! - Saturación en LRV y URV, el rango calibrado del sensor (NAMUR NE 43 lo lleva a 3,8 y
 //!   20,5 mA; la corriente la calcula `brew_core::sensor::diagnostic`).
-//! - Fallas simuladas: deriva, valor congelado, ruido excesivo, sobrerango y bajo rango. El
-//!   lazo abierto y el cortocircuito no cambian el valor: el dominio lo descarta por la
-//!   corriente.
+//! - Deriva por uso (`SensorSim::drift_per_h`), que vuelve a cero al calibrar.
+//! - Fallas simuladas: deriva, valor congelado, ruido excesivo, picos, sobrerango y bajo
+//!   rango; sin comunicación no hay lectura nueva y con batería baja se pierde una de cada
+//!   cuatro. El lazo abierto y el cortocircuito no cambian el valor: el dominio lo descarta
+//!   por la corriente.
+//! - Valor forzado (`SensorSim::forced`): sale tal cual, sin filtro ni ruido.
 //!
 //! Sin tipo de instrumento se usan la resolución y el ruido del sensor, sin filtro.
 
@@ -22,9 +25,15 @@ use rand_chacha::rand_core::RngCore;
 const DRIFT_PER_S: f64 = 1e-5;
 const EXCESS_NOISE: f64 = 10.0;
 
-/// Número uniforme en [-1, 1) a partir del generador sembrado.
-fn unit_noise(rng: &mut ChaCha8Rng) -> f64 {
-    (rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
+/// Número uniforme en (0, 1] a partir del generador sembrado.
+fn uniform(rng: &mut ChaCha8Rng) -> f64 {
+    ((rng.next_u64() >> 11) + 1) as f64 / (1u64 << 53) as f64
+}
+
+/// Normal estándar (Box–Muller), recortada en ±2.
+fn gaussian(rng: &mut ChaCha8Rng) -> f64 {
+    let (u1, u2) = (uniform(rng), uniform(rng));
+    ((-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()).clamp(-2.0, 2.0)
 }
 
 /// Lo que el motor recuerda de cada sensor entre pasos.
@@ -34,8 +43,12 @@ pub struct Probe {
     pub filtered: Option<f64>,
     /// Última lectura, para la falla de valor congelado.
     pub last: Option<f64>,
-    /// Deriva acumulada, en la unidad del sensor.
+    /// Deriva acumulada por la falla «Deriva», en la unidad del sensor.
     pub drift: f64,
+    /// Deriva por uso desde la última calibración.
+    pub wear: f64,
+    /// Marca de la calibración que vio, en ms Unix: si cambia, el uso vuelve a cero.
+    pub calibrated_ms: Option<i64>,
 }
 
 impl Probe {
@@ -53,7 +66,9 @@ impl Probe {
     }
 }
 
-/// Una lectura del sensor a partir del valor que vio el elemento (`seen`, ya filtrado).
+/// Una lectura del sensor a partir del valor que vio el elemento (`seen`, ya filtrado). `dt`
+/// es el tiempo desde la lectura anterior. `None`: no hay lectura nueva (sin comunicación o
+/// batería baja) y vale la anterior.
 pub fn measure(
     sensor: &Sensor,
     instrument: Option<&InstrumentType>,
@@ -61,41 +76,57 @@ pub fn measure(
     probe: &mut Probe,
     dt: f64,
     rng: &mut ChaCha8Rng,
-) -> f64 {
+) -> Option<f64> {
     let span = sensor.range.max - sensor.range.min;
-    let (mut amplitude, resolution) = match instrument {
+    let (mut sigma, resolution) = match instrument {
         Some(i) => (
-            sensor.noise.max(i.accuracy_abs() * 3f64.sqrt() / 2.0),
+            sensor.noise.max(i.accuracy_abs() / 2.0),
             sensor.resolution.max(i.resolution),
         ),
         None => (sensor.noise, sensor.resolution),
     };
+    let calibrated = sensor.calibration.as_ref().map(|c| c.at.as_millisecond());
+    if calibrated != probe.calibrated_ms {
+        probe.calibrated_ms = calibrated;
+        probe.wear = 0.0;
+    }
+    probe.wear += sensor.sim.drift_per_h * dt / 3600.0;
+    let mut spike = 0.0;
     match sensor.fault {
+        Some(SensorFault::CommLoss) => return None,
+        Some(SensorFault::LowBattery) if uniform(rng) <= 0.25 => return None,
         Some(SensorFault::Frozen) => {
             if let Some(last) = probe.last {
-                return last;
+                return Some(last);
             }
         }
+        Some(SensorFault::Spikes) if uniform(rng) <= sensor.sim.spike_chance => {
+            let sign = if uniform(rng) <= 0.5 { -1.0 } else { 1.0 };
+            spike = sign * sensor.sim.spike_size * span;
+        }
         Some(SensorFault::Drift) => probe.drift += span * DRIFT_PER_S * dt,
-        Some(SensorFault::ExcessNoise) => amplitude *= EXCESS_NOISE,
-        Some(SensorFault::OverRange) => return remember(probe, sensor.range.max),
-        Some(SensorFault::UnderRange) => return remember(probe, sensor.range.min),
+        Some(SensorFault::ExcessNoise) => sigma *= EXCESS_NOISE,
+        Some(SensorFault::OverRange) => return Some(remember(probe, sensor.range.max)),
+        Some(SensorFault::UnderRange) => return Some(remember(probe, sensor.range.min)),
         _ => {}
+    }
+    if let Some(v) = sensor.sim.forced {
+        return Some(remember(probe, v));
     }
     if sensor.fault != Some(SensorFault::Drift) {
         probe.drift = 0.0;
     }
-    let raw = sensor.calibrate(seen) + probe.drift + amplitude * unit_noise(rng);
+    let raw = sensor.calibrate(seen) + probe.drift + probe.wear + spike + sigma * gaussian(rng);
     let stepped = if resolution > 0.0 {
         (raw / resolution).round() * resolution
     } else {
         raw
     };
     // + 0.0: un redondeo de -0,2 da -0,0, que no debe mostrarse con signo.
-    remember(
+    Some(remember(
         probe,
         stepped.clamp(sensor.range.min, sensor.range.max) + 0.0,
-    )
+    ))
 }
 
 fn remember(probe: &mut Probe, v: f64) -> f64 {
@@ -133,6 +164,7 @@ mod tests {
             location: Default::default(),
             pipe: None,
             calibration: None,
+            sim: Default::default(),
         }
     }
 
@@ -140,7 +172,7 @@ mod tests {
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let mut probe = Probe::default();
         (0..20)
-            .map(|_| measure(s, i, truth, &mut probe, 1.0, &mut rng))
+            .filter_map(|_| measure(s, i, truth, &mut probe, 1.0, &mut rng))
             .collect()
     }
 
@@ -151,8 +183,8 @@ mod tests {
         assert_eq!(a, read(&s, None, 7, 50.0));
         assert_ne!(a, read(&s, None, 8, 50.0));
         for v in a {
-            // 50 × 1,01 − 0,5 = 50, ± 0,2 de ruido y ± 0,05 de resolución.
-            assert!((v - 50.0).abs() <= 0.25 + 1e-9, "{v}");
+            // 50 × 1,01 − 0,5 = 50, ± 2σ = 0,4 de ruido y ± 0,05 de resolución.
+            assert!((v - 50.0).abs() <= 0.45 + 1e-9, "{v}");
             assert!(((v * 10.0).round() - v * 10.0).abs() < 1e-6);
         }
         assert_eq!(read(&s, None, 1, 500.0)[0], 120.0, "satura en el URV");
@@ -198,11 +230,46 @@ mod tests {
         let first = measure(&s, None, 50.0, &mut probe, 1.0, &mut rng);
         s.fault = Some(SensorFault::Frozen);
         assert_eq!(measure(&s, None, 90.0, &mut probe, 1.0, &mut rng), first);
+        s.fault = Some(SensorFault::CommLoss);
+        assert_eq!(measure(&s, None, 90.0, &mut probe, 1.0, &mut rng), None);
         s.fault = Some(SensorFault::Drift);
         for _ in 0..3600 {
             measure(&s, None, 50.0, &mut probe, 1.0, &mut rng);
         }
-        let drifted = measure(&s, None, 50.0, &mut probe, 1.0, &mut rng);
+        let drifted = measure(&s, None, 50.0, &mut probe, 1.0, &mut rng).unwrap_or_default();
         assert!(drifted > 53.5, "deriva de ~4,3 en una hora: {drifted}");
+    }
+
+    #[test]
+    fn wear_drifts_until_calibrated_spikes_and_forced_value() {
+        let mut s = sensor();
+        s.noise = 0.0;
+        s.sim.drift_per_h = 2.0;
+        let mut rng = ChaCha8Rng::seed_from_u64(4);
+        let mut probe = Probe::default();
+        let mut v = 0.0;
+        for _ in 0..3600 {
+            v = measure(&s, None, 50.0, &mut probe, 1.0, &mut rng).unwrap_or_default();
+        }
+        assert!((v - 52.0).abs() < 0.11, "2 por hora de uso: {v}");
+        s.calibration = Some(brew_core::sensor::Calibration {
+            at: jiff::Timestamp::UNIX_EPOCH,
+            by: None,
+            from: (1.0, 0.0),
+            to: (1.01, -0.5),
+        });
+        let v = measure(&s, None, 50.0, &mut probe, 1.0, &mut rng).unwrap_or_default();
+        assert!((v - 50.0).abs() < 0.11, "calibrar quita el uso: {v}");
+        s.sim.drift_per_h = 0.0;
+        s.sim.spike_chance = 1.0;
+        s.fault = Some(SensorFault::Spikes);
+        let v = measure(&s, None, 50.0, &mut probe, 1.0, &mut rng).unwrap_or_default();
+        assert!((v - 50.0).abs() >= 29.9, "pico de un cuarto del rango: {v}");
+        s.fault = None;
+        s.sim.forced = Some(78.0);
+        assert_eq!(
+            measure(&s, None, 50.0, &mut probe, 1.0, &mut rng),
+            Some(78.0)
+        );
     }
 }

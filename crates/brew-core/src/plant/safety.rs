@@ -65,10 +65,24 @@ impl Plant {
         }
         let sensor = self
             .project
-            .sensors
-            .iter_mut()
-            .find(|s| &s.id == id)
+            .sensor(id)
             .ok_or_else(|| CommandError::UnknownSensor(id.clone()))?;
+        if fault == Some(crate::sensor::SensorFault::LowBattery) {
+            let wireless = sensor.instrument.as_ref().is_some_and(|i| {
+                self.project
+                    .instruments
+                    .iter()
+                    .any(|t| &t.id == i && t.signal == crate::catalog::Signal::Wireless)
+            });
+            if !wireless {
+                return Err(CommandError::InvalidParameter(
+                    "solo un transmisor inalámbrico tiene batería".into(),
+                ));
+            }
+        }
+        let Some(sensor) = self.project.sensors.iter_mut().find(|s| &s.id == id) else {
+            return Err(CommandError::UnknownSensor(id.clone()));
+        };
         sensor.fault = fault;
         Ok((id.clone(), EventKind::SensorFaultSet { fault }))
     }

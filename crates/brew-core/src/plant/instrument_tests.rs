@@ -98,10 +98,23 @@ fn tags_and_instrument_changes_follow_isa_5_1() {
     p.project.sensors[0].instrument = Some(default_instrument(SensorKind::Temperature));
     let mut s = p.project.sensors[0].clone();
     s.tag = "PT-101".into();
-    let bad = edit(&mut p, EditCommand::SetSensor { sensor: s.clone() });
+    let bad = edit(
+        &mut p,
+        EditCommand::SetSensor {
+            sensor: Box::new(s.clone()),
+        },
+    );
     assert!(matches!(bad, Err(CommandError::InvalidParameter(m)) if m.contains("ISA-5.1")));
     s.tag = "TT-110".into();
-    assert_eq!(edit(&mut p, EditCommand::SetSensor { sensor: s }), Ok(()));
+    assert_eq!(
+        edit(
+            &mut p,
+            EditCommand::SetSensor {
+                sensor: Box::new(s)
+            }
+        ),
+        Ok(())
+    );
     // Con un sensor montado, el tipo no cambia de función: cambiaría el sentido del tag.
     let mut ty = p.project.instruments[0].clone();
     ty.function = "I".into();

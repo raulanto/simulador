@@ -2,7 +2,7 @@
 //! fermentación sobre los recipientes, y después muestrea los sensores con la ficha de su
 //! tipo de instrumento (`sensors.rs`). La química del líquido está en `process.rs`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use brew_core::sensor::diagnostic::diagnose;
 use brew_core::{ElementId, EquipmentKind, EquipmentState, Project, Readings, SensorKind};
@@ -58,6 +58,8 @@ pub struct Simulation {
     probes: BTreeMap<ElementId, Probe>,
     /// Corriente del lazo 4–20 mA de cada sensor en la última lectura.
     currents: BTreeMap<ElementId, f64>,
+    /// Sensores que tomaron una lectura nueva en el último paso.
+    fresh: Vec<ElementId>,
 }
 
 impl Simulation {
@@ -80,6 +82,7 @@ impl Simulation {
             readings: Readings::new(),
             probes: BTreeMap::new(),
             currents: BTreeMap::new(),
+            fresh: Vec::new(),
         };
         sim.sync_vessels(project);
         sim
@@ -114,6 +117,12 @@ impl Simulation {
 
     pub fn readings(&self) -> &Readings {
         &self.readings
+    }
+
+    /// Sensores que tomaron una lectura nueva en el último paso (los demás conservan la
+    /// anterior: no les tocaba, o no hubo comunicación).
+    pub fn fresh(&self) -> &[ElementId] {
+        &self.fresh
     }
 
     /// Corriente del lazo del sensor, en mA (NAMUR NE 43), si ya leyó.
@@ -191,18 +200,22 @@ impl Simulation {
         &self.readings
     }
 
-    /// El elemento de cada sensor sigue al proceso en cada paso (filtro T90); el sensor
-    /// lee según su período y entre lecturas conserva la última.
+    /// El elemento de cada sensor sigue al proceso (o a su perfil de prueba) en cada paso,
+    /// con su filtro T90; el sensor lee según su período y entre lecturas conserva la última.
     fn sample(&mut self, project: &Project) {
-        self.probes.retain(|id, _| project.sensor(id).is_some());
+        let ids: BTreeSet<&ElementId> = project.sensors.iter().map(|s| &s.id).collect();
+        self.probes.retain(|id, _| ids.contains(id));
+        self.fresh.clear();
+        let now = self.time_s();
         for s in &project.sensors {
             let instrument = s
                 .instrument
                 .as_ref()
                 .and_then(|id| project.instruments.iter().find(|i| &i.id == id));
-            let truth = match &s.pipe {
-                Some(m) => self.pipe_truth(s.kind, &m.connection_id),
-                None => self.truth(s.kind, &s.equipment_id),
+            let truth = match (&s.sim.profile, &s.pipe) {
+                (Some(p), _) => p.value(now),
+                (None, Some(m)) => self.pipe_truth(s.kind, &m.connection_id),
+                (None, None) => self.truth(s.kind, &s.equipment_id),
             };
             let probe = self.probes.entry(s.id.clone()).or_default();
             let seen = probe.follow(truth, instrument.map_or(0.0, |i| i.response_s), self.dt_s);
@@ -211,11 +224,15 @@ impl Simulation {
             if !due {
                 continue;
             }
-            let value = measure(s, instrument, seen, probe, self.dt_s, &mut self.rng);
+            let since = self.dt_s * every as f64;
+            let Some(value) = measure(s, instrument, seen, probe, since, &mut self.rng) else {
+                continue;
+            };
             if let Some(ma) = diagnose(value, s.range, s.fault, true).ma {
                 self.currents.insert(s.id.clone(), ma);
             }
             self.readings.insert(s.id.clone(), value);
+            self.fresh.push(s.id.clone());
         }
     }
 

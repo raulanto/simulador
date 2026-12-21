@@ -33,7 +33,9 @@ fn run(
 }
 
 fn set(sensor: Sensor) -> Command {
-    Command::Edit(EditCommand::SetSensor { sensor })
+    Command::Edit(EditCommand::SetSensor {
+        sensor: Box::new(sensor),
+    })
 }
 
 fn tone(s: Ne107) -> Tone {

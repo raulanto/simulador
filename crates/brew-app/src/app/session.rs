@@ -28,8 +28,11 @@ impl SimSession {
     pub fn new(project: &Project) -> Self {
         let sim = &project.settings.simulation;
         let speed = Speed::ALL.into_iter().find(|s| s.factor() == sim.speed);
+        let mut driver = SimDriver::new(project, sim.seed, sim.dt_s);
+        // Las marcas de las muestras parten de la hora UTC en que se abre la simulación.
+        driver.set_epoch(jiff::Timestamp::now());
         Self {
-            driver: SimDriver::new(project, sim.seed, sim.dt_s),
+            driver,
             running: false,
             speed: speed.unwrap_or_default(),
             seed: sim.seed,

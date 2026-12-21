@@ -33,10 +33,16 @@ pub enum SensorFault {
     Frozen,
     /// Ruido diez veces mayor que el del instrumento.
     ExcessNoise,
+    /// Picos aislados (outliers) con la probabilidad y el tamaño de `SensorSim`.
+    Spikes,
+    /// Sin comunicación: no llegan lecturas (la última queda vieja).
+    CommLoss,
+    /// Batería baja de un transmisor inalámbrico: se pierde una de cada cuatro lecturas.
+    LowBattery,
 }
 
 impl SensorFault {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 10] = [
         Self::OpenLoop,
         Self::ShortCircuit,
         Self::OverRange,
@@ -44,6 +50,9 @@ impl SensorFault {
         Self::Drift,
         Self::Frozen,
         Self::ExcessNoise,
+        Self::Spikes,
+        Self::CommLoss,
+        Self::LowBattery,
     ];
 
     pub fn label(self) -> &'static str {
@@ -55,6 +64,9 @@ impl SensorFault {
             Self::Drift => "Deriva",
             Self::Frozen => "Valor congelado",
             Self::ExcessNoise => "Ruido excesivo",
+            Self::Spikes => "Picos",
+            Self::CommLoss => "Pérdida de comunicación",
+            Self::LowBattery => "Batería baja",
         }
     }
 }
@@ -152,6 +164,10 @@ pub fn diagnose(value: f64, range: Range, fault: Option<SensorFault>, current: b
         Some(Frozen) => (Ne107::Failure, signal_ma(value, range)),
         Some(ExcessNoise) => (Ne107::OutOfSpecification, signal_ma(value, range)),
         Some(Drift) => (Ne107::MaintenanceRequired, signal_ma(value, range)),
+        Some(Spikes) => (Ne107::OutOfSpecification, signal_ma(value, range)),
+        // El receptor no sabe nada del valor: la última lectura no vale.
+        Some(CommLoss) => (Ne107::Failure, signal_ma(value, range)),
+        Some(LowBattery) => (Ne107::MaintenanceRequired, signal_ma(value, range)),
         None => {
             let ma = signal_ma(value, range);
             let saturated = value > range.max || value < range.min;
@@ -208,6 +224,12 @@ mod tests {
         assert_eq!(d(SensorFault::Drift).status, Ne107::MaintenanceRequired);
         assert!(!d(SensorFault::Frozen).status.reliable());
         assert!(d(SensorFault::ExcessNoise).status.reliable());
+        assert!(!d(SensorFault::CommLoss).status.reliable());
+        assert!(d(SensorFault::Spikes).status.reliable());
+        assert_eq!(
+            d(SensorFault::LowBattery).status,
+            Ne107::MaintenanceRequired
+        );
         assert_eq!(diagnose(40.0, R, None, true).status, Ne107::Ok);
         assert_eq!(diagnose(40.0, R, None, false).ma, None);
         assert_eq!(

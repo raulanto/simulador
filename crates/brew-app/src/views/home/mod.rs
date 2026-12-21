@@ -33,7 +33,7 @@ pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
         .flex_col()
         .min_h_0()
         .child(jellyfish::background(cx))
-        .child(bar::bar(&this, cx))
+        .child(bar::HomeBar { this: this.clone() })
         .child(
             div()
                 .id("inicio-contenido")
@@ -46,11 +46,11 @@ pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
                         .max_w(px(1400.0))
                         .mx_auto()
                         .px_8()
-                        .py_6()
+                        .pb_6()
                         .flex()
                         .flex_col()
                         .gap_6()
-                        .child(hero::hero(cx))
+                        .child(hero::hero(&this, cx))
                         .child(recent::recent(&rows, &this, cx))
                         .child(list::list(w, &rows, this.clone(), cx))
                         .child(templates::templates(db, this, cx))
@@ -62,7 +62,8 @@ pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
                                 .text_xs()
                                 .text_color(colors.fg_muted)
                                 .child(format!(
-                                    "Base del espacio de trabajo: {}",
+                                    "Simulador de planta · versión {} · modo prueba · base del espacio de trabajo: {}",
+                                    env!("CARGO_PKG_VERSION"),
                                     brew_db::default_path().display()
                                 )),
                         ),

@@ -1,7 +1,8 @@
 //! «Sensor <tag>»: identificación ISA-5.1 y montaje, ficha del instrumento, lectura grande con
 //! la corriente del lazo (NE 43) y el estado NE 107, calidad de la lectura, tendencia con
 //! líneas de alarma y estadística, alarmas con su estado y botón de reconocer, interbloqueos y
-//! secuencias que lo usan, calibración y su bitácora. Las acciones de operación (unidad, lugar
+//! secuencias que lo usan, calibración, simulación del instrumento (`sensor_sim.rs`) y su
+//! bitácora. Las acciones de operación (unidad, lugar
 //! de lectura, simular falla y modo de cada alarma) son las del inspector.
 
 use brew_core::catalog::isa;
@@ -155,7 +156,7 @@ pub fn sensor_sheet(
             cx,
         )),
     );
-    let body = vec![
+    let mut body = vec![
         id.into_any_element(),
         sheet.into_any_element(),
         reading.into_any_element(),
@@ -164,8 +165,9 @@ pub fn sensor_sheet(
         usage(plant, s, this, cx),
         actions.into_any_element(),
         calibration.into_any_element(),
-        log.into_any_element(),
     ];
+    body.extend(super::sensor_sim::sections(w, plant, s, cx));
+    body.push(log.into_any_element());
     form::sheet(
         "hoja-sensor",
         format!("Sensor {}", s.tag),
@@ -177,11 +179,19 @@ pub fn sensor_sheet(
             allowed: can_cal,
             blocked: (!can_cal).then(|| "Calibrar pide el permiso «Editar reglas».".into()),
             notice: w.status.clone(),
-            extra: vec![("Editar alarmas", ButtonVariant::Outline, true, |w, cx| {
-                if let Some(id) = w.form.rules.view.clone() {
-                    w.open_alarms(id, cx);
-                }
-            })],
+            extra: vec![
+                ("Editar alarmas", ButtonVariant::Outline, true, |w, cx| {
+                    if let Some(id) = w.form.rules.view.clone() {
+                        w.open_alarms(id, cx);
+                    }
+                }),
+                (
+                    "Aplicar simulación",
+                    ButtonVariant::Outline,
+                    can_cal,
+                    |w, cx| w.apply_sensor_sim(cx),
+                ),
+            ],
         },
         this,
         cx,

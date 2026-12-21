@@ -50,12 +50,14 @@ pub enum Signal {
     Pulse,
     /// Contacto seco (interruptores).
     Contact,
+    /// Inalámbrico con batería (WirelessHART, IEC 62591).
+    Wireless,
     /// Sin señal: solo indicación local.
     Local,
 }
 
 impl Signal {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Current4To20,
         Self::Current4To20Hart,
         Self::Voltage0To10,
@@ -63,6 +65,7 @@ impl Signal {
         Self::IoLink,
         Self::Pulse,
         Self::Contact,
+        Self::Wireless,
         Self::Local,
     ];
 
@@ -75,6 +78,7 @@ impl Signal {
             Self::IoLink => "IO-Link (IEC 61131-9)",
             Self::Pulse => "Pulsos",
             Self::Contact => "Contacto seco",
+            Self::Wireless => "Inalámbrico con batería (WirelessHART, IEC 62591)",
             Self::Local => "Indicación local, sin señal",
         }
     }

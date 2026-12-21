@@ -77,6 +77,7 @@ pub fn sensor(id: &str, on: &str) -> Sensor {
         location: Default::default(),
         pipe: None,
         calibration: None,
+        sim: Default::default(),
     }
 }
 

@@ -9,4 +9,6 @@ pub enum IoError {
     NoReading(ElementId),
     #[error("equipo inexistente: {0}")]
     UnknownEquipment(ElementId),
+    #[error("no se pudo enviar: {0}")]
+    Transport(String),
 }

@@ -17,6 +17,7 @@ pub mod pipe_edit;
 mod pipe_route;
 mod resize;
 pub mod rules_form;
+pub mod sensor_sim;
 mod sequence_diagram;
 mod sequence_edit;
 pub mod sequence_window;

@@ -7,6 +7,7 @@ mod conditions;
 mod interlock;
 mod sensor;
 mod sensor_parts;
+mod sensor_sim;
 
 pub use alarms::alarm_form;
 pub use interlock::{interlock_form, status_tone};
