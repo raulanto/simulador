@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "brew-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "brew-core",
  "brew-db",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "brew-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "serde",
@@ -725,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "brew-db"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "brew-core",
  "brew-io",
@@ -739,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "brew-io"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "brew-core",
  "brew-sim",
@@ -750,7 +750,7 @@ dependencies = [
 
 [[package]]
 name = "brew-sim"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "brew-core",
  "jiff",
@@ -759,7 +759,7 @@ dependencies = [
 
 [[package]]
 name = "brew-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "brew-core",
  "jiff",
