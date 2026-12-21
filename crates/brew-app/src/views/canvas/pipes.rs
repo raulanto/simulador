@@ -30,7 +30,7 @@ pub fn route(w: &PlantWindow, plant: &Plant, c: &Connection) -> Option<Vec<(f32,
     let view = w.viewport;
     let side = |id, right: bool| {
         let e = plant.project.equipment(id)?;
-        if e.style.hidden {
+        if !w.shows(plant, e) {
             return None;
         }
         let (dx, dy) = w.drag_offset_mm(&e.id);

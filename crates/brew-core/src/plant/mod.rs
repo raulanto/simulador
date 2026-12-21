@@ -39,6 +39,8 @@ mod design_tests;
 #[cfg(test)]
 mod diagnostic_tests;
 #[cfg(test)]
+mod drawing_tests;
+#[cfg(test)]
 mod edit_tests;
 #[cfg(test)]
 mod graph_tests;

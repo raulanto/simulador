@@ -163,6 +163,7 @@ impl Edit {
                     m.class = to.clone();
                 }
             }
+            Self::Drawing { to, .. } => project.drawing = (**to).clone(),
             Self::Stages { to, .. } => {
                 project.stage_defs = to.0.clone();
                 project.stages = to.1.clone();

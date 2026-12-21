@@ -1,5 +1,5 @@
 {
-  "schema": 14,
+  "schema": 15,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -4158,5 +4158,177 @@
       "min_temp_c": -20.0,
       "max_temp_c": 120.0
     }
-  ]
+  ],
+  "drawing": {
+    "areas": [
+      {
+        "id": "sitio",
+        "code": "CV",
+        "name": "Cervecería",
+        "level": "Site",
+        "points": [
+          {
+            "x": -300.0,
+            "y": -150.0
+          },
+          {
+            "x": 5250.0,
+            "y": -150.0
+          },
+          {
+            "x": 5250.0,
+            "y": 1850.0
+          },
+          {
+            "x": -300.0,
+            "y": 1850.0
+          }
+        ],
+        "series": 0
+      },
+      {
+        "id": "area-100",
+        "code": "100",
+        "name": "Cocimiento",
+        "level": "Area",
+        "parent": "sitio",
+        "points": [
+          {
+            "x": -150.0,
+            "y": 0.0
+          },
+          {
+            "x": 3250.0,
+            "y": 0.0
+          },
+          {
+            "x": 3250.0,
+            "y": 1700.0
+          },
+          {
+            "x": -150.0,
+            "y": 1700.0
+          }
+        ],
+        "series": 100
+      },
+      {
+        "id": "area-200",
+        "code": "200",
+        "name": "Fermentación",
+        "level": "Area",
+        "parent": "sitio",
+        "points": [
+          {
+            "x": 3250.0,
+            "y": 0.0
+          },
+          {
+            "x": 4200.0,
+            "y": 0.0
+          },
+          {
+            "x": 4200.0,
+            "y": 1700.0
+          },
+          {
+            "x": 3250.0,
+            "y": 1700.0
+          }
+        ],
+        "series": 200
+      },
+      {
+        "id": "area-300",
+        "code": "300",
+        "name": "Maduración y servicio",
+        "level": "Area",
+        "parent": "sitio",
+        "points": [
+          {
+            "x": 4200.0,
+            "y": 0.0
+          },
+          {
+            "x": 5100.0,
+            "y": 0.0
+          },
+          {
+            "x": 5100.0,
+            "y": 1700.0
+          },
+          {
+            "x": 4200.0,
+            "y": 1700.0
+          }
+        ],
+        "series": 300
+      }
+    ],
+    "annotations": [],
+    "signals": [
+      {
+        "id": "senal-001",
+        "from": "tt-101",
+        "to": "eh-101",
+        "kind": "Electric"
+      },
+      {
+        "id": "senal-002",
+        "from": "tt-103",
+        "to": "eh-103",
+        "kind": "Electric"
+      },
+      {
+        "id": "senal-003",
+        "from": "tt-201",
+        "to": "xv-201",
+        "kind": "Electric"
+      },
+      {
+        "id": "senal-004",
+        "from": "pt-301",
+        "to": "xv-301",
+        "kind": "Pneumatic"
+      }
+    ],
+    "guides": [],
+    "sheet": {
+      "show": true,
+      "size": "A3",
+      "orientation": "Landscape",
+      "scale": 20,
+      "origin": {
+        "x": -1500.0,
+        "y": -1500.0
+      },
+      "title": {
+        "title": "Cervecería HERMS",
+        "subtitle": "Diagrama de tuberías e instrumentación",
+        "number": "PID-HERMS-001",
+        "owner": "",
+        "drawn_by": "",
+        "checked_by": "",
+        "approved_by": "",
+        "date": "2026-12-21",
+        "sheet": 1,
+        "sheets": 1
+      },
+      "revisions": [
+        {
+          "code": "A",
+          "date": "2026-12-21",
+          "description": "Emisión inicial",
+          "by": ""
+        }
+      ],
+      "notes": [
+        "Dimensiones en mm.",
+        "Identificación de instrumentos según ANSI/ISA-5.1; la forma de la burbuja dice dónde se lee.",
+        "Servicios y colores de tubería según ISO 20560-1; designación DN-servicio-número-clase-aislamiento.",
+        "Símbolos de equipo según ISO 10628-2.",
+        "Áreas según el modelo físico ISA-88; cada área numera sus equipos de su código a su código + 99."
+      ]
+    }
+  }
 }

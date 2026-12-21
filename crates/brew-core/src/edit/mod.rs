@@ -2,6 +2,7 @@
 //! que sabe aplicarse, invertirse y describirse como evento.
 
 mod apply;
+mod drawing;
 mod event;
 mod history;
 mod material_class;
@@ -153,6 +154,12 @@ pub enum Edit {
         from: Box<(Vec<crate::stage::StageDef>, Vec<crate::stage::StageRule>)>,
         to: Box<(Vec<crate::stage::StageDef>, Vec<crate::stage::StageRule>)>,
     },
+    /// El dibujo del P&ID antes y después, con lo que cambió en palabras.
+    Drawing {
+        label: String,
+        from: Box<crate::drawing::Drawing>,
+        to: Box<crate::drawing::Drawing>,
+    },
     /// Montar (`from` vacío) o quitar (`to` vacío) un sensor, en su posición de la lista.
     Mount {
         index: usize,
@@ -281,6 +288,11 @@ impl Edit {
                 to: from,
             },
             Self::Stages { from, to } => Self::Stages { from: to, to: from },
+            Self::Drawing { label, from, to } => Self::Drawing {
+                label: format!("Deshacer: {label}"),
+                from: to,
+                to: from,
+            },
             Self::Batch { label, edits } => Self::Batch {
                 label,
                 edits: edits.iter().rev().map(Edit::inverse).collect(),

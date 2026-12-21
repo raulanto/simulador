@@ -218,6 +218,40 @@ pub enum EditCommand {
     RemoveWarehouse {
         warehouse_id: ElementId,
     },
+    /// Crea o reemplaza un área del plano (por id).
+    SetArea {
+        area: Box<crate::drawing::Area>,
+    },
+    /// Quita un área que no contenga otras (sus equipos se quedan donde están).
+    RemoveArea {
+        area_id: ElementId,
+    },
+    /// Pone a los equipos del área los tags de su serie y lleva con ellos los de su lazo.
+    RenumberArea {
+        area_id: ElementId,
+    },
+    /// Crea o reemplaza una anotación (texto, llamada, cota o nube).
+    SetAnnotation {
+        annotation: Box<crate::drawing::Annotation>,
+    },
+    RemoveAnnotation {
+        annotation_id: ElementId,
+    },
+    /// Crea o reemplaza una línea de señal ISA-5.1.
+    SetSignal {
+        signal: Box<crate::drawing::SignalLine>,
+    },
+    RemoveSignal {
+        signal_id: ElementId,
+    },
+    /// Hoja, marco, cuadro de rotulación, revisiones y notas.
+    SetSheet {
+        sheet: Box<crate::drawing::Sheet>,
+    },
+    /// Las guías de dibujo del plano.
+    SetGuides {
+        guides: Vec<crate::drawing::Guide>,
+    },
     /// Las etapas del proyecto en orden, con sus condiciones (alta, edición, orden y bajas).
     SetStages {
         defs: Vec<crate::stage::StageDef>,
@@ -307,7 +341,16 @@ impl EditCommand {
             Self::SetAlarms { sensor_id, .. } => Some(sensor_id),
             Self::SetInterlock { interlock } => Some(&interlock.equipment_id),
             Self::RemoveInterlock { interlock_id } => Some(interlock_id),
-            Self::SetProjectInfo { .. } | Self::SetStages { .. } => None,
+            Self::SetProjectInfo { .. }
+            | Self::SetStages { .. }
+            | Self::SetSheet { .. }
+            | Self::SetGuides { .. } => None,
+            Self::SetArea { area } => Some(&area.id),
+            Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),
+            Self::SetAnnotation { annotation } => Some(&annotation.id),
+            Self::RemoveAnnotation { annotation_id } => Some(annotation_id),
+            Self::SetSignal { signal } => Some(&signal.id),
+            Self::RemoveSignal { signal_id } => Some(signal_id),
             Self::SetWarehouse { warehouse } => Some(&warehouse.id),
             Self::RemoveWarehouse { warehouse_id } => Some(warehouse_id),
             Self::SetMaterialClass { class } => Some(&class.id),

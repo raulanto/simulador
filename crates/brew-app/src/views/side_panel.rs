@@ -18,7 +18,7 @@ use super::{
 use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
 
-const SECTIONS: [(Side, &str, IconName, &str); 10] = [
+const SECTIONS: [(Side, &str, IconName, &str); 11] = [
     (
         Side::Projects,
         "proyectos",
@@ -49,6 +49,7 @@ const SECTIONS: [(Side, &str, IconName, &str); 10] = [
         IconName::Inbox,
         "Solicitudes",
     ),
+    (Side::Help, "ayuda", IconName::Info, "Ayuda"),
 ];
 
 pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
@@ -132,6 +133,7 @@ pub fn side_panel(
         Side::Users => users(w, plant, this.clone(), cx).into_any_element(),
         Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
         Side::Interlocks => interlocks(w, plant, this.clone(), cx).into_any_element(),
+        Side::Help => crate::views::help::help(w, this.clone(), cx).into_any_element(),
     };
     let title = SECTIONS.iter().find(|s| s.0 == w.side).map_or("", |s| s.3);
     div()

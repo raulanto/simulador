@@ -1,0 +1,240 @@
+//! Lo que el P&ID agrega al plano: áreas (polígono punteado con relleno tenue y etiqueta
+//! código – nombre), líneas de señal ISA-5.1 entre burbujas y equipos, anotaciones (texto,
+//! llamada, cota y nube de revisión) y la vista previa del trazo con la herramienta en curso.
+
+use brew_core::drawing::{AnnotationKind, SignalKind};
+use brew_core::{ElementId, Plant, PositionMm};
+use ely_gpui_component::theme::ActiveTheme;
+use gpui::{
+    AnyElement, App, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled,
+    div, prelude::FluentBuilder, px,
+};
+
+use super::stroke::{Pattern, Stroke};
+use crate::app::store_form::Sheet;
+use crate::app::{PlantWindow, Tool};
+use crate::scale::{self, format_length};
+use crate::theme::user_color;
+
+fn to_px(w: &PlantWindow, p: PositionMm) -> (f32, f32) {
+    w.viewport.to_view(scale::to_canvas(p))
+}
+
+/// Centro de un equipo o de la burbuja de un sensor, en px.
+fn end(w: &PlantWindow, plant: &Plant, id: &ElementId) -> Option<(f32, f32)> {
+    if let Some(s) = plant.project.sensor(id) {
+        return super::bubbles::center(w, plant, s);
+    }
+    let e = plant.project.equipment(id).filter(|e| w.shows(plant, e))?;
+    let (dx, dy) = w.drag_offset_mm(&e.id);
+    Some(to_px(
+        w,
+        PositionMm {
+            x: e.position.x + dx + e.size.width / 2.0,
+            y: e.position.y + dy + e.size.height / 2.0,
+        },
+    ))
+}
+
+/// Festón de la nube de revisión alrededor del rectángulo `a`–`b`.
+fn cloud(a: (f32, f32), b: (f32, f32)) -> Vec<(f32, f32)> {
+    let (x0, y0, x1, y1) = (a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1));
+    let corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)];
+    let mut out = Vec::new();
+    for c in corners.windows(2) {
+        let (dx, dy) = (c[1].0 - c[0].0, c[1].1 - c[0].1);
+        let len = dx.hypot(dy).max(1.0);
+        let n = (len / 16.0).ceil().max(1.0) as usize;
+        let (nx, ny) = (dy / len, -dx / len);
+        for k in 0..n {
+            for j in 0..=6 {
+                let t = (k as f32 + j as f32 / 6.0) / n as f32;
+                let bump = (j as f32 / 6.0 * std::f32::consts::PI).sin() * 5.0;
+                out.push((c[0].0 + dx * t + nx * bump, c[0].1 + dy * t + ny * bump));
+            }
+        }
+    }
+    out
+}
+
+pub fn strokes(w: &PlantWindow, plant: &Plant, cx: &App) -> Vec<Stroke> {
+    let colors = &cx.theme().colors;
+    let d = &plant.project.drawing;
+    let mut out = Vec::new();
+    if w.pid.show_areas {
+        for a in d.areas.iter().filter(|a| !a.hidden) {
+            let color = a.color.map(user_color).unwrap_or(colors.accent);
+            let pts = a.points.iter().map(|p| to_px(w, *p)).collect();
+            let picked = w.form.pid.area.as_ref() == Some(&a.id);
+            out.push(
+                Stroke::line(pts, if picked { 2.5 } else { 1.5 }, color)
+                    .dashed()
+                    .closed(Some(color.opacity(0.04))),
+            );
+        }
+    }
+    if w.pid.show_signals {
+        for l in &d.signals {
+            let (Some(a), Some(b)) = (end(w, plant, &l.from), end(w, plant, &l.to)) else {
+                continue;
+            };
+            // En escuadra: horizontal y luego vertical.
+            let mut s = Stroke::line(vec![a, (b.0, a.1), b], 1.2, colors.fg);
+            s.pattern = match l.kind {
+                SignalKind::Process => Pattern::Solid,
+                k => Pattern::Signal(k),
+            };
+            out.push(s);
+        }
+    }
+    if w.pid.show_notes {
+        for n in &d.annotations {
+            let pts: Vec<_> = n.points.iter().map(|p| to_px(w, *p)).collect();
+            match (n.kind, pts.as_slice()) {
+                (AnnotationKind::Callout, [a, b, ..]) => {
+                    out.push(Stroke::line(vec![*a, *b], 1.0, colors.fg));
+                    out.push(Stroke::rect(
+                        (a.0 - 2.0, a.1 - 2.0),
+                        (a.0 + 2.0, a.1 + 2.0),
+                        2.0,
+                        colors.fg,
+                    ));
+                }
+                (AnnotationKind::Dimension, [a, b, ..]) => {
+                    out.push(Stroke::line(vec![*a, *b], 1.0, colors.fg));
+                    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                    let l = dx.hypot(dy).max(1.0);
+                    let (nx, ny) = (-dy / l * 6.0, dx / l * 6.0);
+                    for p in [a, b] {
+                        out.push(Stroke::line(
+                            vec![(p.0 - nx, p.1 - ny), (p.0 + nx, p.1 + ny)],
+                            1.0,
+                            colors.fg,
+                        ));
+                    }
+                }
+                (AnnotationKind::Cloud, [a, b, ..]) => {
+                    out.push(Stroke::line(cloud(*a, *b), 1.2, colors.danger));
+                }
+                _ => {}
+            }
+        }
+    }
+    // Vista previa del trazo en curso.
+    let mut draft: Vec<_> = w.pid.draw.iter().map(|p| to_px(w, *p)).collect();
+    if !draft.is_empty() {
+        if let Some(h) = w.pid.hover {
+            draft.push(to_px(w, h));
+        }
+        let preview = match (w.tool, draft.as_slice()) {
+            (Tool::Area | Tool::Annotate(AnnotationKind::Cloud), [a, b, ..]) => {
+                Stroke::rect(*a, *b, 1.5, colors.accent).dashed()
+            }
+            _ => Stroke::line(draft, 1.5, colors.accent).dashed(),
+        };
+        out.push(preview);
+    }
+    out
+}
+
+fn label(at: (f32, f32), color: gpui::Hsla, text: String) -> gpui::Div {
+    div()
+        .absolute()
+        .left(px(at.0))
+        .top(px(at.1))
+        .px_1()
+        .text_xs()
+        .whitespace_nowrap()
+        .text_color(color)
+        .child(text)
+}
+
+pub fn labels(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: Entity<PlantWindow>,
+    cx: &App,
+) -> Vec<AnyElement> {
+    let colors = &cx.theme().colors;
+    let d = &plant.project.drawing;
+    let mut out = Vec::new();
+    if w.pid.show_areas {
+        for a in d.areas.iter().filter(|a| !a.hidden) {
+            let (min, _) = a.bounds();
+            let color = a.color.map(user_color).unwrap_or(colors.accent);
+            let (id, this) = (a.id.clone(), this.clone());
+            let lock = if a.locked { " · bloqueada" } else { "" };
+            out.push(
+                label(
+                    to_px(w, min),
+                    color,
+                    format!("{} · {}{lock}", a.title(), a.level.label()),
+                )
+                .id(format!("etiqueta-{}", a.id))
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .cursor_pointer()
+                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                    cx.stop_propagation();
+                    this.update(cx, |w, cx| {
+                        w.pick_area(Some(id.clone()), cx);
+                        w.open_areas();
+                        cx.notify();
+                    })
+                })
+                .into_any_element(),
+            );
+        }
+    }
+    if !w.pid.show_notes {
+        return out;
+    }
+    for n in &d.annotations {
+        let pts: Vec<_> = n.points.iter().map(|p| to_px(w, *p)).collect();
+        let (at, text) = match (n.kind, pts.as_slice()) {
+            (AnnotationKind::Text, [a, ..]) => (*a, n.text.clone()),
+            (AnnotationKind::Callout, [_, b, ..]) => ((b.0 + 2.0, b.1 - 8.0), n.text.clone()),
+            (AnnotationKind::Dimension, [a, b, ..]) => {
+                let extra = if n.text.is_empty() {
+                    String::new()
+                } else {
+                    format!(" {}", n.text)
+                };
+                (
+                    ((a.0 + b.0) / 2.0 - 20.0, (a.1 + b.1) / 2.0 - 16.0),
+                    format!("{}{extra}", format_length(n.length_mm())),
+                )
+            }
+            (AnnotationKind::Cloud, [a, b, ..]) => (
+                (a.0.max(b.0) + 4.0, a.1.min(b.1) - 14.0),
+                format!("△ {}", n.text),
+            ),
+            _ => continue,
+        };
+        let (id, this) = (n.id.clone(), this.clone());
+        let picked = w.form.pid.note.as_ref() == Some(&n.id);
+        out.push(
+            label(
+                at,
+                if n.kind == AnnotationKind::Cloud {
+                    colors.danger
+                } else {
+                    colors.fg
+                },
+                text,
+            )
+            .id(format!("nota-{}", n.id))
+            .when(picked, |d| d.border_1().border_color(colors.accent))
+            .cursor_pointer()
+            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                cx.stop_propagation();
+                this.update(cx, |w, cx| {
+                    w.pick_note(Some(id.clone()), cx);
+                    w.open_sheet(Sheet::Marks);
+                    cx.notify();
+                })
+            })
+            .into_any_element(),
+        );
+    }
+    out
+}

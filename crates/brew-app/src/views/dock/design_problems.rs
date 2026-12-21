@@ -1,6 +1,7 @@
 //! Vista «Problemas de diseño»: los errores y avisos de diseño de todas las líneas (PN, material,
-//! velocidad, pendiente, reducciones, tramos muertos, cruces, designaciones). Clic en una fila:
-//! elige la tubería en el plano; doble clic: abre su pestaña de línea.
+//! velocidad, pendiente, reducciones, tramos muertos, cruces, designaciones) y los de
+//! nomenclatura (tags ISA-5.1, series por área, señales). Clic en una fila: elige la tubería o
+//! el equipo en el plano; doble clic: abre su pestaña de línea o la guía de nomenclatura.
 
 use brew_core::Plant;
 use brew_core::piping::check::{self, Level};
@@ -62,7 +63,44 @@ pub fn design_problems(
             .child(div().w_48().flex_none().truncate().child(name))
             .child(div().flex_1().min_w_0().child(x.text))
     });
-    let rows: Vec<_> = rows.collect();
+    // Nomenclatura (tags, áreas y señales): clic elige el equipo; doble clic abre la guía.
+    let names = brew_core::drawing::name_problems(p)
+        .into_iter()
+        .enumerate()
+        .map(|(i, x)| {
+            let (target, this) = (
+                p.sensor(&x.id)
+                    .map_or(x.id.clone(), |s| s.equipment_id.clone()),
+                this.clone(),
+            );
+            div()
+                .id(("problema-nombre", id as usize * 4096 + 2048 + i))
+                .flex()
+                .items_center()
+                .gap_2()
+                .py_1()
+                .text_sm()
+                .border_b_1()
+                .border_color(colors.border)
+                .hover(|s| s.bg(colors.surface))
+                .on_mouse_down(MouseButton::Left, move |e, _, cx| {
+                    let double = e.click_count == 2;
+                    this.update(cx, |w, cx| {
+                        w.select(target.clone(), false);
+                        if double {
+                            w.open_sheet(crate::app::store_form::Sheet::NamingGuide);
+                        }
+                        cx.notify();
+                    })
+                })
+                .child(Badge::new("Nomenclatura").tone(Tone::Warning))
+                .child(div().w_48().flex_none().truncate().child(x.tag))
+                .child(div().flex_1().min_w_0().child(x.message))
+        });
+    let rows: Vec<_> = rows
+        .map(IntoElement::into_any_element)
+        .chain(names.map(IntoElement::into_any_element))
+        .collect();
     let empty = rows.is_empty().then(|| {
         div()
             .text_sm()

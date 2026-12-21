@@ -96,6 +96,7 @@ impl EventKind {
             }
             Self::ModeChanged { mode } => format!("Modo {}", mode.label()),
             Self::SimulationReset => "Simulación reiniciada: todo apagado, primera etapa".into(),
+            Self::DrawingChanged { label } => label.clone(),
             Self::WarehouseSaved { code } => format!("Almacén {code} guardado"),
             Self::WarehouseRemoved { code } => format!("Almacén {code} quitado"),
             Self::MaterialClassSaved { code } => format!("Clase de material {code} guardada"),

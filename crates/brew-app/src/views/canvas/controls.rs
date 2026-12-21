@@ -1,5 +1,5 @@
 //! Controles que flotan sobre el plano: herramientas arriba a la izquierda, el aviso de la
-//! herramienta al lado, el minimapa abajo a la izquierda y el zoom con la escala abajo a la derecha.
+//! herramienta al lado, la barra del P&ID debajo, el minimapa abajo a la izquierda y el zoom con la escala abajo a la derecha.
 
 use brew_core::Plant;
 use ely_gpui_component::{
@@ -213,7 +213,7 @@ pub fn controls(
     let on_align = this.clone();
     let align = (count >= 2).then(|| {
         float(cx)
-            .top(px(80.0))
+            .top(px(116.0))
             .left(px(36.0))
             .px_2()
             .child(
@@ -231,7 +231,7 @@ pub fn controls(
                 }),
             )
     });
-    let (zoom_to, fit_to) = (this.clone(), this);
+    let (zoom_to, fit_to, pid_this) = (this.clone(), this.clone(), this);
     let scale_text = format!(
         "Escala: 100 px = {} · cuadrícula {}",
         format_length(scale::mm_per_px(w.viewport.zoom) * 100.0),
@@ -264,7 +264,8 @@ pub fn controls(
                     })
                 }),
         );
-    let mut out = vec![palette.into_any_element(), zoom.into_any_element()];
+    let pid = super::pid_bar::bar(w, &pid_this, float(cx).top(px(72.0)).left(px(36.0)));
+    let mut out = vec![palette.into_any_element(), pid, zoom.into_any_element()];
     out.extend(map.map(IntoElement::into_any_element));
     out.extend(note.map(IntoElement::into_any_element));
     out.extend(align.map(IntoElement::into_any_element));

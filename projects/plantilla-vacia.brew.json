@@ -1,5 +1,5 @@
 {
-  "schema": 14,
+  "schema": 15,
   "name": "Proyecto vacío",
   "mode": "Test",
   "equipment": [],
@@ -864,5 +864,35 @@
       "min_temp_c": -20.0,
       "max_temp_c": 120.0
     }
-  ]
+  ],
+  "drawing": {
+    "areas": [],
+    "annotations": [],
+    "signals": [],
+    "guides": [],
+    "sheet": {
+      "show": false,
+      "size": "A3",
+      "orientation": "Landscape",
+      "scale": 20,
+      "origin": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "title": {
+        "title": "",
+        "subtitle": "",
+        "number": "",
+        "owner": "",
+        "drawn_by": "",
+        "checked_by": "",
+        "approved_by": "",
+        "date": "",
+        "sheet": 1,
+        "sheets": 1
+      },
+      "revisions": [],
+      "notes": []
+    }
+  }
 }

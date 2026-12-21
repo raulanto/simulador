@@ -35,6 +35,9 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
     if let Some(edit) = plan_design(command, p, grid) {
         return edit;
     }
+    if let Some(edit) = super::drawing::plan_drawing(command, p) {
+        return edit;
+    }
     match command {
         EditCommand::AddEquipment {
             component_id,

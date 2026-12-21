@@ -28,12 +28,20 @@ pub fn overlay(
     cx: &App,
 ) -> impl IntoElement {
     let size = w.canvas_size.clone();
+    let origin = w.pid.origin.clone();
     let drawn = pipes::styled(w, plant, cx);
+    let (paper, paper_text) = super::sheet_frame::sheet(w, plant, cx);
+    let mut marks = paper;
+    marks.extend(super::pid_draw::strokes(w, plant, cx));
     let (moving, up, out) = (this.clone(), this.clone(), this.clone());
     let end = |this: Entity<PlantWindow>| {
         move |_: &gpui::MouseUpEvent, _: &mut gpui::Window, cx: &mut App| {
             this.update(cx, |w, cx| {
-                w.drag_end();
+                if w.pid.guide_drag.is_some() {
+                    w.end_guide_drag();
+                } else {
+                    w.drag_end();
+                }
                 cx.notify();
             })
         }
@@ -44,7 +52,7 @@ pub fn overlay(
         .on_mouse_move(move |ev: &MouseMoveEvent, _, cx| {
             if ev.pressed_button == Some(MouseButton::Left) {
                 moving.update(cx, |w, cx| {
-                    if w.drag_to(xy(ev.position)) {
+                    if w.drag_guide(xy(ev.position)) || w.drag_to(xy(ev.position)) {
                         cx.notify();
                     }
                 });
@@ -55,23 +63,29 @@ pub fn overlay(
         .child(
             canvas(
                 move |bounds, window, _| {
+                    origin.set((f32::from(bounds.origin.x), f32::from(bounds.origin.y)));
                     let measured = (f32::from(bounds.size.width), f32::from(bounds.size.height));
                     if size.get() != measured {
                         size.set(measured);
                         window.refresh();
                     }
                 },
-                move |bounds, _, window, _| pipes::paint(&drawn, bounds, window),
+                move |bounds, _, window, _| {
+                    super::stroke::paint(&marks, bounds, window);
+                    pipes::paint(&drawn, bounds, window);
+                },
             )
             .absolute()
             .size_full(),
         )
+        .children(paper_text)
+        .children(super::pid_draw::labels(w, plant, this.clone(), cx))
         .children(
             plant
                 .project
                 .equipment
                 .iter()
-                .filter(|e| !e.style.hidden)
+                .filter(|e| w.shows(plant, e))
                 .map(|e| equipment(w, plant, e, this.clone(), cx)),
         )
         .children(if w.show_pipe_labels {
@@ -87,6 +101,7 @@ pub fn overlay(
             Vec::new()
         })
         .children(guides(w))
+        .children(super::drawing_input::input(w, plant, this, cx))
 }
 
 /// Líneas a las que se pega lo que se arrastra.

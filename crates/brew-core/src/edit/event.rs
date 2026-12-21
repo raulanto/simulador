@@ -201,6 +201,12 @@ impl Edit {
                 material.clone(),
                 EventKind::MaterialClassAssigned { class: to.clone() },
             ),
+            Self::Drawing { label, .. } => (
+                ElementId::new("plano"),
+                EventKind::DrawingChanged {
+                    label: label.clone(),
+                },
+            ),
             Self::Stages { to, .. } => (
                 ElementId::new("etapas"),
                 EventKind::StagesChanged {

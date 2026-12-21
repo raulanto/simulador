@@ -265,5 +265,10 @@ pub fn open(
         Sheet::MaterialsPage => crate::views::pages::materials_page(w, plant, &this, cx),
         Sheet::LotsPage => crate::views::pages::lots_page(w, plant, &this, cx),
         Sheet::UsersPage => crate::views::pages::users_page(w, plant, &this, cx),
+        Sheet::Areas => crate::views::pid::areas_page(w, plant, &this, cx),
+        Sheet::PageSetup => crate::views::pid::page_setup(w, plant, &this, cx),
+        Sheet::Marks => crate::views::pid::marks_page(w, plant, &this, cx),
+        Sheet::Legend => crate::views::pid::legend_page(w, plant, &this, cx),
+        Sheet::NamingGuide => crate::views::pid::naming_guide(w, plant, &this, cx),
     })
 }

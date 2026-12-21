@@ -7,6 +7,7 @@ pub mod command;
 pub mod condition;
 pub mod connection;
 pub mod console;
+pub mod drawing;
 pub mod edit;
 pub mod equipment;
 pub mod error;
@@ -60,8 +61,8 @@ pub use production::{Batch, BatchCommand, BatchStatus, Recipe, RecipeLine};
 pub use project::{Mode, Project, SCHEMA_VERSION};
 pub use readings::Readings;
 pub use sensor::{
-    Alarm, AlarmMode, Calibration, Diagnosis, Limit, Location, Ne107, PipeMount, Priority, Sensor,
-    SensorFault, SensorKind, SensorSim,
+    Alarm, AlarmMode, BubbleLine, BubbleShape, Calibration, Diagnosis, Limit, Location, Ne107,
+    PipeMount, Priority, Sensor, SensorFault, SensorKind, SensorSim,
 };
 pub use sequence::{
     Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,

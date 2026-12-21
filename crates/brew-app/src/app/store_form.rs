@@ -109,6 +109,16 @@ pub enum Sheet {
     LotsPage,
     /// Pestaña de trabajo «Usuarios y roles».
     UsersPage,
+    /// Áreas del plano (ISA-88) con su numeración.
+    Areas,
+    /// Hoja, marco, cuadro de rotulación, revisiones y notas.
+    PageSetup,
+    /// Líneas de señal y anotaciones.
+    Marks,
+    /// Leyenda generada del proyecto.
+    Legend,
+    /// Guía de nomenclatura con el asistente de tags.
+    NamingGuide,
 }
 
 #[derive(Default)]
@@ -147,6 +157,8 @@ pub struct StoreForm {
     pub class: super::class_edit::ClassForm,
     /// Selección y filtros de las pestañas de Materiales y Lotes.
     pub pages: super::pages::PageState,
+    /// Áreas, hoja, anotaciones, señales y asistente de tags del P&ID.
+    pub pid: super::pid_form::PidForm,
 }
 
 impl StoreForm {
@@ -194,6 +206,8 @@ impl PlantWindow {
             .chain(super::warehouse_edit::warehouse_fields())
             .chain(super::class_edit::class_fields())
             .chain(super::pages::page_fields())
+            .chain(super::pid::pid_fields())
+            .chain(super::pid_form::pid_form_fields())
         {
             let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
             self.form.fields.push((key, f));

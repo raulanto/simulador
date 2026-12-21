@@ -170,6 +170,10 @@ pub enum EventKind {
         mode: Mode,
     },
     SimulationReset,
+    /// Cambio del dibujo del P&ID (área, hoja, señal, anotación o guías), en palabras.
+    DrawingChanged {
+        label: String,
+    },
     /// Almacén con sus ubicaciones guardado o quitado.
     WarehouseSaved {
         code: String,

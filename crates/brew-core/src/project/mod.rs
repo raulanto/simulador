@@ -24,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 14;
+pub const SCHEMA_VERSION: u32 = 15;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -82,6 +82,9 @@ pub struct Project {
     /// Clases de tubería del proyecto (esquema 12).
     #[serde(default)]
     pub pipe_classes: Vec<crate::piping::PipeClass>,
+    /// Dibujo del P&ID (esquema 15): áreas, hoja, líneas de señal, anotaciones y guías.
+    #[serde(default)]
+    pub drawing: crate::drawing::Drawing,
 }
 
 impl Project {
@@ -106,6 +109,7 @@ impl Project {
             settings: Default::default(),
             instruments: crate::catalog::base_instruments(),
             pipe_classes: crate::piping::base_pipe_classes(),
+            drawing: Default::default(),
         }
     }
 

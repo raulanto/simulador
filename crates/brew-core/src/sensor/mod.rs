@@ -12,7 +12,7 @@ pub mod sim;
 pub use alarm::{Alarm, AlarmMode, Limit, Priority};
 pub use diagnostic::{Diagnosis, Ne107, SensorFault};
 pub use kind::SensorKind;
-pub use location::Location;
+pub use location::{BubbleLine, BubbleShape, Location};
 pub use mount::{Calibration, PipeMount};
 pub use sim::{Profile, SensorSim};
 

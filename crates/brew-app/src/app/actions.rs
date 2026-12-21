@@ -41,6 +41,7 @@ impl PlantWindow {
     pub fn set_tool(&mut self, tool: Tool) {
         self.tool = tool;
         self.measure_from = None;
+        self.pid.draw.clear();
         self.gesture = Gesture::Idle;
     }
 
@@ -48,7 +49,7 @@ impl PlantWindow {
     pub fn press_equipment(&mut self, id: ElementId, at: (f32, f32), add: bool) {
         match self.tool {
             Tool::Measure => self.pick_for_measure(id),
-            Tool::Hand => {}
+            Tool::Hand | Tool::Area | Tool::Polygon | Tool::Annotate(_) => {}
             Tool::Connect => self.select(id, false),
             Tool::Select => {
                 // Pulsar algo ya elegido arrastra toda la selección.

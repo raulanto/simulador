@@ -18,7 +18,7 @@ pub(super) fn find<'a>(p: &'a Project, id: &ElementId) -> Result<&'a Equipment, 
 /// El equipo, si no está bloqueado: lo bloqueado no se mueve, no cambia de tamaño ni se borra.
 pub(super) fn unlocked<'a>(p: &'a Project, id: &ElementId) -> Result<&'a Equipment, CommandError> {
     let e = find(p, id)?;
-    if e.style.locked {
+    if e.style.locked || p.in_locked_area(e) {
         return Err(CommandError::Locked(e.tag.clone()));
     }
     Ok(e)

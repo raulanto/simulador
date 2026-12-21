@@ -1,6 +1,6 @@
 //! Atajos: Ctrl+Z / Ctrl+Y, Ctrl+D, Ctrl+C / Ctrl+V, Supr, Ctrl+J (panel inferior), Ctrl+W y Ctrl+Tab
 //! (pestañas de documento), Ctrl+Mayús+5
-//! (dividirlo) y flechas (1 mm, o 10 mm
+//! (dividirlo), Esc (soltar el trazo o la herramienta), Enter (cerrar el polígono) y flechas (1 mm, o 10 mm
 //! con Mayús). Solo cuando el foco está en la ventana y no en un campo de texto.
 
 use brew_core::Command;
@@ -27,6 +27,8 @@ pub enum Shortcut {
     CloseTab,
     /// Pasa a la pestaña siguiente.
     NextTab,
+    /// Cierra el polígono que se dibuja.
+    Finish,
 }
 
 pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
@@ -50,6 +52,7 @@ pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
         (false, "up") => Shortcut::Nudge(0.0, -step),
         (false, "down") => Shortcut::Nudge(0.0, step),
         (false, "escape") => Shortcut::Escape,
+        (false, "enter") => Shortcut::Finish,
         _ => return None,
     })
 }
@@ -90,7 +93,16 @@ impl PlantWindow {
                 self.show_bottom = true;
                 self.dock.split_active();
             }
+            Shortcut::Finish => self.pid_finish(),
             Shortcut::Escape => {
+                // Primero suelta el trazo a medias; con nada a medias, vuelve a seleccionar.
+                if !self.pid.draw.is_empty() {
+                    self.pid_cancel();
+                    return true;
+                }
+                if super::pid::draws(self.tool) {
+                    self.set_tool(super::Tool::Select);
+                }
                 self.picked.clear();
                 self.selected = None;
                 self.selected_pipe = None;

@@ -9,6 +9,7 @@ mod design;
 mod equipment;
 mod instrument;
 pub mod isa;
+pub mod isa_letters;
 
 pub use base_instruments::{base_instruments, default_instrument};
 pub use design::Design;

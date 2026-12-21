@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 18] = [
+    pub const ALL: [Sheet; 23] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -31,6 +31,11 @@ impl Sheet {
         Sheet::MaterialsPage,
         Sheet::LotsPage,
         Sheet::UsersPage,
+        Sheet::Areas,
+        Sheet::PageSetup,
+        Sheet::Marks,
+        Sheet::Legend,
+        Sheet::NamingGuide,
     ];
 
     pub fn id(self) -> &'static str {
@@ -53,6 +58,11 @@ impl Sheet {
             Sheet::MaterialsPage => "doc-pag-materiales",
             Sheet::LotsPage => "doc-pag-lotes",
             Sheet::UsersPage => "doc-pag-usuarios",
+            Sheet::Areas => "doc-areas",
+            Sheet::PageSetup => "doc-hoja",
+            Sheet::Marks => "doc-senales",
+            Sheet::Legend => "doc-leyenda",
+            Sheet::NamingGuide => "doc-nomenclatura",
         }
     }
 
@@ -78,6 +88,11 @@ impl Sheet {
             Sheet::MaterialsPage => IconName::Box,
             Sheet::LotsPage => IconName::ClipboardCheck,
             Sheet::UsersPage => IconName::Users,
+            Sheet::Areas => IconName::LayoutGrid,
+            Sheet::PageSetup => IconName::FileText,
+            Sheet::Marks => IconName::Pencil,
+            Sheet::Legend => IconName::ListChecks,
+            Sheet::NamingGuide => IconName::Info,
         }
     }
 }
@@ -137,6 +152,11 @@ impl PlantWindow {
             Sheet::MaterialsPage => "Materiales".into(),
             Sheet::LotsPage => "Lotes".into(),
             Sheet::UsersPage => "Usuarios y roles".into(),
+            Sheet::Areas => "Áreas del plano".into(),
+            Sheet::PageSetup => "Hoja y rótulo".into(),
+            Sheet::Marks => "Señales y anotaciones".into(),
+            Sheet::Legend => "Leyenda".into(),
+            Sheet::NamingGuide => "Guía de nomenclatura".into(),
         }
     }
 

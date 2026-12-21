@@ -15,6 +15,8 @@ mod keys;
 mod layout;
 mod operate;
 pub mod pages;
+pub mod pid;
+pub mod pid_form;
 pub mod pipe_edit;
 mod pipe_route;
 mod resize;
@@ -55,6 +57,12 @@ pub enum Tool {
     /// Muestra los puertos para unir una salida con una entrada.
     Connect,
     Measure,
+    /// Área rectangular: dos clics en esquinas opuestas.
+    Area,
+    /// Área poligonal: un clic por vértice; doble clic o Enter la cierra.
+    Polygon,
+    /// Anotación: texto (un clic), llamada, cota o nube (dos clics).
+    Annotate(brew_core::drawing::AnnotationKind),
 }
 
 /// Lo que hace el puntero ahora mismo sobre el plano.
@@ -124,6 +132,7 @@ pub enum Side {
     Users,
     Requests,
     Interlocks,
+    Help,
 }
 
 pub struct PlantWindow {
@@ -157,6 +166,8 @@ pub struct PlantWindow {
     pub show_symbols: bool,
     /// Capa «Designaciones»: la designación de cada línea sobre la tubería.
     pub show_pipe_labels: bool,
+    /// Herramientas, capas y estado del dibujo P&ID.
+    pub pid: pid::PidState,
     /// Franja de estado bajo la barra: pestaña, fijada u oculta.
     pub strip: strip::Strip,
     pub inspector_tab: InspectorTab,
@@ -248,6 +259,7 @@ impl PlantWindow {
             show_map: true,
             show_instruments: true,
             show_pipe_labels: true,
+            pid: Default::default(),
             strip: strip::Strip::default(),
             show_symbols: true,
             inspector_tab: InspectorTab::General,
