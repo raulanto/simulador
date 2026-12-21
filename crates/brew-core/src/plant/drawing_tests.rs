@@ -183,3 +183,40 @@ fn signals_need_both_ends() {
         .is_err()
     );
 }
+
+#[test]
+fn an_equipment_put_in_an_area_by_hand_ignores_its_position_until_released() {
+    let mut p = plant();
+    for (code, a, b) in [
+        ("200", at(-100.0, -100.0), at(5000.0, 5000.0)),
+        ("300", at(9000.0, 9000.0), at(9500.0, 9500.0)),
+    ] {
+        assert_eq!(
+            run(
+                &mut p,
+                EditCommand::SetArea {
+                    area: area(code, a, b)
+                }
+            ),
+            Ok(())
+        );
+    }
+    let tk = p.project.equipment[0].clone();
+    let code = |p: &Plant| p.project.area_of(&tk).map(|a| a.code.clone());
+    assert_eq!(code(&p).as_deref(), Some("200"));
+    let put = |area: Option<&str>| EditCommand::AssignArea {
+        equipment_id: tk.id.clone(),
+        area_id: area.map(|c| ElementId::new(format!("area-{c}"))),
+    };
+    assert_eq!(run(&mut p, put(Some("300"))), Ok(()));
+    assert_eq!(code(&p).as_deref(), Some("300"));
+    assert!(run(&mut p, put(Some("999"))).is_err(), "área que no existe");
+    assert_eq!(run(&mut p, put(None)), Ok(()));
+    assert_eq!(code(&p).as_deref(), Some("200"));
+    assert_eq!(
+        p.execute(Command::Undo, user("admin"), Timestamp::UNIX_EPOCH)
+            .map(|_| ()),
+        Ok(())
+    );
+    assert_eq!(code(&p).as_deref(), Some("300"));
+}

@@ -83,6 +83,11 @@ impl Edit {
                     e.tag = to.clone();
                 }
             }
+            Self::Ports { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.ports = to.clone();
+                }
+            }
             Self::Constraints { id, to, .. } => {
                 if let Some(e) = project.equipment_mut(id) {
                     e.constraints = *to;

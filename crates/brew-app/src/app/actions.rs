@@ -1,6 +1,6 @@
 //! Lo que hacen los gestos y botones. Toda modificación del proyecto pasa por un `Command`.
 
-use brew_core::{Command, EditCommand, ElementId, PortRef, SizeMm, measure};
+use brew_core::{Command, EditCommand, ElementId, SizeMm, measure};
 use ely_gpui_component::canvas::{Frame, Viewport};
 use jiff::Timestamp;
 
@@ -11,6 +11,8 @@ impl PlantWindow {
     pub fn run(&mut self, command: Command) {
         let Ok(plant) = &mut self.plant else { return };
         let result = plant.execute(command, self.user.clone(), Timestamp::now());
+        // Un cambio aceptado con una pestaña de documento activa la deja sin cambios pendientes.
+        self.dirty.saved |= result.is_ok() && self.form.sheet.is_some();
         self.status = result.err().map(|e| e.to_string());
         // Lo seleccionado pudo desaparecer al quitar o deshacer.
         if let Some(id) = &self.selected
@@ -104,23 +106,6 @@ impl PlantWindow {
     }
 
     /// Una salida empieza una conexión; una entrada la termina.
-    pub fn press_port(&mut self, port: PortRef, out: bool) {
-        match (out, self.gesture.clone()) {
-            (true, _) => {
-                self.status = Some(format!(
-                    "Conectando desde {}.{}: elige una entrada",
-                    port.element_id, port.port_id
-                ));
-                self.gesture = Gesture::Wiring { from: port };
-            }
-            (false, Gesture::Wiring { from }) => {
-                self.gesture = Gesture::Idle;
-                self.edit(EditCommand::Connect { from, to: port });
-            }
-            (false, _) => self.status = Some("Empieza la conexión en una salida".into()),
-        }
-    }
-
     pub fn resize_by(&mut self, id: ElementId, size: SizeMm, dw: f64, dh: f64) {
         self.edit(EditCommand::ResizeEquipment {
             equipment_id: id,

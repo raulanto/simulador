@@ -1,4 +1,5 @@
-//! Asistente «Nuevo proyecto» (`Wizard` de Ely, paso a paso con Atrás y Siguiente) y la
+//! Asistente «Nuevo proyecto» (`Steps` de Ely con botones propios Atrás, Siguiente y Crear, porque
+//! los del `Wizard` de Ely vienen en inglés) y la
 //! configuración del proyecto abierto (las mismas secciones en `Tabs`, en su pestaña de documento). Validar es del dominio
 //! (`brew_core::setup`); aquí solo se muestra lo que falta.
 
@@ -13,7 +14,7 @@ use brew_core::setup::Step;
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     forms::Choice,
-    navigation::{Tabs, Wizard},
+    navigation::{Steps, Tabs},
     theme::ActiveTheme,
     typography::Heading,
 };
@@ -127,38 +128,70 @@ pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoE
     let s = &w.setup;
     let body = {
         let step = Step::ALL.get(s.step).copied().unwrap_or(Step::General);
-        let wizard = Wizard::new(
-            "asistente",
-            Step::ALL.iter().map(|s| Choice::new(s.label(), s.label())),
-            s.step,
-            {
-                let this = this.clone();
-                move |to, _, cx| {
-                    this.update(cx, |w, cx| {
+        let (current, last) = (s.step, Step::ALL.len() - 1);
+        let go = |to: usize| {
+            let this = this.clone();
+            move |_: &gpui::ClickEvent, _: &mut gpui::Window, cx: &mut App| {
+                this.update(cx, |w, cx| {
+                    w.setup_step(to, cx);
+                    cx.notify();
+                })
+            }
+        };
+        let jump = this.clone();
+        let finish = this.clone();
+        let wizard = div()
+            .flex()
+            .flex_col()
+            .gap_6()
+            .child(
+                Steps::new(
+                    "asistente-pasos",
+                    Step::ALL.iter().map(|s| Choice::new(s.label(), s.label())),
+                    current,
+                )
+                .on_select(move |to, _, cx| {
+                    jump.update(cx, |w, cx| {
                         w.setup_step(to, cx);
                         cx.notify();
                     })
-                }
-            },
-            {
-                let this = this.clone();
-                move |_, cx| {
-                    this.update(cx, |w, cx| {
-                        w.finish_wizard(cx);
-                        cx.notify();
-                    })
-                }
-            },
-        )
-        .content(
-            div()
-                .flex()
-                .flex_col()
-                .gap_3()
-                .child(Heading::h4(step.label()))
-                .child(errors(w, cx))
-                .child(page(step, w, &this, cx)),
-        );
+                }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .child(Heading::h4(step.label()))
+                    .child(errors(w, cx))
+                    .child(page(step, w, &this, cx)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        Button::new("asistente-atras", "Atrás")
+                            .variant(ButtonVariant::Ghost)
+                            .disabled(current == 0)
+                            .on_click(go(current.saturating_sub(1))),
+                    )
+                    .child(if current == last {
+                        Button::new("asistente-crear", "Crear proyecto")
+                            .variant(ButtonVariant::Primary)
+                            .on_click(move |_, _, cx| {
+                                finish.update(cx, |w, cx| {
+                                    w.finish_wizard(cx);
+                                    cx.notify();
+                                })
+                            })
+                    } else {
+                        Button::new("asistente-siguiente", "Siguiente")
+                            .variant(ButtonVariant::Primary)
+                            .on_click(go(current + 1))
+                    }),
+            );
         div()
             .flex()
             .flex_col()

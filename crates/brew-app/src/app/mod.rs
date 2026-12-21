@@ -5,9 +5,11 @@ pub mod alarm_edit;
 mod catalog_edit;
 pub mod class_edit;
 mod design;
+mod dirty;
 pub mod dock;
 pub mod documents;
 mod drag;
+mod export;
 pub mod home;
 mod instrument_edit;
 pub mod interlock_edit;
@@ -17,9 +19,10 @@ mod operate;
 pub mod pages;
 pub mod pid;
 pub mod pid_form;
+mod pipe_draw;
 pub mod pipe_edit;
 mod pipe_route;
-mod resize;
+pub mod resize;
 pub mod rules_form;
 pub mod sensor_sim;
 mod sequence_diagram;
@@ -33,6 +36,7 @@ pub mod store_form;
 pub mod strip;
 mod terminal;
 mod terminal_store;
+mod ui_state;
 pub mod warehouse_edit;
 pub mod workspace;
 
@@ -40,7 +44,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use brew_core::{ElementId, Measurement, Plant, PortRef, UserId};
+use brew_core::{ElementId, Measurement, Plant, PortRef, PositionMm, UserId};
 use ely_gpui_component::canvas::Viewport;
 use gpui::{Context, FocusHandle, Task, Window};
 
@@ -77,9 +81,10 @@ pub enum Gesture {
         start: (f32, f32),
         now: (f32, f32),
     },
-    /// Se eligió una salida; falta la entrada.
+    /// Se eligió una salida; falta la entrada. `points`: quiebres puestos con clics, en mm.
     Wiring {
         from: PortRef,
+        points: Vec<PositionMm>,
     },
     /// Arrastre del asa de la esquina inferior derecha: cambia el tamaño.
     Resizing {
@@ -194,6 +199,8 @@ pub struct PlantWindow {
     pub user: UserId,
     /// Recepción, ajustes y alta de usuarios.
     pub form: store_form::StoreForm,
+    /// Cambios sin guardar de las pestañas de documento.
+    pub dirty: dirty::Dirty,
     /// Ventana del editor de secuencias, si está abierta.
     pub editor: Option<gpui::WindowHandle<sequence_window::SequenceWindow>>,
     /// La consola pidió abrir el editor en esta secuencia (se abre con el contexto).
@@ -231,11 +238,17 @@ impl PlantWindow {
                 .map_or(&brew_core::Project::new(""), |p| &p.project),
         );
         let ticker = cx.spawn(async move |this, cx| {
+            let mut n = 0u32;
             loop {
                 cx.background_executor().timer(TICK).await;
+                n = n.wrapping_add(1);
                 let alive = this.update(cx, |w, cx| {
                     if w.advance(TICK.as_secs_f64()) {
                         cx.notify();
+                    }
+                    // Cada 2 s guarda el estado de la interfaz si cambió.
+                    if n.is_multiple_of(10) {
+                        w.persist_ui();
                     }
                 });
                 if alive.is_err() {
@@ -279,6 +292,7 @@ impl PlantWindow {
             status: None,
             user,
             form: Default::default(),
+            dirty: Default::default(),
             editor: None,
             open_editor: None,
             db: None,

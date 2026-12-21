@@ -38,7 +38,7 @@ pub const COMPONENT: [(&str, &str); 8] = [
 ];
 
 /// Datos de diseño de un tipo de equipo; cuáles se ven depende de su clase (ISO 14224).
-pub const DESIGN: [(&str, &str); 13] = [
+pub const DESIGN: [(&str, &str); 14] = [
     ("dis-volumen", "Volumen nominal en L"),
     ("dis-presion", "Presión de diseño manométrica en kPa"),
     ("dis-temperatura", "Temperatura de diseño en °C"),
@@ -49,6 +49,7 @@ pub const DESIGN: [(&str, &str); 13] = [
     ("dis-kv", "Kv en m³/h"),
     ("dis-caudal", "Caudal nominal en L/s"),
     ("dis-altura", "Altura nominal en m"),
+    ("dis-npsh", "NPSH requerido en m"),
     ("dis-tension", "Tensión en V"),
     ("dis-fases", "1 o 3"),
     ("dis-ip", "Por ejemplo IP55"),
@@ -76,7 +77,7 @@ pub const INSTRUMENT: [(&str, &str); 12] = [
 ];
 
 /// Alta o edición que se abre como pestaña de documento (`app/documents.rs`, `views/form`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Sheet {
     Component,
     Instrument,
@@ -209,7 +210,15 @@ impl PlantWindow {
             .chain(super::pid::pid_fields())
             .chain(super::pid_form::pid_form_fields())
         {
-            let f = cx.new(|cx| TextInput::new(window, cx).placeholder(hint));
+            let f = cx.new(|cx| {
+                let f = TextInput::new(window, cx).placeholder(hint);
+                // El texto de una anotación puede tener varias líneas (Mayús+Intro).
+                if key == super::pid_form::MARK_TEXT {
+                    f.multi_line(1, 6)
+                } else {
+                    f
+                }
+            });
             // Intro guarda el texto de una anotación o el nombre de un área (en sitio o en el panel).
             if matches!(key, super::pid_form::MARK_TEXT | super::pid_form::AREA_NAME) {
                 cx.subscribe(

@@ -85,7 +85,7 @@ pub fn route(
                     .on_click(act(this, move |w| w.remove_waypoint(id.clone(), i))),
             )
     });
-    let (add, flat) = (c.id.clone(), c.id.clone());
+    let (add, flat, around) = (c.id.clone(), c.id.clone(), c.id.clone());
     div()
         .flex()
         .flex_col()
@@ -108,10 +108,16 @@ pub fn route(
                         .variant(ButtonVariant::Ghost)
                         .disabled(!can || knots.is_empty())
                         .on_click(act(this, move |w| w.straighten(flat.clone()))),
+                )
+                .child(
+                    Button::new("reenrutar", "Reenrutar")
+                        .variant(ButtonVariant::Ghost)
+                        .disabled(!can)
+                        .on_click(act(this, move |w| w.reroute(around.clone()))),
                 ),
         )
         .child(muted(
-            "Arrastra los cuadros de los quiebres en el plano para mover el recorrido; al soltar se ajusta a la cuadrícula. Elevaciones y accesorios: «Editar la línea».",
+            "Arrastra los cuadros de los quiebres en el plano para mover el recorrido; al soltar se ajusta a la cuadrícula. «Reenrutar» busca un recorrido en ángulo recto que esquive los demás equipos. Elevaciones y accesorios: «Editar la línea».",
             cx,
         ))
         .into_any_element()

@@ -1,6 +1,7 @@
-//! Pestaña «General»: tipo, posición, tamaño, potencia y los botones de ancho y alto.
+//! Pestaña «General»: tipo, área (por posición o puesta a mano), posición, tamaño, potencia y
+//! los botones de ancho y alto.
 
-use brew_core::{Equipment, Plant};
+use brew_core::{EditCommand, Equipment, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     theme::ActiveTheme,
@@ -32,6 +33,7 @@ pub fn general(
         .flex_col()
         .gap_2()
         .child(row("Tipo", e.kind.label().into(), cx))
+        .child(area_row(e, plant, this, cx))
         .child(row(
             "Posición",
             format!("{:.0}, {:.0} mm", e.position.x, e.position.y),
@@ -52,6 +54,47 @@ pub fn general(
             cx,
         ))
         .child(resize_buttons(e, plant.grid().step_mm, this))
+}
+
+/// Área del equipo y quién la decide: su posición o una asignación a mano, con el menú para
+/// cambiarla o volver a la automática.
+fn area_row(
+    e: &Equipment,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> impl IntoElement {
+    let p = &plant.project;
+    let by_hand = p.assigned_area(e).is_some();
+    let shown = p.area_of(e).map_or("Sin área".to_string(), |a| a.title());
+    let how = if by_hand { "a mano" } else { "por posición" };
+    let options = std::iter::once((None, "Automática (por posición)".to_string())).chain(
+        p.drawing
+            .areas
+            .iter()
+            .map(|a| (Some(a.id.clone()), a.title())),
+    );
+    let id = e.id.clone();
+    div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap_2()
+        .text_sm()
+        .child(div().text_color(cx.theme().colors.fg_muted).child("Área"))
+        .child(crate::views::rules::menu(
+            format!("area-equipo-{}", e.id),
+            format!("{shown} ({how})"),
+            options,
+            !e.style.locked,
+            this,
+            move |w, area_id, _| {
+                w.edit(EditCommand::AssignArea {
+                    equipment_id: id.clone(),
+                    area_id,
+                })
+            },
+        ))
 }
 
 fn resize_buttons(e: &Equipment, step: f64, this: &Entity<PlantWindow>) -> impl IntoElement {

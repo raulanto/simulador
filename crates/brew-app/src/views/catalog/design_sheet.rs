@@ -10,7 +10,7 @@ use crate::app::PlantWindow;
 use crate::views::form::{self, Field, field};
 
 /// Cada dato con el campo de `Design` que lo valida y la norma en la ayuda.
-const FIELDS: [Field; 13] = [
+const FIELDS: [Field; 14] = [
     Field::new("dis-volumen", "nominal_l", "Volumen nominal")
         .unit("L")
         .help("Capacidad útil del recipiente"),
@@ -34,6 +34,9 @@ const FIELDS: [Field; 13] = [
     Field::new("dis-altura", "rated_head_m", "Altura nominal")
         .unit("m")
         .help("Punto de diseño, ISO 9906"),
+    Field::new("dis-npsh", "npsh_required_m", "NPSH requerido")
+        .unit("m")
+        .help("En el punto de diseño, ISO 9906; vacío usa 2 m"),
     Field::new("dis-tension", "voltage_v", "Tensión")
         .unit("V")
         .help("Tensión de placa, IEC 60038"),

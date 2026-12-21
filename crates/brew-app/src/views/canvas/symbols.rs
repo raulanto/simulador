@@ -229,8 +229,21 @@ fn sparger(w: f32, h: f32) -> Vec<Mark> {
     v
 }
 
-/// El símbolo del equipo `e` en su marco de `w` × `h` px.
+/// El símbolo del equipo `e` en su marco de `w` × `h` px, girado y espejado como el equipo
+/// (se dibuja sin girar y se lleva al marco girado).
 pub fn symbol(e: &Equipment, project: &Project, w: f32, h: f32) -> Vec<Mark> {
+    let quarters = (e.style.rotation / 90) % 4;
+    let (w0, h0) = if quarters % 2 == 1 { (h, w) } else { (w, h) };
+    let mut marks = upright(e, project, w0, h0);
+    for m in &mut marks {
+        for p in &mut m.pts {
+            *p = super::symbol_turn::turn(*p, (w0, h0), quarters, e.style.mirrored);
+        }
+    }
+    marks
+}
+
+fn upright(e: &Equipment, project: &Project, w: f32, h: f32) -> Vec<Mark> {
     let design = project.component_of(e).map(|c| &c.design);
     let lower = |f: fn(&brew_core::catalog::Design) -> &String| {
         design.map_or(String::new(), |d| f(d).to_lowercase())

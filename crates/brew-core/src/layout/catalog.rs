@@ -83,6 +83,7 @@ impl CatalogEntry {
             id: id.into(),
             kind: PortKind::Fluid,
             direction,
+            dn: None,
         };
         let mut ports = Vec::new();
         if self.has_flow {

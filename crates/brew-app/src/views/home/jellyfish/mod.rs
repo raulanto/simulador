@@ -23,6 +23,9 @@ const GLYPHS: &[u8] = b".:'+totx%S8X#@";
 use ink::FONT_SIZE;
 const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const SPARKLE: u8 = 4;
+const FRAME: std::time::Duration = std::time::Duration::from_millis(33);
+/// Ya hay un cuadro pedido: pintar por otra causa no apila más relojes.
+static QUEUED: AtomicBool = AtomicBool::new(false);
 
 struct Field {
     bounds: Bounds<Pixels>,
@@ -39,8 +42,15 @@ pub fn background(cx: &App) -> impl IntoElement {
         |_, _, _| {},
         move |bounds, _, window, cx| {
             paint_field(bounds, window, cx, still);
-            if !still {
-                window.request_animation_frame();
+            if !still && !QUEUED.swap(true, Ordering::Relaxed) {
+                // A 30 cuadros por segundo: el fondo no necesita más y así gasta la mitad.
+                let handle = window.window_handle();
+                cx.spawn(async move |cx| {
+                    cx.background_executor().timer(FRAME).await;
+                    QUEUED.store(false, Ordering::Relaxed);
+                    let _ = handle.update(cx, |_, window, _| window.refresh());
+                })
+                .detach();
             }
         },
     )

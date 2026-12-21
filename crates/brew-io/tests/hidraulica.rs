@@ -94,6 +94,15 @@ fn blockage_lowers_the_flow_and_a_full_one_stops_it() {
 }
 
 #[test]
+fn a_stuck_valve_throttles_or_shuts_the_line() {
+    let (free, _, _) = pump_with(None);
+    let (half, _, _) = pump_with(Some(PipeFault::StuckValve { open_pct: 20.0 }));
+    let (shut, _, _) = pump_with(Some(PipeFault::StuckValve { open_pct: 0.0 }));
+    assert!(half < free * 0.95, "libre {free}, trabada {half}");
+    assert_eq!(shut, 0.0);
+}
+
+#[test]
 fn leak_loses_product_and_rupture_loses_all_with_events() {
     let (q, free, _) = pump_with(None);
     assert!(q > 0.0 && free > 0.0);
@@ -126,4 +135,20 @@ fn ambient_temperature_comes_from_the_project_settings() {
     assert_eq!(sim.ambient_c(), 30.0);
     let tank = sim.vessel(&id("tk-101")).map(|v| v.temp_c);
     assert_eq!(tank, Some(30.0));
+}
+
+#[test]
+fn a_line_below_its_freezing_point_freezes_without_a_programmed_fault() {
+    use brew_core::piping::Observation;
+    let mut project = brew_store::load(TEMPLATE).unwrap_or_else(|e| panic!("{e}"));
+    project.settings.simulation.ambient_c = -5.0;
+    let mut driver = SimDriver::new(&project, 7, 1.0);
+    driver.mirror(&project);
+    driver.step();
+    let frozen = driver
+        .simulation()
+        .observations()
+        .iter()
+        .any(|o| matches!(o.what, Observation::Frozen { .. }));
+    assert!(frozen, "con -5 °C alguna línea de agua se congela");
 }

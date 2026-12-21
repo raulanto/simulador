@@ -213,6 +213,7 @@ fn general(
                         .on_click(act(this, move |w| w.insert_into_pipe(split.clone()))),
                 ),
         )
+        .child(div().child(super::pipe_join::join_menu(c, plant, can, this)))
         .child(muted(
             "Quitarla se rechaza si tiene sensores que usa un interbloqueo o una secuencia.",
             cx,

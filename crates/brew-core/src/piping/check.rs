@@ -94,6 +94,9 @@ pub fn problems(p: &Project) -> Vec<DesignProblem> {
             push(f, Level::Error, t);
         }
         line_warnings(p, c, spec, &mut push);
+        for t in super::reducer::missing(p, c, spec) {
+            push("dn", Level::Warning, t);
+        }
     }
     let names: Vec<(ElementId, String)> = fluid
         .iter()

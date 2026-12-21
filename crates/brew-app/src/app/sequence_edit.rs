@@ -111,6 +111,8 @@ impl PlantWindow {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(TitlebarOptions {
                 title: Some("Editor de secuencias".into()),
+                // Como la principal: la barra la dibuja `TitleBar` (`SequenceWindow::render`).
+                appears_transparent: true,
                 ..Default::default()
             }),
             ..Default::default()

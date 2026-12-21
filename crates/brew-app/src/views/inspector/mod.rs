@@ -5,6 +5,7 @@
 mod general;
 mod pipe;
 mod pipe_faults;
+mod pipe_join;
 mod pipe_live;
 mod pipes;
 pub(crate) mod sensor_detail;
@@ -135,6 +136,7 @@ pub fn inspector(
                         .flex()
                         .flex_col()
                         .gap_2()
+                        .children(pipes::port_dns(e, &this))
                         .children(rows)
                         .children(empty)
                         .into_any_element()

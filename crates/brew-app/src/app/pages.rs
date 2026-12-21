@@ -28,6 +28,8 @@ pub struct PageState {
     pub material: Option<ElementId>,
     /// Filtro por clase: `None` todas, `Some(None)` sin clase.
     pub class: Option<Option<ElementId>>,
+    /// Filtro por almacén: materiales con existencias en alguna de sus ubicaciones.
+    pub warehouse: Option<ElementId>,
     /// Filtro de lotes de material por estado.
     pub lot_status: Option<LotStatus>,
     /// Lote de material o de producción elegido para ver su trazabilidad.

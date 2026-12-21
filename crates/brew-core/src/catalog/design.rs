@@ -46,6 +46,9 @@ pub struct Design {
     /// Altura nominal, en m.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rated_head_m: Option<f64>,
+    /// NPSH requerido en el punto de diseño, en m (ISO 9906); sin él, el motor usa 2 m.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub npsh_required_m: Option<f64>,
     // Eléctricos.
     /// Tensión nominal, en V.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -81,6 +84,7 @@ impl Design {
             ("kv", "el Kv", self.kv),
             ("rated_flow_lps", "el caudal nominal", self.rated_flow_lps),
             ("rated_head_m", "la altura nominal", self.rated_head_m),
+            ("npsh_required_m", "el NPSH requerido", self.npsh_required_m),
             ("voltage_v", "la tensión", self.voltage_v),
         ];
         let mut out: Vec<(&'static str, String)> = positive
@@ -210,7 +214,7 @@ impl Design {
             "nominal_l" | "jacketed" | "design_temp_c" => class == Vessel,
             "design_pressure_pa" => matches!(class, Vessel | HeatExchanger),
             "valve_type" | "actuator" | "normally_open" | "dn" | "kv" => class == Valve,
-            "rated_flow_lps" | "rated_head_m" => class == Pump,
+            "rated_flow_lps" | "rated_head_m" | "npsh_required_m" => class == Pump,
             "voltage_v" | "phases" | "ip" => class.is_electrical(),
             "material" => !matches!(class, Fan | Refrigeration),
             _ => false,

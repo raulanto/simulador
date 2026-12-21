@@ -108,6 +108,7 @@ impl Edit {
                 },
             ),
             Self::Constraints { id, .. } => (id.clone(), EventKind::ConstraintsChanged),
+            Self::Ports { id, .. } => (id.clone(), EventKind::PortsChanged),
             Self::PipeStyle { id, .. } => (id.clone(), EventKind::PipeStyleChanged),
             Self::Restack { .. } => (ElementId::new("plano"), EventKind::Restacked),
             Self::Info { to, .. } => (

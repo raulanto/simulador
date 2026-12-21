@@ -189,7 +189,7 @@ impl PlantWindow {
     /// Cierra la activa (Ctrl+W); en el plano no hace nada.
     pub fn close_active(&mut self) {
         if let Some(s) = self.form.sheet {
-            self.close_sheet(s);
+            self.request_close(s);
         }
     }
 

@@ -3,6 +3,7 @@
 //! punteado y una flecha con el sentido del flujo. Las señales sin estilo las dibuja Ely.
 
 use brew_core::piping::route as domain;
+use brew_core::style::orient;
 use brew_core::{Connection, Line, PipeStyle, Plant, PositionMm};
 use ely_gpui_component::theme::ActiveTheme;
 use gpui::{App, Bounds, Hsla, PathBuilder, Pixels, Window, point, px};
@@ -24,24 +25,37 @@ pub struct Pipe {
     arrow: bool,
 }
 
+/// Trazo de la tubería que se está trazando con clics: de la salida por los quiebres hasta el
+/// puntero, punteado.
+pub fn draft(w: &PlantWindow, plant: &Plant, cx: &App) -> Option<super::stroke::Stroke> {
+    let (from, points) = w.wiring_points()?;
+    let e = plant.project.equipment(&from.element_id)?;
+    let (start, _) = orient::port_point(e, true, 0.5, (0.0, 0.0));
+    let view = w.viewport;
+    let px = |p: PositionMm| view.to_view(scale::to_canvas(p));
+    let line: Vec<_> = std::iter::once(start)
+        .chain(points.iter().copied())
+        .chain(w.pid.hover)
+        .map(px)
+        .collect();
+    let accent = cx.theme().colors.accent;
+    Some(super::stroke::Stroke::line(line, 2.0, accent).dashed())
+}
+
 /// Recorrido de la tubería en píxeles de la vista, con el arrastre en curso (de un equipo o de
 /// un quiebre). `None` si uno de los dos extremos está oculto.
 pub fn route(w: &PlantWindow, plant: &Plant, c: &Connection) -> Option<Vec<(f32, f32)>> {
     let view = w.viewport;
-    let side = |id, right: bool| {
+    let end = |id, out: bool| {
         let e = plant.project.equipment(id)?;
         if !w.shows(plant, e) {
             return None;
         }
-        let (dx, dy) = w.drag_offset_mm(&e.id);
-        Some(PositionMm {
-            x: e.position.x + dx + if right { e.size.width } else { 0.0 },
-            y: e.position.y + dy + e.size.height / 2.0,
-        })
+        Some(orient::port_point(e, out, 0.5, w.drag_offset_mm(&e.id)))
     };
-    let (a, b) = (
-        side(&c.from.element_id, true)?,
-        side(&c.to.element_id, false)?,
+    let ((a, sa), (b, sb)) = (
+        end(&c.from.element_id, true)?,
+        end(&c.to.element_id, false)?,
     );
     let mut waypoints = c.spec.as_ref().map_or(vec![], |s| s.waypoints.clone());
     for (i, p) in waypoints.iter_mut().enumerate() {
@@ -50,7 +64,7 @@ pub fn route(w: &PlantWindow, plant: &Plant, c: &Connection) -> Option<Vec<(f32,
         p.y += dy;
     }
     Some(
-        domain::through(a, b, &waypoints)
+        domain::between(a, sa, b, sb, &waypoints)
             .into_iter()
             .map(|p| view.to_view(scale::to_canvas(p)))
             .collect(),

@@ -113,6 +113,35 @@ fn split_inserts_a_valve_and_undo_restores_the_line() {
 }
 
 #[test]
+fn join_merges_two_lines_through_an_equipment_and_undo_splits_them_again() {
+    let mut p = plant();
+    let split = EditCommand::SplitPipe {
+        connection_id: id("l-1"),
+        equipment_id: id("xv-1"),
+    };
+    assert_eq!(edit(&mut p, split), Ok(()));
+    let second = p.project.connections[1].id.clone();
+    let wrong = EditCommand::JoinPipes {
+        connection_id: second.clone(),
+        next: id("l-1"),
+    };
+    assert!(edit(&mut p, wrong).is_err(), "no siguen el mismo sentido");
+    let join = EditCommand::JoinPipes {
+        connection_id: id("l-1"),
+        next: second,
+    };
+    assert_eq!(edit(&mut p, join), Ok(()));
+    let c = &p.project.connections;
+    assert_eq!(c.len(), 1);
+    assert_eq!(
+        (c[0].id.clone(), c[0].to.element_id.clone()),
+        (id("l-1"), id("tk-102"))
+    );
+    assert_eq!(run(&mut p, Command::Undo), Ok(()));
+    assert_eq!(p.project.connections.len(), 2);
+}
+
+#[test]
 fn a_new_connection_gets_a_numbered_spec_from_its_ends() {
     let mut p = plant();
     let end = |e: &str, port: &str| crate::connection::PortRef {

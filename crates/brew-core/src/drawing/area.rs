@@ -154,7 +154,13 @@ impl Project {
 
     /// El área a la que pertenece un equipo (por su centro).
     pub fn area_of(&self, e: &Equipment) -> Option<&Area> {
-        self.area_at(center(e))
+        self.assigned_area(e).or_else(|| self.area_at(center(e)))
+    }
+
+    /// El área puesta a mano para el equipo, si la tiene (y existe).
+    pub fn assigned_area(&self, e: &Equipment) -> Option<&Area> {
+        let (_, a) = self.drawing.assigned.iter().find(|(id, _)| id == &e.id)?;
+        self.drawing.area(a)
     }
 
     /// Los equipos de un área (los que la tienen como la más pequeña que los contiene).

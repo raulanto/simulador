@@ -17,6 +17,8 @@ pub enum Panel {
     Side,
     Inspector,
     Bottom,
+    /// Alto de la lista en las pestañas de Materiales y Lotes (el detalle va debajo).
+    List,
 }
 
 impl Panel {
@@ -26,6 +28,7 @@ impl Panel {
             Panel::Side => (240.0, 640.0),
             Panel::Inspector => (260.0, 720.0),
             Panel::Bottom => (120.0, 560.0),
+            Panel::List => (160.0, 1200.0),
         }
     }
 }
@@ -36,6 +39,7 @@ pub struct PanelSizes {
     pub side: f32,
     pub inspector: f32,
     pub bottom: f32,
+    pub list: f32,
 }
 
 impl Default for PanelSizes {
@@ -44,6 +48,7 @@ impl Default for PanelSizes {
             side: 380.0,
             inspector: 360.0,
             bottom: 210.0,
+            list: 420.0,
         }
     }
 }
@@ -54,6 +59,7 @@ impl PanelSizes {
             Panel::Side => &mut self.side,
             Panel::Inspector => &mut self.inspector,
             Panel::Bottom => &mut self.bottom,
+            Panel::List => &mut self.list,
         }
     }
 
@@ -61,7 +67,7 @@ impl PanelSizes {
     fn resized(panel: Panel, start: f32, moved: f32) -> f32 {
         // El inspector y la consola crecen al arrastrar hacia la izquierda o hacia arriba.
         let delta = match panel {
-            Panel::Side => moved,
+            Panel::Side | Panel::List => moved,
             Panel::Inspector | Panel::Bottom => -moved,
         };
         let (min, max) = panel.limits();
@@ -82,6 +88,7 @@ pub fn handle(panel: Panel, w: &PlantWindow, cx: &App) -> impl IntoElement {
         Panel::Side => ("asa-izquierda", Axis::Horizontal),
         Panel::Inspector => ("asa-inspector", Axis::Horizontal),
         Panel::Bottom => ("asa-consola", Axis::Vertical),
+        Panel::List => ("asa-lista", Axis::Vertical),
     };
     let start = *w.panels.clone().slot(panel);
     resize_handle(id, axis, cx).on_drag(
@@ -101,7 +108,7 @@ pub fn on_drag_move(
     move |event, _, cx| {
         let drag = event.drag(cx);
         let along = match drag.panel {
-            Panel::Bottom => event.event.position.y,
+            Panel::Bottom | Panel::List => event.event.position.y,
             _ => event.event.position.x,
         };
         let anchor = drag.anchor.get().unwrap_or_else(|| {
@@ -126,6 +133,7 @@ fn fitted(saved: f32, panel: Panel, window: (f32, f32)) -> f32 {
         Panel::Side => (window.0 * 0.27, 220.0),
         Panel::Inspector => (window.0 * 0.27, 240.0),
         Panel::Bottom => (window.1 * 0.38, 110.0),
+        Panel::List => return saved,
     };
     if share <= 0.0 {
         return saved;
@@ -148,6 +156,7 @@ mod tests {
         assert_eq!(PanelSizes::resized(Panel::Inspector, 360.0, 40.0), 320.0);
         assert_eq!(PanelSizes::resized(Panel::Bottom, 210.0, -100.0), 310.0);
         assert_eq!(PanelSizes::resized(Panel::Side, 320.0, -900.0), 240.0);
+        assert_eq!(PanelSizes::resized(Panel::List, 420.0, 80.0), 500.0);
         assert_eq!(PanelSizes::resized(Panel::Inspector, 360.0, -900.0), 720.0);
         // En 1280 x 720 el inspector de 360 cabe; en 853 de ancho cede, sin bajar de 240.
         assert!((fitted(360.0, Panel::Inspector, (1280.0, 720.0)) - 345.6).abs() < 1e-3);

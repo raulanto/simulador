@@ -17,6 +17,8 @@ pub enum PipeFault {
     Rupture,
     /// Congelamiento: la línea se tapa si el fluido está bajo su punto de congelación.
     Freeze,
+    /// Válvula de la línea trabada en una apertura, % (0 la deja cerrada).
+    StuckValve { open_pct: f64 },
 }
 
 impl PipeFault {
@@ -28,6 +30,7 @@ impl PipeFault {
             Self::AirLock => "Aire atrapado".into(),
             Self::Rupture => "Ruptura".into(),
             Self::Freeze => "Congelamiento".into(),
+            Self::StuckValve { open_pct } => format!("Válvula trabada al {open_pct:.0} %"),
         }
     }
 
@@ -36,6 +39,11 @@ impl PipeFault {
         match *self {
             Self::Leak { pct: p } | Self::Blockage { pct: p } if pct(p) => {
                 Some("el porcentaje va de 1 a 100")
+            }
+            Self::StuckValve { open_pct }
+                if !(open_pct.is_finite() && (0.0..=100.0).contains(&open_pct)) =>
+            {
+                Some("la apertura va de 0 a 100 %")
             }
             Self::Fouling { mm } if !(mm.is_finite() && mm > 0.0) => {
                 Some("el espesor debe ser mayor que 0")

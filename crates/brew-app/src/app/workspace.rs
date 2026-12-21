@@ -52,6 +52,8 @@ pub struct Db {
     pub project_id: String,
     /// Último `seq` de la bitácora de esta sesión que ya está en la base.
     saved_seq: Option<u64>,
+    /// Estado de la interfaz ya guardado, por clave (para no escribir lo mismo).
+    pub ui_saved: std::collections::HashMap<String, String>,
 }
 
 impl Db {
@@ -60,6 +62,7 @@ impl Db {
             ws,
             project_id,
             saved_seq: None,
+            ui_saved: Default::default(),
         }
     }
 }
@@ -105,6 +108,7 @@ impl PlantWindow {
 
     /// Cambia el proyecto en pantalla por el `id` de la base. Cierra el editor de secuencias.
     pub fn open_project(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.persist_ui();
         let Some(db) = &self.db else { return };
         let loaded = db.ws.borrow().load(id);
         let project = match loaded {
@@ -132,6 +136,7 @@ impl PlantWindow {
             db.project_id = id.into();
             db.saved_seq = None;
         }
+        self.restore_project_ui();
         self.status = self
             .plant
             .as_ref()
@@ -277,5 +282,7 @@ impl PlantWindow {
             self.screen = super::Screen::Welcome;
         }
         self.db = db;
+        self.restore_app_ui();
+        self.restore_project_ui();
     }
 }

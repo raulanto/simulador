@@ -1,5 +1,5 @@
-//! Recorrido de una línea en el plano: de la derecha del equipo de origen a la izquierda del
-//! de destino, por sus quiebres (o en codo si no tiene), con su largo real y sus codos.
+//! Recorrido de una línea en el plano: de la salida del equipo de origen (a la derecha si no
+//! está girado) a la entrada del de destino, por sus quiebres (o en codo si no tiene), con su largo real y sus codos.
 
 use crate::connection::Connection;
 use crate::project::Project;
@@ -7,16 +7,35 @@ use crate::units::PositionMm;
 
 /// Puntos del recorrido en mm del plano. `None` si falta un extremo.
 pub fn points(project: &Project, c: &Connection) -> Option<Vec<PositionMm>> {
-    let side = |id, right: bool| {
+    let end = |id, out: bool| {
         let e = project.equipment(id)?;
-        Some(PositionMm {
-            x: e.position.x + if right { e.size.width } else { 0.0 },
-            y: e.position.y + e.size.height / 2.0,
-        })
+        Some(crate::style::orient::port_point(e, out, 0.5, (0.0, 0.0)))
     };
-    let a = side(&c.from.element_id, true)?;
-    let b = side(&c.to.element_id, false)?;
-    Some(through(a, b, c.spec.as_ref().map_or(&[], |s| &s.waypoints)))
+    let (a, sa) = end(&c.from.element_id, true)?;
+    let (b, sb) = end(&c.to.element_id, false)?;
+    Some(between(
+        a,
+        sa,
+        b,
+        sb,
+        c.spec.as_ref().map_or(&[], |s| &s.waypoints),
+    ))
+}
+
+/// Recorrido entre dos puertos: por los quiebres o, sin quiebres, en codo según el lado de
+/// donde sale cada uno (un equipo girado saca la tubería por arriba o por abajo).
+pub fn between(
+    a: PositionMm,
+    sa: crate::style::orient::Side,
+    b: PositionMm,
+    sb: crate::style::orient::Side,
+    waypoints: &[PositionMm],
+) -> Vec<PositionMm> {
+    if waypoints.is_empty() {
+        crate::style::orient::elbow(a, sa, b, sb)
+    } else {
+        through(a, b, waypoints)
+    }
 }
 
 /// Recorrido de `a` a `b` por los quiebres; sin quiebres, un codo a media distancia.

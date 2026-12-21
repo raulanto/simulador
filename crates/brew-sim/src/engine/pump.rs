@@ -11,7 +11,7 @@ use super::pipe::{PUMP_HEAD_PA, PipeState, water};
 use crate::flow::{self, PUMP_LPS, SUPPLY_LPS};
 use crate::vessel::{Liquid, WATER_DENSITY};
 
-/// NPSH requerido por defecto, m (la ficha de la bomba no lo trae).
+/// NPSH requerido por defecto, m, si la ficha de la bomba no lo trae.
 const NPSH_REQUIRED_M: f64 = 2.0;
 /// Salida del intercambiador de placas con agua de red, en °C.
 const HX_OUT_C: f64 = 20.0;
@@ -30,13 +30,24 @@ struct Segment {
     fault: Option<PipeFault>,
 }
 
-fn segment(project: &Project, id: ElementId, cooled: bool, now_s: f64) -> Segment {
+/// Si lo que retiene la línea está a su punto de congelación o por debajo (sin falla
+/// programada: sale de la temperatura de la línea).
+pub(super) fn freezes(c: &brew_core::Connection, temp_c: f64) -> Option<f64> {
+    let at = c.spec.as_ref()?.service.freezes_at_c()?;
+    (temp_c <= at).then_some(at)
+}
+
+fn segment(project: &Project, id: ElementId, cooled: bool, now_s: f64, temp_c: f64) -> Segment {
     let c = project.connections.iter().find(|c| c.id == id);
     let data = c.and_then(|c| project.line_data(c));
     let fault = c
         .and_then(|c| c.fault)
         .filter(|f| f.active(now_s))
-        .map(|f| f.fault);
+        .map(|f| f.fault)
+        .or_else(|| {
+            c.and_then(|c| freezes(c, temp_c))
+                .map(|_| PipeFault::Freeze)
+        });
     let line = data.and_then(|d| effective(d.line, fault));
     Segment {
         id,
@@ -65,6 +76,12 @@ fn effective(mut line: h::Line, fault: Option<PipeFault>) -> Option<h::Line> {
         }
         Some(PipeFault::AirLock) => line.k_sum += AIR_LOCK_K,
         Some(PipeFault::Freeze) => return None,
+        Some(PipeFault::StuckValve { open_pct }) if open_pct <= 0.0 => return None,
+        Some(PipeFault::StuckValve { open_pct }) => {
+            // Válvula trabada en una apertura: como una restricción del área libre.
+            let r = (open_pct / 100.0).min(1.0);
+            line.k_sum += (1.0 / (0.62 * r) - 1.0).powi(2);
+        }
         _ => {}
     }
     Some(line)
@@ -89,7 +106,10 @@ impl Simulation {
         let now = self.time_s();
         flow::route(project, start)
             .into_iter()
-            .map(|(id, cooled)| segment(project, id, cooled, now))
+            .map(|(id, cooled)| {
+                let temp_c = self.pipe_temp_c(&id);
+                segment(project, id, cooled, now, temp_c)
+            })
             .collect()
     }
 
@@ -150,13 +170,18 @@ impl Simulation {
             fluid(None, &liquid),
         );
         self.npsh.insert(pump.clone(), npsh_a);
-        if q > 0.0 && npsh_a < NPSH_REQUIRED_M {
-            q *= (npsh_a / NPSH_REQUIRED_M).clamp(0.3, 1.0);
+        let npsh_r = project
+            .equipment(pump)
+            .and_then(|e| project.component_of(e))
+            .and_then(|t| t.design.npsh_required_m)
+            .unwrap_or(NPSH_REQUIRED_M);
+        if q > 0.0 && npsh_a < npsh_r {
+            q *= (npsh_a / npsh_r).clamp(0.3, 1.0);
             self.observe(
                 pump,
                 Observation::Cavitation {
                     npsh_a_m: npsh_a,
-                    npsh_r_m: NPSH_REQUIRED_M,
+                    npsh_r_m: npsh_r,
                 },
             );
         }
@@ -308,7 +333,9 @@ impl Simulation {
             let frozen = c
                 .fault
                 .is_some_and(|f| f.fault == PipeFault::Freeze && f.active(now));
-            if frozen {
+            if let Some(temp_c) = freezes(c, self.pipe_temp_c(&c.id)).filter(|_| !frozen) {
+                self.observe(&c.id, Observation::Frozen { temp_c });
+            } else if frozen {
                 let temp_c = c
                     .spec
                     .as_ref()

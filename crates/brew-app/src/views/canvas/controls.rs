@@ -212,7 +212,24 @@ pub fn controls(
     });
     let count = w.selection().len();
     let on_align = this.clone();
-    let align = (count >= 2).then(|| {
+    let series: Vec<((u32, bool), String)> = [2, 3, 4, 6]
+        .into_iter()
+        .flat_map(|n| {
+            [
+                ((n, true), format!("{n} copias a la derecha")),
+                ((n, false), format!("{n} copias hacia abajo")),
+            ]
+        })
+        .collect();
+    let series = crate::views::rules::menu(
+        "duplicar-serie",
+        "Duplicar en serie",
+        series,
+        true,
+        &this,
+        |w, (n, across), _| w.duplicate_series(n, across),
+    );
+    let align = (count >= 1).then(|| {
         float(cx)
             .top(px(150.0))
             .left(px(36.0))
@@ -223,14 +240,17 @@ pub fn controls(
                     .text_color(colors.fg_muted)
                     .child(format!("{count} elegidos")),
             )
-            .child(
-                AlignmentToolbar::new("alinear", count).on_align(move |how, _, cx| {
-                    on_align.update(cx, |w, cx| {
-                        w.align(how);
-                        cx.notify();
-                    })
-                }),
-            )
+            .when(count >= 2, |f| {
+                f.child(
+                    AlignmentToolbar::new("alinear", count).on_align(move |how, _, cx| {
+                        on_align.update(cx, |w, cx| {
+                            w.align(how);
+                            cx.notify();
+                        })
+                    }),
+                )
+            })
+            .child(series)
     });
     let (zoom_to, fit_to, pid_this) = (this.clone(), this.clone(), this);
     let scale_text = format!(

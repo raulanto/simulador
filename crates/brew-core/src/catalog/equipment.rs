@@ -47,6 +47,7 @@ impl ComponentType {
             id: id.clone(),
             kind: PortKind::Fluid,
             direction,
+            dn: None,
         };
         let inputs = self.inputs.iter().map(|i| port(i, PortDirection::In));
         inputs

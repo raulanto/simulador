@@ -10,18 +10,7 @@ impl PlantWindow {
     /// Con `add` (Mayús) suma o quita de la selección; si no, la reemplaza.
     pub fn select(&mut self, id: ElementId, add: bool) {
         self.selected_pipe = None;
-        if !add {
-            self.picked = vec![id.clone()];
-            self.selected = Some(id);
-            return;
-        }
-        if let Some(i) = self.picked.iter().position(|p| p == &id) {
-            self.picked.remove(i);
-            self.selected = self.picked.last().cloned();
-        } else {
-            self.picked.push(id.clone());
-            self.selected = Some(id);
-        }
+        (self.picked, self.selected) = picked_after(std::mem::take(&mut self.picked), id, add);
     }
 
     /// Selecciona exactamente `ids` (panel de capas).
@@ -192,6 +181,25 @@ impl PlantWindow {
     }
 }
 
+/// Selección después de un clic en `id`: sin `add` la reemplaza; con `add` (Mayús) lo suma o lo
+/// quita. Devuelve lo elegido y el principal (el último).
+pub fn picked_after(
+    mut picked: Vec<ElementId>,
+    id: ElementId,
+    add: bool,
+) -> (Vec<ElementId>, Option<ElementId>) {
+    if !add {
+        return (vec![id.clone()], Some(id));
+    }
+    if let Some(i) = picked.iter().position(|p| p == &id) {
+        picked.remove(i);
+    } else {
+        picked.push(id);
+    }
+    let main = picked.last().cloned();
+    (picked, main)
+}
+
 /// Marco en mm, en el tipo de Ely, para sus cálculos de alineación.
 fn mm_frame(e: &Equipment) -> Frame {
     Frame::new(
@@ -200,4 +208,27 @@ fn mm_frame(e: &Equipment) -> Frame {
         e.size.width as f32,
         e.size.height as f32,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn id(s: &str) -> ElementId {
+        ElementId::new(s)
+    }
+
+    #[test]
+    fn shift_click_adds_and_removes_and_a_plain_click_replaces() {
+        let (p, main) = picked_after(vec![], id("a"), false);
+        assert_eq!((p.clone(), main), (vec![id("a")], Some(id("a"))));
+        let (p, main) = picked_after(p, id("b"), true);
+        assert_eq!((p.clone(), main), (vec![id("a"), id("b")], Some(id("b"))));
+        let (p, main) = picked_after(p, id("b"), true);
+        assert_eq!((p.clone(), main), (vec![id("a")], Some(id("a"))));
+        let (p, main) = picked_after(p, id("a"), true);
+        assert_eq!((p.clone(), main), (vec![], None));
+        let (p, _) = picked_after(vec![id("a"), id("b")], id("c"), false);
+        assert_eq!(p, vec![id("c")]);
+    }
 }

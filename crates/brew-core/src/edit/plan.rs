@@ -111,6 +111,18 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             with_followers(p, id, (e.position, e.size), (e.position, to), main)
         }),
         EditCommand::Connect { from, to } => connect(p, from, to),
+        EditCommand::ConnectThrough {
+            from,
+            to,
+            waypoints,
+        } => connect(p, from, to).map(|mut edit| {
+            if let Edit::Connect { connection, .. } = &mut edit
+                && let Some(spec) = connection.spec.as_mut()
+            {
+                spec.waypoints = waypoints.clone();
+            }
+            edit
+        }),
         EditCommand::SetSequence { sequence } => set_sequence(p, sequence),
         EditCommand::RemoveSequence { sequence_id } => {
             super::params::remove_sequence(p, sequence_id)
@@ -144,6 +156,15 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             connection_id,
             equipment_id,
         } => super::piping::split(p, connection_id, equipment_id),
+        EditCommand::JoinPipes {
+            connection_id,
+            next,
+        } => super::join::join(p, connection_id, next),
+        EditCommand::SetPortDn {
+            equipment_id,
+            port_id,
+            dn,
+        } => super::ports::set_port_dn(p, equipment_id, port_id, *dn),
         // Los de diseño ya los atendió `plan_design`.
         _ => Err(CommandError::EmptyBatch),
     }

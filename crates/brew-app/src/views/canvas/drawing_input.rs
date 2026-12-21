@@ -1,5 +1,6 @@
 //! Entrada de las herramientas del P&ID sobre el plano: la capa que toma los clics al dibujar
-//! un área o una anotación, las franjas de las reglas donde un clic pone una guía y las asas de
+//! un área o una anotación, las franjas de las reglas desde donde se arrastra una guía (un clic
+//! suelto no hace nada) y las asas de
 //! las guías para arrastrarlas (soltarla sobre la regla la quita).
 
 use brew_core::Plant;
@@ -68,7 +69,7 @@ pub fn input(
             .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
                 cx.stop_propagation();
                 this.update(cx, |w, cx| {
-                    w.add_guide(vertical, xy(ev.position));
+                    w.pid.ruler_press = Some((vertical, xy(ev.position)));
                     cx.notify();
                 })
             });
@@ -79,7 +80,15 @@ pub fn input(
         };
         out.push(strip.into_any_element());
     }
-    for (i, g) in plant.project.drawing.guides.iter().enumerate() {
+    let guides_locked = w.pid.locked(crate::views::layer_kinds::L_GUIDES);
+    for (i, g) in plant
+        .project
+        .drawing
+        .guides
+        .iter()
+        .enumerate()
+        .filter(|_| !guides_locked)
+    {
         let at = match w.pid.guide_drag {
             Some((k, at)) if k == i => at,
             _ => g.at_mm,

@@ -2,6 +2,7 @@
 //! dimensiones por norma, clases de tubería, especificación y designación de cada línea,
 //! recorrido, hidráulica, problemas que se pueden introducir y validaciones de diseño.
 
+pub mod autoroute;
 pub mod check;
 mod class;
 mod fault;
@@ -11,6 +12,7 @@ mod line;
 pub mod list;
 mod material;
 mod observe;
+mod reducer;
 pub mod route;
 mod service;
 mod size;

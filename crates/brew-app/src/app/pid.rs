@@ -62,6 +62,19 @@ pub struct PidState {
     pub show_sheet: bool,
     /// Texto que se edita en el lienzo.
     pub editing: Option<Inline>,
+    /// Capas por tipo bloqueadas: un bit por fila de `views::layer_kinds`. Se ven pero no
+    /// se eligen, no se arrastran ni se editan desde el plano.
+    pub locked: u16,
+    /// Arrastre que empezó en una regla: si es vertical y dónde, en px. Solo al soltar lejos
+    /// de donde empezó se pone la guía (un clic suelto en la regla no hace nada).
+    pub ruler_press: Option<(bool, (f32, f32))>,
+}
+
+impl PidState {
+    /// Si la capa `kind` (`layer_kinds::L_*`) está bloqueada.
+    pub fn locked(&self, kind: usize) -> bool {
+        self.locked & (1 << kind) != 0
+    }
 }
 
 /// Lo que se edita en sitio sobre el plano.
@@ -90,6 +103,8 @@ impl Default for PidState {
             show_readings: true,
             show_sheet: true,
             editing: None,
+            locked: 0,
+            ruler_press: None,
         }
     }
 }
@@ -125,7 +140,7 @@ impl PlantWindow {
         inside
     }
 
-    fn snapped(&self, p: PositionMm) -> PositionMm {
+    pub(super) fn snapped(&self, p: PositionMm) -> PositionMm {
         self.plant
             .as_ref()
             .map_or(p, |plant| plant.grid().snap_position(p))
@@ -275,6 +290,18 @@ impl PlantWindow {
     }
 
     /// Clic en la regla de arriba (vertical) o de la izquierda (horizontal): una guía nueva.
+    /// Suelta el arrastre que empezó en una regla: pone la guía si se movió. Devuelve si había
+    /// uno.
+    pub fn ruler_release(&mut self, at: (f32, f32)) -> bool {
+        let Some((vertical, start)) = self.pid.ruler_press.take() else {
+            return false;
+        };
+        if dragged(start, at) {
+            self.add_guide(vertical, at);
+        }
+        true
+    }
+
     pub fn add_guide(&mut self, vertical: bool, at: (f32, f32)) {
         let Ok(plant) = &self.plant else { return };
         let p = self.snapped(self.to_plan_mm(at));
@@ -391,5 +418,21 @@ impl PlantWindow {
         };
         f(&mut a);
         self.edit(EditCommand::SetArea { area: Box::new(a) });
+    }
+}
+
+/// Si el puntero se movió lo bastante para contar como arrastre y no como clic, en px.
+pub fn dragged((x0, y0): (f32, f32), (x1, y1): (f32, f32)) -> bool {
+    (x1 - x0).hypot(y1 - y0) > 4.0
+}
+
+#[cfg(test)]
+mod ruler_tests {
+    use super::dragged;
+
+    #[test]
+    fn a_click_on_the_ruler_is_not_a_drag() {
+        assert!(!dragged((10.0, 5.0), (12.0, 7.0)));
+        assert!(dragged((10.0, 5.0), (10.0, 40.0)));
     }
 }

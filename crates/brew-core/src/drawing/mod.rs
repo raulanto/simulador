@@ -10,6 +10,7 @@ mod nomenclature;
 mod numbering;
 mod sheet;
 mod signal;
+mod svg;
 
 pub use annotation::{Annotation, AnnotationKind};
 pub use area::{Area, AreaLevel, polygon_area_m2};
@@ -21,6 +22,7 @@ pub use sheet::{
     MARGIN, MARGIN_LEFT, Orientation, Revision, Sheet, SheetSize, TITLE_W, TitleBlock,
 };
 pub use signal::{SignalKind, SignalLine};
+pub use svg::to_svg;
 
 use serde::{Deserialize, Serialize};
 
@@ -41,6 +43,9 @@ pub struct Drawing {
     pub signals: Vec<SignalLine>,
     pub guides: Vec<Guide>,
     pub sheet: Sheet,
+    /// Equipos puestos a mano en un área (equipo, área): mandan sobre la posición.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub assigned: Vec<(crate::ElementId, crate::ElementId)>,
 }
 
 impl Drawing {

@@ -123,6 +123,8 @@ pub enum EventKind {
         to: String,
     },
     ConstraintsChanged,
+    /// DN de los puertos de un equipo.
+    PortsChanged,
     PipeStyleChanged,
     Restacked,
     /// Varios cambios del plano en uno.

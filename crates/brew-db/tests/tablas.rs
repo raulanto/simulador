@@ -73,7 +73,7 @@ fn an_old_base_gets_its_tables_and_movements_cannot_change() -> Result<(), DbErr
         conn.pragma_update(None, "user_version", 2)?;
         conn.execute_batch(
             "DROP TABLE warehouses; DROP TABLE locations; DROP TABLE lots; DROP TABLE movements;
-             DROP TABLE batches; DROP TABLE roles; DROP TABLE users;",
+             DROP TABLE batches; DROP TABLE roles; DROP TABLE users; DROP TABLE ui_state;",
         )?;
     }
     let ws = Workspace::open(&path)?;

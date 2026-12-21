@@ -5,10 +5,12 @@ mod apply;
 mod drawing;
 mod event;
 mod history;
+mod join;
 mod material_class;
 mod params;
 mod piping;
 mod plan;
+mod ports;
 mod rules;
 mod sensor;
 mod stages;
@@ -80,6 +82,11 @@ pub enum Edit {
         id: ElementId,
         from: String,
         to: String,
+    },
+    Ports {
+        id: ElementId,
+        from: Vec<crate::connection::Port>,
+        to: Vec<crate::connection::Port>,
     },
     Constraints {
         id: ElementId,
@@ -228,6 +235,10 @@ impl Edit {
             Self::Rename { id, from, to } => {
                 let (from, to) = swap(from, to);
                 Self::Rename { id, from, to }
+            }
+            Self::Ports { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Ports { id, from, to }
             }
             Self::Constraints { id, from, to } => {
                 let (from, to) = swap(from, to);

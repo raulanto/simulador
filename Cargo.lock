@@ -711,6 +711,8 @@ dependencies = [
  "gpui-pre",
  "gpui-pre-platform",
  "jiff",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -18,6 +18,21 @@ use super::{
 use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
 
+/// Id de la sección (el que se guarda entre sesiones).
+pub fn side_id(side: Side) -> &'static str {
+    SECTIONS
+        .iter()
+        .find(|(s, ..)| *s == side)
+        .map_or("tablero", |(_, id, ..)| id)
+}
+
+pub fn side_from_id(id: &str) -> Option<Side> {
+    SECTIONS
+        .iter()
+        .find(|(_, i, ..)| *i == id)
+        .map(|(s, ..)| *s)
+}
+
 const SECTIONS: [(Side, &str, IconName, &str); 12] = [
     (
         Side::Projects,

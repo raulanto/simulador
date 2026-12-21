@@ -136,6 +136,11 @@ const MIGRATIONS: &[&str] = &[
         role_id    TEXT NOT NULL,
         PRIMARY KEY (project_id, id)
     );",
+    // 4: estado de la interfaz (paneles, capas y encuadre por proyecto).
+    "CREATE TABLE ui_state (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );",
 ];
 
 /// Aplica lo que falte y devuelve la versión con la que estaba la base.

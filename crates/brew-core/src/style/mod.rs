@@ -3,6 +3,7 @@
 
 mod color;
 mod constraints;
+pub mod orient;
 
 pub use color::Color;
 pub use constraints::{Constraints, Pin};
@@ -70,6 +71,10 @@ pub struct Style {
     pub hidden: bool,
     /// Bloqueado: no se mueve, no cambia de tamaño y no se borra.
     pub locked: bool,
+    /// Giro en grados, en el sentido de las agujas del reloj: 0, 90, 180 o 270.
+    pub rotation: u16,
+    /// Espejado: entradas y salidas cambian de lado.
+    pub mirrored: bool,
 }
 
 impl Default for Style {
@@ -84,6 +89,8 @@ impl Default for Style {
             opacity: 1.0,
             hidden: false,
             locked: false,
+            rotation: 0,
+            mirrored: false,
         }
     }
 }
@@ -99,6 +106,9 @@ impl Style {
         }
         if !(0.0..=1.0).contains(&self.opacity) {
             return Err("la opacidad va de 0 a 1");
+        }
+        if !orient::ROTATIONS.contains(&self.rotation) {
+            return Err("el giro va en cuartos de vuelta: 0, 90, 180 o 270°");
         }
         Ok(())
     }

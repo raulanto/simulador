@@ -165,6 +165,10 @@ impl Workspace {
         tx.execute("DELETE FROM projects WHERE id = ?1", [id])?;
         tx.execute("DELETE FROM events WHERE project_id = ?1", [id])?;
         crate::tables::drop_project(&tx, id)?;
+        tx.execute(
+            "DELETE FROM ui_state WHERE key = ?1",
+            [crate::ui_state::project_ui_key(id)],
+        )?;
         tx.commit()?;
         Ok(())
     }

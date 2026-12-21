@@ -277,7 +277,7 @@ pub fn lots_page(
                 .into_any_element(),
         ],
         vec![
-            production(w, plant, this, cx),
+            super::split("pag-lotes-lista", w, production(w, plant, this, cx), cx),
             traced.into_any_element(),
             material.into_any_element(),
         ],

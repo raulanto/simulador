@@ -12,6 +12,7 @@ pub fn port(id: &str, kind: PortKind, direction: PortDirection) -> Port {
         id: id.into(),
         kind,
         direction,
+        dn: None,
     }
 }
 

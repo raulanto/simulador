@@ -42,12 +42,11 @@ pub fn document_tabs(w: &PlantWindow, this: Entity<PlantWindow>) -> impl IntoEle
             .icon(IconName::Map)
             .pinned(true),
     )
-    .chain(
-        w.form
-            .open
-            .iter()
-            .map(|s| EditorTab::new(s.id(), w.sheet_title(*s)).icon(s.icon())),
-    );
+    .chain(w.form.open.iter().map(|s| {
+        EditorTab::new(s.id(), w.sheet_title(*s))
+            .icon(s.icon())
+            .dirty(w.is_dirty(*s))
+    }));
     let selected = w.form.sheet.map_or(PLAN, Sheet::id);
     let (pick, close, menu, order) = (this.clone(), this.clone(), this.clone(), this);
     let strip = EditorTabs::new("documentos", tabs)
@@ -58,7 +57,7 @@ pub fn document_tabs(w: &PlantWindow, this: Entity<PlantWindow>) -> impl IntoEle
         })
         .on_close(move |id, _, cx| {
             if let Some(s) = Sheet::from_id(id) {
-                update(&close, cx, |w| w.close_sheet(s));
+                update(&close, cx, |w| w.request_close(s));
             }
         })
         // El plano está fijado: su pin no lo suelta.

@@ -8,7 +8,7 @@ use gpui::{App, Context};
 use super::PlantWindow;
 use super::store_form::{COMPONENT, DESIGN, number};
 
-fn design_texts(d: &Design) -> [String; 13] {
+fn design_texts(d: &Design) -> [String; 14] {
     let n = |v: Option<f64>| v.map(|v| format!("{v}")).unwrap_or_default();
     [
         n(d.nominal_l),
@@ -21,6 +21,7 @@ fn design_texts(d: &Design) -> [String; 13] {
         n(d.kv),
         n(d.rated_flow_lps),
         n(d.rated_head_m),
+        n(d.npsh_required_m),
         n(d.voltage_v),
         d.phases.map(|v| v.to_string()).unwrap_or_default(),
         d.ip.clone(),
@@ -174,6 +175,7 @@ impl PlantWindow {
             kv: opt("dis-kv"),
             rated_flow_lps: opt("dis-caudal"),
             rated_head_m: opt("dis-altura"),
+            npsh_required_m: opt("dis-npsh"),
             voltage_v: opt("dis-tension"),
             phases: int("dis-fases").map(|f: u32| u8::try_from(f).unwrap_or(0)),
             ip: text("dis-ip").to_uppercase(),

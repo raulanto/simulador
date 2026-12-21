@@ -78,16 +78,18 @@ pub enum FaultKind {
     AirLock,
     Rupture,
     Freeze,
+    StuckValve,
 }
 
 impl FaultKind {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Leak,
         Self::Blockage,
         Self::Fouling,
         Self::AirLock,
         Self::Rupture,
         Self::Freeze,
+        Self::StuckValve,
     ];
 
     pub fn label(self) -> &'static str {
@@ -98,13 +100,14 @@ impl FaultKind {
             Self::AirLock => "Aire atrapado",
             Self::Rupture => "Ruptura",
             Self::Freeze => "Congelamiento",
+            Self::StuckValve => "Válvula trabada",
         }
     }
 
     /// Unidad del valor, si lleva uno.
     pub fn unit(self) -> Option<&'static str> {
         match self {
-            Self::Leak | Self::Blockage => Some("%"),
+            Self::Leak | Self::Blockage | Self::StuckValve => Some("%"),
             Self::Fouling => Some("mm"),
             _ => None,
         }
@@ -118,6 +121,7 @@ impl FaultKind {
             Self::AirLock => PipeFault::AirLock,
             Self::Rupture => PipeFault::Rupture,
             Self::Freeze => PipeFault::Freeze,
+            Self::StuckValve => PipeFault::StuckValve { open_pct: value },
         }
     }
 }

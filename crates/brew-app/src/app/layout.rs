@@ -50,6 +50,7 @@ impl Render for PlantWindow {
 
 impl PlantWindow {
     fn compose(&mut self, cx: &mut Context<Self>) -> FocusScope {
+        self.track_dirty(cx);
         if !self.fitted && self.canvas_size.get().0 > 0.0 {
             self.fit();
             self.fitted = true;

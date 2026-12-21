@@ -265,6 +265,13 @@ impl Render for SequenceWindow {
         let (keys, focus) = (cx.entity(), self.focus.clone());
         gpui::div()
             .size_full()
+            .flex()
+            .flex_col()
+            .child(
+                ely_gpui_component::shell::TitleBar::new("barra-titulo-secuencias")
+                    .child(crate::views::app_icon(16.0))
+                    .title("Editor de secuencias"),
+            )
             .on_key_down(move |ev: &gpui::KeyDownEvent, window, cx| {
                 if !focus.is_focused(window) {
                     return;
@@ -276,6 +283,11 @@ impl Render for SequenceWindow {
                     }
                 })
             })
-            .child(flow::editor(self, cx.entity(), cx))
+            .child(
+                gpui::div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(flow::editor(self, cx.entity(), cx)),
+            )
     }
 }

@@ -152,11 +152,30 @@ fn label(at: (f32, f32), color: gpui::Hsla, text: String) -> gpui::Div {
 }
 
 /// Editor de texto en sitio: Intro guarda (con deshacer), salir del campo cancela.
-fn editor(w: &PlantWindow, key: &str, at: (f32, f32), cx: &App) -> Option<AnyElement> {
+/// Editor en sitio. En el texto de una anotación (varias líneas) Intro guarda y Mayús+Intro
+/// abre otra línea; el nombre de un área es de una línea.
+fn editor(
+    w: &PlantWindow,
+    key: &'static str,
+    at: (f32, f32),
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Option<AnyElement> {
     let f = w.form.field(key)?;
     let colors = &cx.theme().colors;
+    let multi = key == MARK_TEXT;
+    let save = this.clone();
     Some(
         div()
+            .when(multi, |d| {
+                d.capture_action(move |_: &ely_gpui_component::forms::Enter, _, cx| {
+                    cx.stop_propagation();
+                    save.update(cx, |w, cx| {
+                        w.commit_text(key, cx);
+                        cx.notify();
+                    })
+                })
+            })
             .absolute()
             .left(px(at.0))
             .top(px(at.1 - 4.0))
@@ -165,12 +184,11 @@ fn editor(w: &PlantWindow, key: &str, at: (f32, f32), cx: &App) -> Option<AnyEle
             .flex_col()
             .gap_1()
             .child(Input::new(f))
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(colors.fg_muted)
-                    .child("Intro guarda · clic fuera cancela"),
-            )
+            .child(div().text_xs().text_color(colors.fg_muted).child(if multi {
+                "Intro guarda · Mayús+Intro otra línea · clic fuera cancela"
+            } else {
+                "Intro guarda · clic fuera cancela"
+            }))
             .into_any_element(),
     )
 }
@@ -191,7 +209,7 @@ pub fn labels(
             let (id, this) = (a.id.clone(), this.clone());
             let lock = if a.locked { " · bloqueada" } else { "" };
             if w.pid.editing == Some(Inline::Area(a.id.clone())) {
-                out.extend(editor(w, AREA_NAME, to_px(w, min), cx));
+                out.extend(editor(w, AREA_NAME, to_px(w, min), &this, cx));
                 continue;
             }
             out.push(
@@ -210,6 +228,9 @@ pub fn labels(
                     cx.stop_propagation();
                     let double = ev.click_count >= 2;
                     this.update(cx, |w, cx| {
+                        if w.pid.locked(crate::views::layer_kinds::L_AREAS) {
+                            return;
+                        }
                         if double {
                             w.start_inline(Inline::Area(id.clone()), cx);
                         } else {
@@ -252,7 +273,7 @@ pub fn labels(
         let (id, this) = (n.id.clone(), this.clone());
         let picked = w.form.pid.note.as_ref() == Some(&n.id);
         if w.pid.editing == Some(Inline::Note(n.id.clone())) {
-            out.extend(editor(w, MARK_TEXT, at, cx));
+            out.extend(editor(w, MARK_TEXT, at, &this, cx));
             continue;
         }
         out.push(
@@ -272,6 +293,9 @@ pub fn labels(
                 cx.stop_propagation();
                 let double = ev.click_count >= 2;
                 this.update(cx, |w, cx| {
+                    if w.pid.locked(crate::views::layer_kinds::L_NOTES) {
+                        return;
+                    }
                     if double {
                         w.start_inline(Inline::Note(id.clone()), cx);
                     } else {

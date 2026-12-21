@@ -76,6 +76,9 @@ fn bubble(plant: &Plant, s: &Sensor, this: Entity<PlantWindow>, cx: &App) -> imp
             cx.stop_propagation();
             let double = ev.click_count >= 2;
             this.update(cx, |w, cx| {
+                if w.pid.locked(crate::views::layer_kinds::L_INSTRUMENTS) {
+                    return;
+                }
                 if w.tool == crate::app::Tool::Signal {
                     w.signal_pick(id.clone());
                 } else if double {

@@ -152,6 +152,12 @@ pub enum EditCommand {
         from: PortRef,
         to: PortRef,
     },
+    /// Conectar trazando el recorrido con clics: los quiebres van a la especificación nueva.
+    ConnectThrough {
+        from: PortRef,
+        to: PortRef,
+        waypoints: Vec<PositionMm>,
+    },
     Disconnect {
         connection_id: ElementId,
     },
@@ -185,6 +191,12 @@ pub enum EditCommand {
     Rename {
         equipment_id: ElementId,
         tag: String,
+    },
+    /// DN propio de un puerto (`None`: el de la línea).
+    SetPortDn {
+        equipment_id: ElementId,
+        port_id: String,
+        dn: Option<u16>,
     },
     SetConstraints {
         equipment_id: ElementId,
@@ -248,6 +260,11 @@ pub enum EditCommand {
     SetSheet {
         sheet: Box<crate::drawing::Sheet>,
     },
+    /// Pone el equipo en un área a mano (`None`: vuelve a contar su posición).
+    AssignArea {
+        equipment_id: ElementId,
+        area_id: Option<ElementId>,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -268,6 +285,11 @@ pub enum EditCommand {
     SplitPipe {
         connection_id: ElementId,
         equipment_id: ElementId,
+    },
+    /// Une la línea `connection_id` con `next`, que sale del equipo al que llega la primera.
+    JoinPipes {
+        connection_id: ElementId,
+        next: ElementId,
     },
     /// Orden de dibujo de todos los equipos, del fondo al frente.
     Restack {
@@ -316,15 +338,19 @@ impl EditCommand {
             | Self::SetStyle { equipment_id, .. }
             | Self::Rename { equipment_id, .. }
             | Self::SetConstraints { equipment_id, .. }
+            | Self::SetPortDn { equipment_id, .. }
             | Self::Duplicate { equipment_id, .. } => Some(equipment_id),
             Self::SetPipeStyle { connection_id, .. }
             | Self::SetPipeSpec { connection_id, .. }
-            | Self::SplitPipe { connection_id, .. } => Some(connection_id),
+            | Self::SplitPipe { connection_id, .. }
+            | Self::JoinPipes { connection_id, .. } => Some(connection_id),
             Self::SetPipeClass { class } => Some(&class.id),
             Self::RemovePipeClass { class_id } => Some(class_id),
             Self::Batch { commands, .. } => commands.first().and_then(Self::subject),
             Self::Restack { .. } => None,
-            Self::Connect { from, .. } => Some(&from.element_id),
+            Self::Connect { from, .. } | Self::ConnectThrough { from, .. } => {
+                Some(&from.element_id)
+            }
             Self::Disconnect { connection_id } => Some(connection_id),
             Self::SetSequence { sequence } => Some(&sequence.id),
             Self::RemoveSequence { sequence_id } => Some(sequence_id),
@@ -346,6 +372,7 @@ impl EditCommand {
             | Self::SetSheet { .. }
             | Self::SetGuides { .. } => None,
             Self::SetArea { area } => Some(&area.id),
+            Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),
             Self::SetAnnotation { annotation } => Some(&annotation.id),
             Self::RemoveAnnotation { annotation_id } => Some(annotation_id),

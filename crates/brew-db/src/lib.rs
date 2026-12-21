@@ -9,6 +9,7 @@ mod schema;
 mod summary;
 mod tables;
 mod templates;
+mod ui_state;
 mod workspace;
 
 pub use error::DbError;
@@ -16,4 +17,5 @@ pub use projects::ProjectRow;
 pub use summary::Summary;
 pub use tables::LotRow;
 pub use templates::{BUILTIN, TemplateRow};
+pub use ui_state::project_ui_key;
 pub use workspace::{Workspace, default_path};

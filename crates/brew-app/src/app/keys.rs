@@ -1,6 +1,6 @@
 //! Atajos: Ctrl+Z / Ctrl+Y, Ctrl+D, Ctrl+C / Ctrl+V, Supr, Ctrl+J (panel inferior), Ctrl+W y Ctrl+Tab
 //! (pestañas de documento), Ctrl+Mayús+5
-//! (dividirlo), Esc (soltar el trazo o la herramienta), Enter (cerrar el polígono) y flechas (1 mm, o 10 mm
+//! (dividirlo), R / Mayús+R (girar), F (espejar), Retroceso (quitar el último quiebre al trazar), Esc (soltar el trazo o la herramienta), Enter (cerrar el polígono) y flechas (1 mm, o 10 mm
 //! con Mayús). Solo cuando el foco está en la ventana y no en un campo de texto.
 
 use brew_core::Command;
@@ -29,6 +29,10 @@ pub enum Shortcut {
     NextTab,
     /// Cierra el polígono que se dibuja.
     Finish,
+    /// Gira lo seleccionado un cuarto de vuelta (-1: al revés).
+    Turn(i32),
+    /// Espeja lo seleccionado.
+    Mirror,
 }
 
 pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
@@ -53,6 +57,9 @@ pub fn shortcut(k: &Keystroke) -> Option<Shortcut> {
         (false, "down") => Shortcut::Nudge(0.0, step),
         (false, "escape") => Shortcut::Escape,
         (false, "enter") => Shortcut::Finish,
+        (false, "r") if m.shift => Shortcut::Turn(-1),
+        (false, "r") => Shortcut::Turn(1),
+        (false, "f") => Shortcut::Mirror,
         _ => return None,
     })
 }
@@ -74,6 +81,8 @@ impl PlantWindow {
                     | Shortcut::Paste
                     | Shortcut::Delete
                     | Shortcut::Nudge(..)
+                    | Shortcut::Turn(_)
+                    | Shortcut::Mirror
             )
         {
             return false;
@@ -84,7 +93,10 @@ impl PlantWindow {
             Shortcut::Duplicate => self.duplicate(),
             Shortcut::Copy => self.copy(),
             Shortcut::Paste => self.paste(),
+            Shortcut::Delete if self.wiring_back() => {}
             Shortcut::Delete => self.delete_selection(),
+            Shortcut::Turn(q) => self.turn_selection(q, false),
+            Shortcut::Mirror => self.turn_selection(0, true),
             Shortcut::Nudge(dx, dy) => self.nudge(dx, dy),
             Shortcut::TogglePanel => self.show_bottom = !self.show_bottom,
             Shortcut::CloseTab => self.close_active(),
@@ -131,6 +143,9 @@ mod tests {
         assert_eq!(key("delete"), Some(Shortcut::Delete));
         assert_eq!(key("ctrl-shift-5"), Some(Shortcut::Split));
         assert_eq!(key("ctrl-j"), Some(Shortcut::TogglePanel));
+        assert_eq!(key("r"), Some(Shortcut::Turn(1)));
+        assert_eq!(key("shift-r"), Some(Shortcut::Turn(-1)));
+        assert_eq!(key("f"), Some(Shortcut::Mirror));
         assert_eq!(key("left"), Some(Shortcut::Nudge(-1.0, 0.0)));
         assert_eq!(key("shift-down"), Some(Shortcut::Nudge(0.0, 10.0)));
         assert_eq!(key("a"), None);

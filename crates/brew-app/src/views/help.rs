@@ -13,17 +13,24 @@ use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Tool};
 use crate::views::act;
 
-const SHORTCUTS: [(&str, &str); 14] = [
+const SHORTCUTS: [(&str, &str); 18] = [
     ("Ctrl+Z / Ctrl+Y", "Deshacer y rehacer"),
     ("Ctrl+C / Ctrl+V", "Copiar y pegar equipos"),
     ("Ctrl+D", "Duplicar la selección"),
     ("Supr", "Quitar la selección"),
+    ("R / Mayús+R", "Girar la selección 90° (Mayús: al revés)"),
+    ("F", "Espejar la selección"),
+    (
+        "Retroceso",
+        "Al trazar una tubería, quitar el último quiebre",
+    ),
     ("Flechas", "Mover 1 mm (10 mm con Mayús)"),
     ("Mayús o Ctrl + clic", "Sumar a la selección"),
     ("Esc", "Soltar el trazo; otra vez, volver a Seleccionar"),
     ("Intro o doble clic", "Cerrar el polígono que se dibuja"),
+    ("Mayús+Intro", "Otra línea en una anotación (Intro guarda)"),
     (
-        "Clic en una regla",
+        "Arrastrar desde una regla",
         "Agregar una guía (arrástrala a la regla para quitarla)",
     ),
     ("Ctrl+J", "Mostrar u ocultar el panel inferior"),

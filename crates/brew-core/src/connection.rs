@@ -24,6 +24,9 @@ pub struct Port {
     pub id: String,
     pub kind: PortKind,
     pub direction: PortDirection,
+    /// DN de la boquilla (ISO 6708); `None` toma el de la línea que llega.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dn: Option<u16>,
 }
 
 impl Port {

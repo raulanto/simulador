@@ -1,6 +1,7 @@
 //! Capa de interacción sobre el plano, en píxeles de vista: cuerpo de cada equipo
 //! (arrastrar, seleccionar, medir), su etiqueta de tamaño fijo y sus puertos.
 
+use brew_core::style::orient::{self, Side};
 use brew_core::{Equipment, Plant, PortDirection, PortRef};
 use ely_gpui_component::{
     canvas::{Frame, Guide, SnapIndicator, TransformHandles},
@@ -33,11 +34,14 @@ pub fn overlay(
     let (paper, paper_text) = super::sheet_frame::sheet(w, plant, cx);
     let mut marks = paper;
     marks.extend(super::pid_draw::strokes(w, plant, cx));
-    let (moving, up, out) = (this.clone(), this.clone(), this.clone());
+    marks.extend(pipes::draft(w, plant, cx));
+    let (moving, up, out, down) = (this.clone(), this.clone(), this.clone(), this.clone());
+    let focus = w.focus.clone();
     let end = |this: Entity<PlantWindow>| {
-        move |_: &gpui::MouseUpEvent, _: &mut gpui::Window, cx: &mut App| {
+        move |ev: &gpui::MouseUpEvent, _: &mut gpui::Window, cx: &mut App| {
             this.update(cx, |w, cx| {
-                if w.pid.guide_drag.is_some() {
+                if w.ruler_release(xy(ev.position)) {
+                } else if w.pid.guide_drag.is_some() {
                     w.end_guide_drag();
                 } else {
                     w.drag_end();
@@ -49,6 +53,9 @@ pub fn overlay(
     div()
         .absolute()
         .inset_0()
+        // Cualquier clic en el plano le devuelve el foco a la ventana, así R, F, las flechas y Supr
+        // sirven aunque antes se escribiera en un campo. Un campo del lienzo lo vuelve a tomar.
+        .capture_any_mouse_down(move |_, window, cx| window.focus(&focus, cx))
         .on_mouse_move(move |ev: &MouseMoveEvent, _, cx| {
             if ev.pressed_button == Some(MouseButton::Left) {
                 moving.update(cx, |w, cx| {
@@ -56,9 +63,26 @@ pub fn overlay(
                         cx.notify();
                     }
                 });
+            } else {
+                moving.update(cx, |w, cx| {
+                    if w.wiring_points().is_some() {
+                        w.pid_hover(xy(ev.position));
+                        cx.notify();
+                    }
+                });
             }
         })
         .on_mouse_up(MouseButton::Left, end(up))
+        // Trazando una tubería: un clic en el plano pone un quiebre.
+        .when(w.wiring_points().is_some(), |d| {
+            d.on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+                cx.stop_propagation();
+                down.update(cx, |w, cx| {
+                    w.wiring_click(xy(ev.position));
+                    cx.notify();
+                })
+            })
+        })
         .on_mouse_up_out(MouseButton::Left, end(out))
         .child(
             canvas(
@@ -93,13 +117,15 @@ pub fn overlay(
         } else {
             Vec::new()
         })
-        .children(if w.pid.show_pipes {
-            let mut v = super::bubbles::pipe_handles(w, plant, this.clone(), cx);
-            v.extend(super::pipe_marks::waypoints(w, plant, this.clone(), cx));
-            v
-        } else {
-            Vec::new()
-        })
+        .children(
+            if w.pid.show_pipes && !w.pid.locked(crate::views::layer_kinds::L_PIPES) {
+                let mut v = super::bubbles::pipe_handles(w, plant, this.clone(), cx);
+                v.extend(super::pipe_marks::waypoints(w, plant, this.clone(), cx));
+                v
+            } else {
+                Vec::new()
+            },
+        )
         .children(
             if w.show_instruments && w.pid.show_pipes && w.pid.show_pipe_sensors {
                 super::bubbles::on_pipes(w, plant, this.clone(), cx)
@@ -148,8 +174,9 @@ fn equipment(
     let id = e.id.clone();
     let press = this.clone();
     let focus = w.focus.clone();
-    let grip =
-        (primary && w.tool == Tool::Select && !e.style.locked).then(|| handle(e, this.clone(), cx));
+    let layer_locked = w.pid.locked(crate::views::layer_kinds::L_EQUIPMENT);
+    let grip = (primary && w.tool == Tool::Select && !e.style.locked && !layer_locked)
+        .then(|| handle(e, this.clone(), cx));
     // Capa «Equipos» apagada: la caja queda vacía y sin clics; sus burbujas siguen su capa.
     let fig = if !w.pid.show_equipment {
         gpui::div()
@@ -169,19 +196,22 @@ fn equipment(
         .w(px(bw))
         .h(px(bh))
         // Con la mano el clic pasa al plano, que mueve la vista.
-        .when(w.tool != Tool::Hand && w.pid.show_equipment, |body| {
-            body.cursor_grab()
-                .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
-                    cx.stop_propagation();
-                    // El foco vuelve a la ventana para que sirvan las flechas y Supr.
-                    window.focus(&focus, cx);
-                    let add = ev.modifiers.shift || ev.modifiers.control;
-                    press.update(cx, |w, cx| {
-                        w.press_equipment(id.clone(), xy(ev.position), add);
-                        cx.notify();
+        .when(
+            w.tool != Tool::Hand && w.pid.show_equipment && !layer_locked,
+            |body| {
+                body.cursor_grab()
+                    .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
+                        cx.stop_propagation();
+                        // El foco vuelve a la ventana para que sirvan las flechas y Supr.
+                        window.focus(&focus, cx);
+                        let add = ev.modifiers.shift || ev.modifiers.control;
+                        press.update(cx, |w, cx| {
+                            w.press_equipment(id.clone(), xy(ev.position), add);
+                            cx.notify();
+                        })
                     })
-                })
-        })
+            },
+        )
         .when(w.pid.show_equipment, |body| {
             body.child(
                 div()
@@ -207,8 +237,8 @@ fn equipment(
                         .child(r)
                 }),
         )
-        .when(w.tool == Tool::Connect, |body| {
-            body.children(ports(w, e, bh, this, cx))
+        .when(w.tool == Tool::Connect && !layer_locked, |body| {
+            body.children(ports(w, e, (bw, bh), this, cx))
         })
         .children(bubbles)
         .children(grip)
@@ -240,17 +270,18 @@ fn handle(e: &Equipment, this: Entity<PlantWindow>, cx: &App) -> impl IntoElemen
         })
 }
 
-/// Entradas en el borde izquierdo y salidas en el derecho, repartidas en el alto.
+/// Entradas y salidas repartidas en su lado, según el giro y el espejo del equipo (sin girar,
+/// entradas a la izquierda y salidas a la derecha).
 fn ports(
     w: &PlantWindow,
     e: &Equipment,
-    height: f32,
+    (width, height): (f32, f32),
     this: Entity<PlantWindow>,
     cx: &App,
 ) -> Vec<gpui::AnyElement> {
     let colors = &cx.theme().colors;
     let wiring_from = match &w.gesture {
-        Gesture::Wiring { from } => Some(from.clone()),
+        Gesture::Wiring { from, .. } => Some(from.clone()),
         _ => None,
     };
     [PortDirection::In, PortDirection::Out]
@@ -274,11 +305,11 @@ fn ports(
             };
             let lit = wiring_from.as_ref() == Some(&at);
             let press = this.clone();
-            let top = height * (i + 1.0) / (n + 1.0) - DOT / 2.0;
+            let t = (i + 1.0) / (n + 1.0);
+            let side = orient::port_side(e.style.rotation, e.style.mirrored, out);
             let dot = div()
                 .id(format!("puerto-{}-{}", e.id, p.id))
                 .absolute()
-                .top(px(top))
                 .size(px(DOT))
                 .rounded_full()
                 .border_1()
@@ -292,10 +323,12 @@ fn ports(
                         cx.notify();
                     })
                 });
-            let dot = if out {
-                dot.right(px(-DOT / 2.0))
-            } else {
-                dot.left(px(-DOT / 2.0))
+            let (along_h, along_w) = (height * t - DOT / 2.0, width * t - DOT / 2.0);
+            let dot = match side {
+                Side::Left => dot.left(px(-DOT / 2.0)).top(px(along_h)),
+                Side::Right => dot.right(px(-DOT / 2.0)).top(px(along_h)),
+                Side::Top => dot.top(px(-DOT / 2.0)).left(px(along_w)),
+                Side::Bottom => dot.bottom(px(-DOT / 2.0)).left(px(along_w)),
             };
             dot.into_any_element()
         })

@@ -91,6 +91,20 @@ pub fn materials_page(
                 .is_none_or(|c| m.class.as_ref() == c.as_ref())
         })
         .filter(|m| {
+            s.warehouse.as_ref().is_none_or(|wh| {
+                let Some(store) = inv.warehouses.iter().find(|x| &x.id == wh) else {
+                    return true;
+                };
+                inv.lots.iter().any(|l| {
+                    l.material_id == m.id
+                        && inv.on_hand(&l.id) > 0.0
+                        && inv
+                            .location_of(&l.id)
+                            .is_some_and(|at| store.locations.iter().any(|x| x.id == at))
+                })
+            })
+        })
+        .filter(|m| {
             let supplier = m
                 .supplier_id
                 .as_ref()
@@ -199,7 +213,27 @@ pub fn materials_page(
             true,
             this,
             |w, v, _| w.form.pages.class = v,
-        ));
+        ))
+        .when(!inv.warehouses.is_empty(), |d| {
+            d.child(menu(
+                "pag-filtro-almacen",
+                format!(
+                    "Almacén: {}",
+                    s.warehouse
+                        .as_ref()
+                        .and_then(|id| inv.warehouses.iter().find(|x| &x.id == id))
+                        .map_or("todos".to_string(), |x| x.name.clone())
+                ),
+                std::iter::once((None, "Todos".to_string())).chain(
+                    inv.warehouses
+                        .iter()
+                        .map(|x| (Some(x.id.clone()), format!("{} – {}", x.code, x.name))),
+                ),
+                true,
+                this,
+                |w, v, _| w.form.pages.warehouse = v,
+            ))
+        });
     let table = form::section(
         "Materiales",
         "Clic en una fila para ver su detalle y sus lotes.",
@@ -245,7 +279,11 @@ pub fn materials_page(
         "Materiales".into(),
         "Catálogo, existencias, lotes y movimientos del almacén.",
         actions(w, plant, this),
-        vec![alerts.into_any_element(), table.into_any_element(), detail],
+        vec![
+            alerts.into_any_element(),
+            super::split("pag-materiales-lista", w, table.into_any_element(), cx),
+            detail,
+        ],
         cx,
     )
 }

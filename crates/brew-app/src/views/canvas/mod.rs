@@ -15,6 +15,7 @@ mod pipe_marks;
 mod pipes;
 mod sheet_frame;
 mod stroke;
+mod symbol_turn;
 mod symbols;
 
 pub use controls::controls;

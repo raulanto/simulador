@@ -105,7 +105,7 @@ pub fn bar(w: &PlantWindow, this: &Entity<PlantWindow>, float: gpui::Div) -> Any
         )
     };
     let p = &w.pid;
-    let search = this.clone();
+    let (search, export) = (this.clone(), this.clone());
     float
         .children(DRAW.iter().map(|(tool, id, icon, tip)| {
             let tool = *tool;
@@ -120,7 +120,7 @@ pub fn bar(w: &PlantWindow, this: &Entity<PlantWindow>, float: gpui::Div) -> Any
         .child(toggle(
             "capa-guias",
             IconName::Crosshair,
-            format!("{}. Clic en una regla agrega una guía; arrástrala de vuelta a la regla para quitarla", layer(p.show_guides, "Guías")),
+            format!("{}. Arrastra desde una regla para agregar una guía; arrástrala de vuelta a la regla para quitarla", layer(p.show_guides, "Guías")),
             p.show_guides,
             this,
             |w| w.pid.show_guides = !w.pid.show_guides,
@@ -138,6 +138,12 @@ pub fn bar(w: &PlantWindow, this: &Entity<PlantWindow>, float: gpui::Div) -> Any
         .child(Button::new("pid-buscar-ir", "Ir").variant(ButtonVariant::Ghost).on_click(move |_, _, cx| {
             search.update(cx, |w, cx| {
                 w.find_tag(cx);
+                cx.notify();
+            })
+        }))
+        .child(Button::new("pid-exportar-svg", "Exportar SVG").variant(ButtonVariant::Ghost).on_click(move |_, _, cx| {
+            export.update(cx, |w, cx| {
+                w.export_svg();
                 cx.notify();
             })
         }))

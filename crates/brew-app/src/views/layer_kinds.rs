@@ -1,6 +1,7 @@
 //! Capas por tipo, arriba del panel de Capas: un interruptor por cada clase de cosa del plano
 //! (equipos, tuberías, designaciones, instrumentos, sensores en tubería, lecturas, señales,
-//! anotaciones, áreas, hoja y guías) y «Solo» para ver únicamente esa capa.
+//! anotaciones, áreas, hoja y guías), «Solo» para ver únicamente esa capa y el candado que la
+//! deja a la vista sin dejar elegirla ni moverla.
 
 use ely_gpui_component::{
     buttons::{ButtonVariant, IconButton},
@@ -14,6 +15,22 @@ use crate::app::PlantWindow;
 type Flag = fn(&mut PlantWindow) -> &mut bool;
 
 type Get = fn(&PlantWindow) -> bool;
+
+/// Filas de `KINDS` que se pueden bloquear (su bit en `PidState::locked`).
+pub const L_EQUIPMENT: usize = 0;
+pub const L_PIPES: usize = 1;
+pub const L_INSTRUMENTS: usize = 3;
+pub const L_NOTES: usize = 7;
+pub const L_AREAS: usize = 8;
+pub const L_GUIDES: usize = 10;
+const LOCKABLE: [usize; 6] = [
+    L_EQUIPMENT,
+    L_PIPES,
+    L_INSTRUMENTS,
+    L_NOTES,
+    L_AREAS,
+    L_GUIDES,
+];
 
 const KINDS: [(&str, Get, Flag); 11] = [
     (
@@ -78,7 +95,33 @@ pub fn layer_kinds(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> imp
         )
         .children(KINDS.iter().enumerate().map(|(i, (name, get, flag))| {
             let (flag, on) = (*flag, get(w));
-            let (t1, t2) = (this.clone(), this.clone());
+            let (t1, t2, t3) = (this.clone(), this.clone(), this.clone());
+            let locked = w.pid.locked(i);
+            let lock = LOCKABLE.contains(&i).then(|| {
+                IconButton::new(
+                    ("capa-bloqueo", i),
+                    if locked {
+                        IconName::Lock
+                    } else {
+                        IconName::LockOpen
+                    },
+                )
+                .variant(ButtonVariant::Ghost)
+                .tooltip(format!(
+                    "{} «{name}»",
+                    if locked {
+                        "Desbloquear"
+                    } else {
+                        "Bloquear (se ve pero no se elige)"
+                    }
+                ))
+                .on_click(move |_, _, cx| {
+                    t3.update(cx, |w, cx| {
+                        w.pid.locked ^= 1 << i;
+                        cx.notify();
+                    })
+                })
+            });
             div()
                 .flex()
                 .items_center()
@@ -108,6 +151,7 @@ pub fn layer_kinds(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> imp
                         .text_color(if on { colors.fg } else { colors.fg_muted })
                         .child(*name),
                 )
+                .children(lock)
                 .child(
                     IconButton::new(("capa-solo", i), IconName::Crosshair)
                         .variant(ButtonVariant::Ghost)

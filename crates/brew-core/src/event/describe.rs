@@ -52,6 +52,7 @@ impl EventKind {
             Self::SensorUnmounted { tag } => format!("Sensor {tag} quitado"),
             Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
             Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
+            Self::PortsChanged => format!("{source}: DN de los puertos cambiado"),
             Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),
             Self::Restacked => "Orden de las capas cambiado".into(),
             Self::Grouped { label, count } => format!("{label} ({count} cambios)"),

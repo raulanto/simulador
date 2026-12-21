@@ -107,6 +107,24 @@ impl PlantWindow {
         });
     }
 
+    /// Recorrido automático que esquiva los demás equipos (`piping::autoroute`).
+    pub fn reroute(&mut self, id: ElementId) {
+        let Ok(plant) = &self.plant else { return };
+        let found = plant
+            .project
+            .connections
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| brew_core::piping::autoroute::reroute(&plant.project, c));
+        match found {
+            Some(Some(points)) => self.change_route(&id, |s, _| s.waypoints = points),
+            Some(None) => {
+                self.status = Some("No encontré un recorrido libre: agrega quiebres a mano".into())
+            }
+            None => {}
+        }
+    }
+
     /// Quita los quiebres: la línea vuelve al codo.
     pub fn straighten(&mut self, id: ElementId) {
         self.change_route(&id, |s, _| s.waypoints.clear());

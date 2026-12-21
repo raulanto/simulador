@@ -51,6 +51,7 @@ pub(super) fn plan_drawing(
                     "el área contiene otras: quítalas o muévelas antes",
                 )));
             }
+            d.assigned.retain(|(_, a)| a != area_id);
             match take(&mut d.areas, |a| &a.id == area_id) {
                 Some(a) => format!("Área {} quitada", a.title()),
                 None => return Some(Err(bad(format!("no hay área {area_id}")))),
@@ -93,6 +94,25 @@ pub(super) fn plan_drawing(
                 sheet.orientation.label().to_lowercase(),
                 sheet.scale_text()
             )
+        }
+        EditCommand::AssignArea {
+            equipment_id,
+            area_id,
+        } => {
+            let Some(e) = p.equipment(equipment_id) else {
+                return Some(Err(CommandError::UnknownEquipment(equipment_id.clone())));
+            };
+            d.assigned.retain(|(id, _)| id != equipment_id);
+            match area_id {
+                Some(a) => {
+                    let Some(area) = p.drawing.area(a) else {
+                        return Some(Err(bad(format!("no hay área {a}"))));
+                    };
+                    d.assigned.push((equipment_id.clone(), a.clone()));
+                    format!("{} puesto a mano en el área {}", e.tag, area.title())
+                }
+                None => format!("{} vuelve al área por su posición", e.tag),
+            }
         }
         EditCommand::SetGuides { guides } => {
             d.guides = guides.clone();
