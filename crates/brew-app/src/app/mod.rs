@@ -145,7 +145,6 @@ pub enum Screen {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
     Projects,
-    Board,
     Experiments,
     Statistics,
     History,
@@ -160,7 +159,6 @@ pub enum Side {
     Batches,
     Users,
     Requests,
-    Interlocks,
     Help,
     /// Propiedades del dibujo P&ID: áreas, señales y anotaciones.
     Drawing,
@@ -316,7 +314,7 @@ impl PlantWindow {
             picked: Vec::new(),
             selected_pipe: None,
             clipboard: Vec::new(),
-            side: Side::Board,
+            side: Side::Layers,
             show_side: true,
             window_px: (0.0, 0.0),
             show_inspector: true,

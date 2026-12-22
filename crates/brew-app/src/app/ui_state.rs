@@ -194,10 +194,18 @@ impl PlantWindow {
             Some(side) => self.side = side,
             None => {}
         }
-        // Secuencias se fue al panel derecho: quien la tenía abierta a la izquierda la ve ahí.
-        if ui.side == "secuencias" {
-            self.right = super::right::RightView::Sequences;
-            self.show_inspector = true;
+        // Secuencias, tablero e interbloqueos se fueron al panel derecho (mismo id para los
+        // dos últimos): quien los tenía abiertos a la izquierda los ve ahí.
+        let moved = match ui.side.as_str() {
+            "secuencias" => Some(super::right::RightView::Sequences),
+            id => super::right::RightView::from_id(id),
+        };
+        if let Some(v) = moved {
+            if ui.show_side {
+                self.right = v;
+                self.show_inspector = true;
+            }
+            self.show_side = false;
         }
     }
 

@@ -8,8 +8,8 @@ use ely_gpui_component::{
     typography::Heading,
 };
 use gpui::{
-    Context, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
-    Styled, Window, div, prelude::FluentBuilder, px,
+    Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div,
+    prelude::FluentBuilder, px,
 };
 
 use super::PlantWindow;
@@ -110,10 +110,9 @@ impl PlantWindow {
             .id("barra-actividad")
             .flex_none()
             .min_h_0()
-            .overflow_y_scroll()
             .border_r_1()
             .border_color(colors.border)
-            .child(views::activity_bar(self, plant, this.clone()));
+            .child(views::activity_bar(self, plant, this.clone(), cx));
         let left = self.show_side.then(|| {
             side(resize::size(self, Panel::Side)).child(views::side_panel(
                 self,
@@ -135,10 +134,9 @@ impl PlantWindow {
             .id("barra-actividad-derecha")
             .flex_none()
             .min_h_0()
-            .overflow_y_scroll()
             .border_l_1()
             .border_color(colors.border)
-            .child(views::right_bar(self, plant, this.clone()));
+            .child(views::right_bar(self, plant, this.clone(), cx));
         // Pestaña activa: el plano (None) o la página de un documento.
         let page = views::document_page(self, plant, this.clone(), cx);
         let center = match page {

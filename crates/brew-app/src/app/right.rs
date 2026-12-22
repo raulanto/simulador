@@ -13,14 +13,20 @@ pub enum RightView {
     Sequences,
     /// Alertas abiertas y recientes.
     Alerts,
+    /// Tablero de operación (antes en la barra izquierda).
+    Board,
+    /// Interbloqueos con su estado (antes en la barra izquierda).
+    Interlocks,
 }
 
 impl RightView {
-    pub const ALL: [RightView; 4] = [
+    pub const ALL: [RightView; 6] = [
         RightView::Inspector,
         RightView::Process,
         RightView::Sequences,
         RightView::Alerts,
+        RightView::Board,
+        RightView::Interlocks,
     ];
 
     pub fn id(self) -> &'static str {
@@ -29,6 +35,9 @@ impl RightView {
             RightView::Process => "proceso",
             RightView::Sequences => "secuencia",
             RightView::Alerts => "alertas",
+            // Los mismos ids que tenían a la izquierda: lo guardado se reconoce.
+            RightView::Board => "tablero",
+            RightView::Interlocks => "interbloqueos",
         }
     }
 
@@ -38,6 +47,8 @@ impl RightView {
             RightView::Process => "Proceso: etapas paso a paso",
             RightView::Sequences => "Secuencia en marcha",
             RightView::Alerts => "Alertas",
+            RightView::Board => "Tablero",
+            RightView::Interlocks => "Interbloqueos",
         }
     }
 

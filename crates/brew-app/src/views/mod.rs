@@ -36,6 +36,7 @@ mod pins;
 mod piping;
 mod process;
 mod projects;
+mod rail;
 pub(crate) mod readout;
 mod requests;
 mod right_bar;
