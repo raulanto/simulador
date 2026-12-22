@@ -24,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 16;
+pub const SCHEMA_VERSION: u32 = 17;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -85,6 +85,12 @@ pub struct Project {
     /// Dibujo del P&ID (esquema 15): áreas, hoja, líneas de señal, anotaciones y guías.
     #[serde(default)]
     pub drawing: crate::drawing::Drawing,
+    /// Capa eléctrica (esquema 17): acometidas, tableros y circuitos con sus cargas.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::electrical::Electrical::is_empty"
+    )]
+    pub electrical: crate::electrical::Electrical,
 }
 
 impl Project {
@@ -110,6 +116,7 @@ impl Project {
             instruments: crate::catalog::base_instruments(),
             pipe_classes: crate::piping::base_pipe_classes(),
             drawing: Default::default(),
+            electrical: Default::default(),
         }
     }
 

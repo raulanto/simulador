@@ -9,6 +9,7 @@ pub mod connection;
 pub mod console;
 pub mod drawing;
 pub mod edit;
+pub mod electrical;
 pub mod equipment;
 pub mod error;
 pub mod event;

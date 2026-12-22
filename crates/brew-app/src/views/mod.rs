@@ -1,6 +1,7 @@
 //! Una vista por componente de la interfaz.
 
 mod alerts;
+mod bank;
 pub(crate) mod batches;
 mod board;
 mod canvas;
@@ -9,6 +10,7 @@ mod console;
 mod design;
 mod dock;
 mod documents;
+mod electrical;
 pub mod flow;
 pub(crate) mod form;
 mod help;
@@ -19,6 +21,7 @@ pub mod layer_kinds;
 mod layers;
 mod material_classes;
 pub(crate) mod materials;
+mod mount_tree;
 mod pages;
 mod pid;
 mod pins;

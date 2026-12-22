@@ -270,6 +270,37 @@ pub fn labels(
             ),
             _ => continue,
         };
+        // Marca del banco (flecha, conector, FC…): su dibujo a 200 × 120 mm del plano.
+        if let (Some(key), Some(p0)) = (&n.symbol, n.points.first()) {
+            let p1 = to_px(
+                w,
+                PositionMm {
+                    x: p0.x + 200.0,
+                    y: p0.y + 120.0,
+                },
+            );
+            let (bw, bh) = ((p1.0 - at.0).max(4.0), (p1.1 - at.1).max(4.0));
+            let marks = super::art::art(key, bw, bh);
+            let (bg, ink) = (colors.bg, colors.fg);
+            out.push(
+                div()
+                    .absolute()
+                    .left(px(at.0))
+                    .top(px(at.1))
+                    .w(px(bw))
+                    .h(px(bh))
+                    .child(
+                        gpui::canvas(
+                            |_, _, _| {},
+                            move |b, _, window, _| {
+                                super::symbols::paint(&marks, b, bg, ink, 1.5, window)
+                            },
+                        )
+                        .size_full(),
+                    )
+                    .into_any_element(),
+            );
+        }
         let (id, this) = (n.id.clone(), this.clone());
         let picked = w.form.pid.note.as_ref() == Some(&n.id);
         if w.pid.editing == Some(Inline::Note(n.id.clone())) {

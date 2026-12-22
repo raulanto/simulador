@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 23] = [
+    pub const ALL: [Sheet; 24] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -24,6 +24,7 @@ impl Sheet {
         Sheet::Line,
         Sheet::PipeClasses,
         Sheet::LineList,
+        Sheet::LoadList,
         Sheet::Settings,
         Sheet::Stages,
         Sheet::Warehouses,
@@ -51,6 +52,7 @@ impl Sheet {
             Sheet::Line => "doc-linea",
             Sheet::PipeClasses => "doc-clases-tuberia",
             Sheet::LineList => "doc-lista-lineas",
+            Sheet::LoadList => "doc-lista-cargas",
             Sheet::Settings => "doc-configuracion",
             Sheet::Stages => "doc-etapas",
             Sheet::Warehouses => "doc-almacenes",
@@ -81,6 +83,7 @@ impl Sheet {
             Sheet::Sensor => IconName::Gauge,
             Sheet::Line | Sheet::PipeClasses => IconName::Spline,
             Sheet::LineList => IconName::Table,
+            Sheet::LoadList => IconName::Zap,
             Sheet::Settings => IconName::Settings,
             Sheet::Stages => IconName::ListChecks,
             Sheet::Warehouses => IconName::Package,
@@ -145,6 +148,7 @@ impl PlantWindow {
                 .map_or("Línea".into(), |d| format!("Línea {d}")),
             Sheet::PipeClasses => "Especificaciones de tubería".into(),
             Sheet::LineList => "Lista de líneas".into(),
+            Sheet::LoadList => "Lista de cargas eléctricas".into(),
             Sheet::Settings => format!("Configuración de «{}»", self.setup.np.name),
             Sheet::Stages => "Etapas del proceso".into(),
             Sheet::Warehouses => "Almacenes y ubicaciones".into(),

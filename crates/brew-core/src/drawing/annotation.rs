@@ -47,6 +47,9 @@ pub struct Annotation {
     pub points: Vec<PositionMm>,
     #[serde(default)]
     pub text: String,
+    /// Símbolo del banco (flecha de flujo, FC, venteo…) que se dibuja en el primer punto.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
 }
 
 impl Annotation {

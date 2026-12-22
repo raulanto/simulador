@@ -194,7 +194,7 @@ fn version_6_file_gets_the_base_component_catalog() {
     let project = brew_store::from_str(&json);
     assert!(project.is_ok(), "{project:?}");
     let Ok(p) = project else { return };
-    assert_eq!(p.catalog.len(), 10);
+    assert_eq!(p.catalog.len(), brew_core::catalog::base_catalog().len());
     for e in &p.equipment {
         let ty = p.component_of(e);
         assert_eq!(ty.map(|t| t.model), Some(e.kind), "{}", e.tag);

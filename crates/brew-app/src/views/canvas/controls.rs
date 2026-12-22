@@ -42,6 +42,44 @@ const TOOLS: [(Tool, &str, IconName, &str); 4] = [
 const NARROW: f32 = 620.0;
 
 /// Caja flotante con el fondo y el borde del tema.
+/// Al trazar una señal, el tipo se elige en esta barra flotante (ISA-5.1: el trazo lo dice).
+fn signal_bar(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> Option<gpui::AnyElement> {
+    use brew_core::drawing::SignalKind;
+    if w.tool != Tool::Signal {
+        return None;
+    }
+    let kinds = SignalKind::ALL
+        .iter()
+        .fold(ToggleGroup::new("senal-tipo-flotante"), |g, k| {
+            g.item(ToggleItem::new(k.label()).label(format!("{} {}", k.label(), k.stroke())))
+        });
+    let pick = this.clone();
+    Some(
+        float(cx)
+            .top(px(148.0))
+            .left(px(36.0))
+            .text_xs()
+            .child("Tipo de señal")
+            .child(
+                kinds
+                    .selected([w.form.pid.signal_kind.label()])
+                    .on_change(move |v, _, cx| {
+                        let k = SignalKind::ALL
+                            .iter()
+                            .find(|k| v.first().is_some_and(|x| x.as_ref() == k.label()))
+                            .copied();
+                        pick.update(cx, |w, cx| {
+                            if let Some(k) = k {
+                                w.form.pid.signal_kind = k;
+                            }
+                            cx.notify();
+                        })
+                    }),
+            )
+            .into_any_element(),
+    )
+}
+
 fn float(cx: &App) -> Div {
     let colors = &cx.theme().colors;
     div()
@@ -169,11 +207,11 @@ pub fn controls(
         )
         .child(
             IconButton::new("agregar", IconName::Plus)
-                .tooltip("Agregar equipo del catálogo")
+                .tooltip("Agregar: banco de símbolos (y desde ahí, los tipos del catálogo)")
                 .on_click(move |_, _, cx| {
                     add.update(cx, |w, cx| {
                         w.show_side = true;
-                        w.side = Side::Catalog;
+                        w.side = Side::Bank;
                         cx.notify();
                     })
                 }),
@@ -297,6 +335,7 @@ pub fn controls(
     let mut out = vec![palette.into_any_element(), zoom.into_any_element()];
     out.extend(map.map(IntoElement::into_any_element));
     out.extend(note.map(IntoElement::into_any_element));
+    out.extend(signal_bar(w, &pid_this, cx));
     out.extend(align.map(IntoElement::into_any_element));
     out
 }

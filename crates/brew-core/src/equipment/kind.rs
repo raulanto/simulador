@@ -12,10 +12,13 @@ pub enum EquipmentKind {
     Sparger,
     Chiller,
     Valve,
+    /// Elemento del banco de símbolos sin física propia (accesorio, motor, sólidos, varios): el
+    /// fluido lo atraviesa como a una tubería.
+    Generic,
 }
 
 impl EquipmentKind {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Tank,
         Self::Fermenter,
         Self::BrightTank,
@@ -26,6 +29,7 @@ impl EquipmentKind {
         Self::HeatExchanger,
         Self::Chiller,
         Self::Sparger,
+        Self::Generic,
     ];
 
     pub fn label(self) -> &'static str {
@@ -40,6 +44,7 @@ impl EquipmentKind {
             Self::Sparger => "Difusor",
             Self::Chiller => "Enfriador",
             Self::Valve => "Válvula",
+            Self::Generic => "Elemento",
         }
     }
 }

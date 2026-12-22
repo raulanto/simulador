@@ -1,5 +1,5 @@
 {
-  "schema": 16,
+  "schema": 17,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -4330,5 +4330,111 @@
         "Áreas según el modelo físico ISA-88; cada área numera sus equipos de su código a su código + 99."
       ]
     }
+  },
+  "electrical": {
+    "supplies": [
+      { "id": "red-1", "tag": "-XD1", "voltage_v": 240.0, "phases": 1, "frequency_hz": 60.0, "max_a": 63.0 }
+    ],
+    "boards": [
+      { "id": "tablero-1", "tag": "-A1", "name": "Tablero general de la cervecería", "supply_id": "red-1" }
+    ],
+    "circuits": [
+      {
+        "id": "cto-1",
+        "tag": "-Q1",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "Breaker", "rating_a": 25.0, "rcd": true },
+        "switching": "Ssr",
+        "cable": { "section_mm2": 4.0, "length_m": 8.0 },
+        "loads": ["eh-101"],
+        "tripped": false
+      },
+      {
+        "id": "cto-2",
+        "tag": "-Q2",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "Breaker", "rating_a": 25.0, "rcd": true },
+        "switching": "Ssr",
+        "cable": { "section_mm2": 4.0, "length_m": 8.0 },
+        "loads": ["eh-103"],
+        "tripped": false
+      },
+      {
+        "id": "cto-3",
+        "tag": "-Q3",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "MotorProtector", "rating_a": 6.0, "rcd": true },
+        "switching": "Contactor",
+        "cable": { "section_mm2": 1.5, "length_m": 6.0 },
+        "loads": ["p-101"],
+        "tripped": false
+      },
+      {
+        "id": "cto-4",
+        "tag": "-Q4",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "MotorProtector", "rating_a": 6.0, "rcd": true },
+        "switching": "Contactor",
+        "cable": { "section_mm2": 1.5, "length_m": 6.0 },
+        "loads": ["p-102"],
+        "tripped": false
+      },
+      {
+        "id": "cto-5",
+        "tag": "-Q5",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "MotorProtector", "rating_a": 6.0, "rcd": true },
+        "switching": "Contactor",
+        "cable": { "section_mm2": 1.5, "length_m": 6.0 },
+        "loads": ["p-104"],
+        "tripped": false
+      },
+      {
+        "id": "cto-6",
+        "tag": "-Q6",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "MotorProtector", "rating_a": 6.0, "rcd": true },
+        "switching": "Contactor",
+        "cable": { "section_mm2": 1.5, "length_m": 10.0 },
+        "loads": ["p-202"],
+        "tripped": false
+      },
+      {
+        "id": "cto-7",
+        "tag": "-Q7",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "MotorProtector", "rating_a": 6.0, "rcd": true },
+        "switching": "Contactor",
+        "cable": { "section_mm2": 1.5, "length_m": 8.0 },
+        "loads": ["ef-103"],
+        "tripped": false
+      },
+      {
+        "id": "cto-8",
+        "tag": "-Q8",
+        "board_id": "tablero-1",
+        "voltage_v": 240.0,
+        "phases": 1,
+        "protection": { "kind": "Breaker", "rating_a": 10.0, "rcd": true },
+        "switching": "Contactor",
+        "cable": { "section_mm2": 1.5, "length_m": 10.0 },
+        "loads": ["ch-200"],
+        "tripped": false
+      }
+    ]
   }
 }

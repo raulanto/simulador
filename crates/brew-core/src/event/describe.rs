@@ -53,6 +53,8 @@ impl EventKind {
             Self::Renamed { from, to } => format!("{from} ahora se llama {to}"),
             Self::ConstraintsChanged => format!("{source}: restricciones cambiadas"),
             Self::PortsChanged => format!("{source}: DN de los puertos cambiado"),
+            Self::Anchored { host: Some(h) } => format!("{source}: anclado a {h}"),
+            Self::Anchored { host: None } => format!("{source}: suelto, sin anfitrión"),
             Self::PipeStyleChanged => format!("Tubería {source}: aspecto cambiado"),
             Self::Restacked => "Orden de las capas cambiado".into(),
             Self::Grouped { label, count } => format!("{label} ({count} cambios)"),
@@ -97,7 +99,16 @@ impl EventKind {
             }
             Self::ModeChanged { mode } => format!("Modo {}", mode.label()),
             Self::SimulationReset => "Simulación reiniciada: todo apagado, primera etapa".into(),
-            Self::DrawingChanged { label } => label.clone(),
+            Self::DrawingChanged { label } | Self::ElectricalChanged { label } => label.clone(),
+            Self::CircuitTripped { reason, loads } => format!(
+                "{source}: disparó la protección ({reason}); sin tensión: {}",
+                if loads.is_empty() {
+                    "ninguna carga".to_string()
+                } else {
+                    loads.join(", ")
+                }
+            ),
+            Self::CircuitReset => format!("{source}: protección rearmada"),
             Self::WarehouseSaved { code } => format!("Almacén {code} guardado"),
             Self::WarehouseRemoved { code } => format!("Almacén {code} quitado"),
             Self::MaterialClassSaved { code } => format!("Clase de material {code} guardada"),

@@ -38,6 +38,9 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
     if let Some(edit) = super::drawing::plan_drawing(command, p) {
         return edit;
     }
+    if let Some(edit) = super::electrical::plan_electrical(command, p) {
+        return edit;
+    }
     match command {
         EditCommand::AddEquipment {
             component_id,
@@ -54,6 +57,9 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
                 sensors: vec![],
                 connections: vec![],
             }))
+        }
+        EditCommand::PlaceSymbol { key, position } => {
+            super::place::place_symbol(p, key, *position, grid)
         }
         EditCommand::SetProjectInfo { name, settings } => {
             super::params::set_info(p, name, settings)
@@ -165,6 +171,9 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             port_id,
             dn,
         } => super::ports::set_port_dn(p, equipment_id, port_id, *dn),
+        EditCommand::Anchor { equipment_id, host } => {
+            super::anchor::anchor(p, equipment_id, host.as_ref())
+        }
         // Los de diseño ya los atendió `plan_design`.
         _ => Err(CommandError::EmptyBatch),
     }

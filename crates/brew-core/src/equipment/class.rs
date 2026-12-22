@@ -94,7 +94,7 @@ impl EquipmentKind {
             Self::Heater => EquipmentClass::ElectricHeater,
             Self::HeatExchanger => EquipmentClass::HeatExchanger,
             Self::Chiller => EquipmentClass::Refrigeration,
-            Self::Sparger => EquipmentClass::Accessory,
+            Self::Sparger | Self::Generic => EquipmentClass::Accessory,
         }
     }
 }

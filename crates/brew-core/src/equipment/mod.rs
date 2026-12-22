@@ -1,5 +1,6 @@
 //! Equipos de la planta.
 
+pub mod anchor;
 mod class;
 mod kind;
 mod state;

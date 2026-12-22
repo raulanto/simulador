@@ -88,6 +88,11 @@ impl Edit {
                     e.ports = to.clone();
                 }
             }
+            Self::Anchor { id, to, .. } => {
+                if let Some(e) = project.equipment_mut(id) {
+                    e.mounted_on = to.clone();
+                }
+            }
             Self::Constraints { id, to, .. } => {
                 if let Some(e) = project.equipment_mut(id) {
                     e.constraints = *to;
@@ -169,6 +174,7 @@ impl Edit {
                 }
             }
             Self::Drawing { to, .. } => project.drawing = (**to).clone(),
+            Self::Electrical { to, .. } => project.electrical = (**to).clone(),
             Self::Stages { to, .. } => {
                 project.stage_defs = to.0.clone();
                 project.stages = to.1.clone();

@@ -220,3 +220,80 @@ fn an_equipment_put_in_an_area_by_hand_ignores_its_position_until_released() {
     );
     assert_eq!(code(&p).as_deref(), Some("300"));
 }
+
+#[test]
+fn anchoring_a_heater_follows_its_tank_and_undo_releases_it() {
+    let mut p = Plant::new(
+        crate::equipment::anchor::tests::with_loose_heater(),
+        Timestamp::UNIX_EPOCH,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let anchor = |host: Option<&str>| EditCommand::Anchor {
+        equipment_id: ElementId::new("eh-1"),
+        host: host.map(ElementId::new),
+    };
+    assert!(run(&mut p, anchor(Some("tk-102"))).is_ok());
+    assert!(run(&mut p, anchor(Some("eh-1"))).is_err(), "no a sí mismo");
+    let e = p.project.equipment(&ElementId::new("eh-1")).cloned();
+    assert_eq!(
+        e.as_ref().and_then(|e| e.mounted_on.clone()),
+        Some(ElementId::new("tk-102"))
+    );
+    assert!(
+        e.and_then(|e| e.constraints).is_some(),
+        "sigue al recipiente"
+    );
+    p.execute(Command::Undo, user("admin"), Timestamp::UNIX_EPOCH)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let e = p.project.equipment(&ElementId::new("eh-1"));
+    assert_eq!(e.and_then(|e| e.mounted_on.clone()), None);
+    // Una bomba no se ancla a un recipiente.
+    p.project.equipment[2].kind = crate::EquipmentKind::Pump;
+    assert!(run(&mut p, anchor(Some("tk-101"))).is_err());
+}
+
+#[test]
+fn placing_bank_symbols_creates_the_equipment_or_the_mark_and_undo_removes_it() {
+    let mut p = plant();
+    let place = |key: &str| EditCommand::PlaceSymbol {
+        key: key.into(),
+        position: at(2000.0, 2000.0),
+    };
+    assert!(run(&mut p, place("filtro-y")).is_ok());
+    let e = p.project.equipment.last().cloned();
+    let e = e.unwrap_or_else(|| panic!("sin equipo"));
+    assert_eq!(e.tag, "STR-101");
+    assert_eq!(e.kind, crate::EquipmentKind::Generic);
+    assert_eq!(e.style.symbol.as_deref(), Some("filtro-y"));
+    assert!(run(&mut p, place("valvula-globo")).is_ok());
+    assert_eq!(
+        p.project.equipment.last().map(|e| e.kind),
+        Some(crate::EquipmentKind::Valve)
+    );
+    assert!(run(&mut p, place("falla-cierra")).is_ok());
+    let note = p.project.drawing.annotations.last().cloned();
+    assert_eq!(note.map(|a| a.text), Some("FC".into()));
+    assert!(
+        run(&mut p, place("tt")).is_err(),
+        "un instrumento necesita dónde ir"
+    );
+    // Una resistencia soltada dentro de un tanque queda anclada a él.
+    let tank = p.project.equipment[0].clone();
+    let inside = EditCommand::PlaceSymbol {
+        key: "resistencia".into(),
+        position: at(tank.position.x + 50.0, tank.position.y + 200.0),
+    };
+    assert!(run(&mut p, inside).is_ok());
+    let eh = p.project.equipment.last().cloned();
+    assert!(eh.is_some_and(|e| e.mounted_on.is_some()));
+    p.execute(Command::Undo, user("admin"), Timestamp::UNIX_EPOCH)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(run(&mut p, place("no-existe")).is_err());
+    let n = p.project.equipment.len();
+    p.execute(Command::Undo, user("admin"), Timestamp::UNIX_EPOCH)
+        .unwrap_or_else(|e| panic!("{e}"));
+    p.execute(Command::Undo, user("admin"), Timestamp::UNIX_EPOCH)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(p.project.equipment.len(), n - 1);
+    assert!(p.project.drawing.annotations.is_empty());
+}

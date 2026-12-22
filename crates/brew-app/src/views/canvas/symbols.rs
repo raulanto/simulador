@@ -7,23 +7,23 @@ use brew_core::{Equipment, EquipmentKind, Project};
 use gpui::{Bounds, Hsla, PathBuilder, Pixels, Window, point, px};
 use std::f32::consts::{PI, TAU};
 
-type Pt = (f32, f32);
+pub(super) type Pt = (f32, f32);
 
 /// Un trazo: cerrado se rellena con el fondo antes del contorno.
 pub struct Mark {
-    pts: Vec<Pt>,
-    closed: bool,
+    pub(super) pts: Vec<Pt>,
+    pub(super) closed: bool,
 }
 
-fn open(pts: Vec<Pt>) -> Mark {
+pub(super) fn open(pts: Vec<Pt>) -> Mark {
     Mark { pts, closed: false }
 }
 
-fn closed(pts: Vec<Pt>) -> Mark {
+pub(super) fn closed(pts: Vec<Pt>) -> Mark {
     Mark { pts, closed: true }
 }
 
-fn arc(c: Pt, r: Pt, a0: f32, a1: f32) -> impl Iterator<Item = Pt> {
+pub(super) fn arc(c: Pt, r: Pt, a0: f32, a1: f32) -> impl Iterator<Item = Pt> {
     const N: usize = 20;
     (0..=N).map(move |k| {
         let a = a0 + (a1 - a0) * k as f32 / N as f32;
@@ -31,19 +31,19 @@ fn arc(c: Pt, r: Pt, a0: f32, a1: f32) -> impl Iterator<Item = Pt> {
     })
 }
 
-fn circle(c: Pt, r: f32) -> Mark {
+pub(super) fn circle(c: Pt, r: f32) -> Mark {
     closed(arc(c, (r, r), 0.0, TAU).collect())
 }
 
 /// Recipiente vertical: `top` y `bottom` dicen la forma de cada cabeza.
 #[derive(Clone, Copy, PartialEq)]
-enum Head {
+pub(super) enum Head {
     Flat,
     Dished,
     Cone,
 }
 
-fn vessel(w: f32, h: f32, top: Head, bottom: Head) -> Vec<Mark> {
+pub(super) fn vessel(w: f32, h: f32, top: Head, bottom: Head) -> Vec<Mark> {
     let dish = (w * 0.25).min(h * 0.2);
     let cone = (w * 0.6).min(h * 0.35);
     let mut pts: Vec<Pt> = Vec::new();
@@ -69,7 +69,7 @@ fn vessel(w: f32, h: f32, top: Head, bottom: Head) -> Vec<Mark> {
     vec![closed(pts)]
 }
 
-fn pump(w: f32, h: f32) -> Vec<Mark> {
+pub(super) fn pump(w: f32, h: f32) -> Vec<Mark> {
     let r = (w.min(h) / 2.0) * 0.8;
     let c = (w / 2.0, h / 2.0);
     // Descarga tangente arriba a la derecha, como en ISO 10628-2.
@@ -90,7 +90,7 @@ fn pump(w: f32, h: f32) -> Vec<Mark> {
     ]
 }
 
-fn bowtie(w: f32, h: f32) -> Mark {
+pub(super) fn bowtie(w: f32, h: f32) -> Mark {
     let (t, b) = (h * 0.2, h * 0.8);
     closed(vec![
         (0.0, t),
@@ -103,7 +103,7 @@ fn bowtie(w: f32, h: f32) -> Mark {
 }
 
 /// `kind` y `actuator` son los del diseño del tipo, en minúsculas.
-fn valve(kind: &str, actuator: &str, w: f32, h: f32) -> Vec<Mark> {
+pub(super) fn valve(kind: &str, actuator: &str, w: f32, h: f32) -> Vec<Mark> {
     let c = (w / 2.0, h / 2.0);
     let mut marks = if kind.contains("mariposa") {
         let r = h * 0.3;
@@ -148,7 +148,7 @@ fn valve(kind: &str, actuator: &str, w: f32, h: f32) -> Vec<Mark> {
     marks
 }
 
-fn plate_exchanger(w: f32, h: f32) -> Vec<Mark> {
+pub(super) fn plate_exchanger(w: f32, h: f32) -> Vec<Mark> {
     let mut v = vec![closed(vec![(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)])];
     v.extend((1..8).map(|k| {
         let x = w * k as f32 / 8.0;
@@ -158,7 +158,7 @@ fn plate_exchanger(w: f32, h: f32) -> Vec<Mark> {
     v
 }
 
-fn zigzag(x0: f32, x1: f32, y: f32, amp: f32, n: usize) -> Mark {
+pub(super) fn zigzag(x0: f32, x1: f32, y: f32, amp: f32, n: usize) -> Mark {
     open(
         (0..=n)
             .map(|k| {
@@ -174,14 +174,14 @@ fn zigzag(x0: f32, x1: f32, y: f32, amp: f32, n: usize) -> Mark {
     )
 }
 
-fn heater(w: f32, h: f32) -> Vec<Mark> {
+pub(super) fn heater(w: f32, h: f32) -> Vec<Mark> {
     vec![
         closed(vec![(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]),
         zigzag(w * 0.1, w * 0.9, h / 2.0, h * 0.25, 12),
     ]
 }
 
-fn fan(w: f32, h: f32) -> Vec<Mark> {
+pub(super) fn fan(w: f32, h: f32) -> Vec<Mark> {
     let r = w.min(h) / 2.0 * 0.85;
     let c = (w / 2.0, h / 2.0);
     let blade = |a: f32| {
@@ -205,7 +205,7 @@ fn fan(w: f32, h: f32) -> Vec<Mark> {
     ]
 }
 
-fn chiller(w: f32, h: f32) -> Vec<Mark> {
+pub(super) fn chiller(w: f32, h: f32) -> Vec<Mark> {
     let c = (w / 2.0, h / 2.0);
     let r = w.min(h) * 0.25;
     let mut v = vec![closed(vec![(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)])];
@@ -221,7 +221,7 @@ fn chiller(w: f32, h: f32) -> Vec<Mark> {
     v
 }
 
-fn sparger(w: f32, h: f32) -> Vec<Mark> {
+pub(super) fn sparger(w: f32, h: f32) -> Vec<Mark> {
     let y = h / 2.0;
     let mut v = vec![open(vec![(0.0, y), (w, y)])];
     let r = h.min(w) * 0.08;
@@ -244,6 +244,10 @@ pub fn symbol(e: &Equipment, project: &Project, w: f32, h: f32) -> Vec<Mark> {
 }
 
 fn upright(e: &Equipment, project: &Project, w: f32, h: f32) -> Vec<Mark> {
+    // Colocado desde el banco: su dibujo propio.
+    if let Some(key) = &e.style.symbol {
+        return super::art::art(key, w, h);
+    }
     let design = project.component_of(e).map(|c| &c.design);
     let lower = |f: fn(&brew_core::catalog::Design) -> &String| {
         design.map_or(String::new(), |d| f(d).to_lowercase())
@@ -269,6 +273,7 @@ fn draw(kind: EquipmentKind, valve_type: &str, actuator: &str, w: f32, h: f32) -
         EquipmentKind::ExhaustFan => fan(w, h),
         EquipmentKind::Chiller => chiller(w, h),
         EquipmentKind::Sparger => sparger(w, h),
+        EquipmentKind::Generic => vec![closed(vec![(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)])],
     }
 }
 

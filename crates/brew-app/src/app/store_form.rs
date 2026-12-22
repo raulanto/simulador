@@ -96,6 +96,8 @@ pub enum Sheet {
     PipeClasses,
     /// Lista de líneas en tabla, con filtro y exportación a CSV.
     LineList,
+    /// Capa eléctrica: acometida, tableros, circuitos con su carga y validaciones.
+    LoadList,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).
@@ -209,6 +211,7 @@ impl PlantWindow {
             .chain(super::pages::page_fields())
             .chain(super::pid::pid_fields())
             .chain(super::pid_form::pid_form_fields())
+            .chain(super::bank::bank_fields())
         {
             let f = cx.new(|cx| {
                 let f = TextInput::new(window, cx).placeholder(hint);
@@ -230,6 +233,18 @@ impl PlantWindow {
                             _ => return,
                         }
                         cx.notify();
+                    },
+                )
+                .detach();
+            }
+            // El banco filtra mientras se escribe.
+            if key == super::bank::SEARCH {
+                cx.subscribe(
+                    &f,
+                    |_, _, ev: &ely_gpui_component::forms::InputEvent, cx| {
+                        if matches!(ev, ely_gpui_component::forms::InputEvent::Changed) {
+                            cx.notify();
+                        }
                     },
                 )
                 .detach();

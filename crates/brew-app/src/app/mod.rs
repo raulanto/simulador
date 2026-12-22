@@ -2,6 +2,8 @@
 
 mod actions;
 pub mod alarm_edit;
+mod anchor;
+pub mod bank;
 mod catalog_edit;
 pub mod class_edit;
 mod design;
@@ -69,6 +71,8 @@ pub enum Tool {
     Annotate(brew_core::drawing::AnnotationKind),
     /// Línea de señal: clic en el origen (instrumento o equipo) y clic en el destino.
     Signal,
+    /// Símbolo del banco elegido: cada clic en el plano lo coloca.
+    Place(&'static str),
 }
 
 /// Lo que hace el puntero ahora mismo sobre el plano.
@@ -142,6 +146,8 @@ pub enum Side {
     Help,
     /// Propiedades del dibujo P&ID: áreas, señales y anotaciones.
     Drawing,
+    /// Banco de símbolos ISO 10628, ISA-5.1 e IEC 60617 para colocar en el plano.
+    Bank,
 }
 
 pub struct PlantWindow {
@@ -173,6 +179,8 @@ pub struct PlantWindow {
     /// cajas).
     pub show_instruments: bool,
     pub show_symbols: bool,
+    /// Banco de símbolos: categoría elegida.
+    pub bank: bank::BankState,
     /// Capa «Designaciones»: la designación de cada línea sobre la tubería.
     pub show_pipe_labels: bool,
     /// Herramientas, capas y estado del dibujo P&ID.
@@ -279,6 +287,7 @@ impl PlantWindow {
             pid: Default::default(),
             strip: strip::Strip::default(),
             show_symbols: true,
+            bank: Default::default(),
             inspector_tab: InspectorTab::General,
             panels: Default::default(),
             dock: Default::default(),

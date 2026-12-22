@@ -169,7 +169,9 @@ fn equipment(
         scale::len(size.height) * view.zoom,
     );
     let picked = w.selection().contains(&e.id);
-    let chosen = picked || w.measure_from.as_ref() == Some(&e.id);
+    // El recipiente bajo lo que se arrastra se resalta: ahí queda anclado al soltar.
+    let chosen =
+        picked || w.measure_from.as_ref() == Some(&e.id) || w.drag_host().as_ref() == Some(&e.id);
     let primary = w.selected.as_ref() == Some(&e.id) && w.selection().len() == 1;
     let id = e.id.clone();
     let press = this.clone();
@@ -199,7 +201,16 @@ fn equipment(
         .when(
             w.tool != Tool::Hand && w.pid.show_equipment && !layer_locked,
             |body| {
+                let (up, up_id) = (press.clone(), id.clone());
                 body.cursor_grab()
+                    // Soltar sobre el destino termina una señal arrastrada desde su origen.
+                    .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                        up.update(cx, |w, cx| {
+                            if w.signal_release(up_id.clone()) {
+                                cx.notify();
+                            }
+                        })
+                    })
                     .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
                         cx.stop_propagation();
                         // El foco vuelve a la ventana para que sirvan las flechas y Supr.

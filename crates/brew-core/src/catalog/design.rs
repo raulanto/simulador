@@ -200,6 +200,7 @@ impl Design {
                 material: "Acero inoxidable 1.4404 (AISI 316L)".into(),
                 ..d
             },
+            EquipmentKind::Generic => d,
             EquipmentKind::Sparger => Self {
                 material: "Acero inoxidable 1.4404 (AISI 316L), sinterizado 2 µm".into(),
                 ..d

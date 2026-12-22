@@ -1,7 +1,8 @@
 //! Panel de capas: el `LayerPanel` de Ely con todos los equipos (del frente al fondo) y las
 //! tuberías. Clic selecciona (Mayús o Ctrl suma), la casilla muestra u oculta, F2 renombra y
-//! arrastrar cambia el orden de dibujo. Los sensores se ven en el inspector de su equipo. Arriba,
-//! el árbol de áreas del P&ID con ocultar, aislar, bloquear, encuadrar y editar.
+//! arrastrar cambia el orden de dibujo. Los sensores se ven en el inspector de su equipo y en el
+//! árbol «Qué va dónde» (`mount_tree`), que muestra lo anclado a cada recipiente. Arriba, el
+//! árbol de áreas del P&ID con ocultar, aislar, bloquear, encuadrar y editar.
 
 use brew_core::{EditCommand, ElementId, Plant};
 use ely_gpui_component::{
@@ -113,6 +114,13 @@ pub fn layers(
         )
         .child(crate::views::layer_kinds::layer_kinds(w, &areas_this, cx))
         .child(areas(w, plant, &areas_this, cx))
+        .child(
+            div()
+                .text_xs()
+                .text_color(cx.theme().colors.fg_muted)
+                .child("Qué va dónde · arrastra una resistencia dentro de su recipiente para anclarla"),
+        )
+        .child(super::mount_tree::mount_tree(w, plant, &areas_this, cx))
         .child(div().flex().flex_col().flex_1().min_h_0().child(panel))
 }
 

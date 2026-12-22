@@ -16,6 +16,7 @@ impl Plant {
         self.diagnose_readings();
         self.evaluate_alerts();
         self.trip_interlocks();
+        self.trip_overloads();
         self.advance_sequence(dt_s);
         self.advance_stage();
     }

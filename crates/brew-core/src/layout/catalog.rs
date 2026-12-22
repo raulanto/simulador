@@ -37,7 +37,7 @@ const fn entry(
     }
 }
 
-pub const CATALOG: [CatalogEntry; 10] = {
+pub const CATALOG: [CatalogEntry; 11] = {
     use EquipmentKind::*;
     let mut fermenter = entry(Fermenter, "FV", 500.0, 800.0, None, true);
     fermenter.extra_inputs = &["glycol_in"];
@@ -55,6 +55,7 @@ pub const CATALOG: [CatalogEntry; 10] = {
         entry(Sparger, "DS", 150.0, 150.0, None, false),
         entry(Chiller, "CH", 400.0, 300.0, Some(700.0), true),
         entry(Valve, "XV", 120.0, 120.0, None, true),
+        entry(Generic, "X", 150.0, 120.0, None, true),
     ]
 };
 
@@ -72,6 +73,7 @@ impl CatalogEntry {
             Sparger => 7,
             Chiller => 8,
             Valve => 9,
+            Generic => 10,
         };
         &CATALOG[ix]
     }

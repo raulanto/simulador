@@ -4,6 +4,7 @@
 //! invisible a la que se enganchan las tuberías; con «Instrumentos», las burbujas ISA-5.1. El
 //! dibujo del P&ID (hoja, áreas, señales, anotaciones y guías) va en sus propios módulos.
 
+pub mod art;
 mod bubbles;
 mod controls;
 mod drawing_input;
@@ -16,7 +17,7 @@ mod pipes;
 mod sheet_frame;
 mod stroke;
 mod symbol_turn;
-mod symbols;
+pub mod symbols;
 
 pub use controls::controls;
 

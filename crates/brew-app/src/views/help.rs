@@ -13,7 +13,7 @@ use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Tool};
 use crate::views::act;
 
-const SHORTCUTS: [(&str, &str); 18] = [
+const SHORTCUTS: [(&str, &str); 20] = [
     ("Ctrl+Z / Ctrl+Y", "Deshacer y rehacer"),
     ("Ctrl+C / Ctrl+V", "Copiar y pegar equipos"),
     ("Ctrl+D", "Duplicar la selección"),
@@ -38,6 +38,14 @@ const SHORTCUTS: [(&str, &str); 18] = [
     ("Ctrl+W", "Cerrar la pestaña de documento"),
     ("Ctrl+Tab", "Pasar a la pestaña siguiente"),
     ("Doble clic en una burbuja", "Abrir la pestaña del sensor"),
+    (
+        "Clic en un símbolo del banco y clic en el plano",
+        "Colocarlo (Esc termina); un instrumento se monta donde lo sueltas",
+    ),
+    (
+        "Arrastrar una resistencia a su recipiente",
+        "Anclarla: se mueve con él (también en Capas › Qué va dónde)",
+    ),
 ];
 
 fn tool_help(tool: Tool) -> &'static str {
@@ -46,6 +54,9 @@ fn tool_help(tool: Tool) -> &'static str {
             "Seleccionar: clic elige, arrastrar mueve (se pega a la cuadrícula, a otros equipos y a las guías), la esquina cambia el tamaño."
         }
         Tool::Hand => "Mano: arrastra para mover la vista.",
+        Tool::Place(_) => {
+            "Símbolo del banco: cada clic en el plano lo coloca; un instrumento se monta en el equipo o la tubería donde lo sueltas. Esc termina."
+        }
         Tool::Signal => {
             "Señal: clic en el instrumento (burbuja) o equipo de origen y clic en el destino; el tipo se elige en el panel «Dibujo P&ID»."
         }

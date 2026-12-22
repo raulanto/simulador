@@ -13,7 +13,8 @@ Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta
 | Área | Qué entrega |
 |---|---|
 | **Proyecto de proceso** | Los proyectos viven en una base SQLite del espacio de trabajo. El archivo `.brew.json` (versionado, con migraciones desde el esquema 1) sirve para importar y exportar. Cada proyecto lleva equipos, sensores, tuberías, materiales, reglas, secuencias, etapas, roles y su configuración. Hay tres plantillas de fábrica: cervecería HERMS de 3 ollas con fermentador y tanque de madurado, planta de agua simple y proyecto vacío. Cualquier proyecto se guarda como plantilla. Al abrir sin argumento aparecen la pantalla de inicio y el asistente «Nuevo proyecto» (nueve pasos). |
-| **Plano P&ID a escala** | Plano infinito con reglas, cuadrícula y guías en **milímetros reales**. Se arrastran equipos desde el catálogo y se conectan por puertos. Las tuberías se trazan con clics y quiebres, o se reenrutan solas esquivando equipos. También se mide, se alinea, se duplica en serie y se gira o espeja con R y F. Dibujo normalizado (ADR 0006): <ul><li>símbolos ISO 10628 y burbujas ISA-5.1;</li><li>áreas ISA-88 en polígono;</li><li>hoja y rótulo ISO 5457/7200;</li><li>líneas de señal y anotaciones;</li><li>leyenda y guía de nomenclatura;</li><li>capas con bloqueo;</li><li>exportación a SVG.</li></ul>Al seleccionar cualquier elemento se abre su inspector: parámetros, estado en vivo y su bitácora. |
+| **Plano P&ID a escala** | Plano infinito con reglas, cuadrícula y guías en **milímetros reales**. Se arrastran equipos desde el catálogo y se conectan por puertos. Las tuberías se trazan con clics y quiebres, o se reenrutan solas esquivando equipos. También se mide, se alinea, se duplica en serie y se gira o espeja con R y F. Dibujo normalizado (ADR 0006): <ul><li>símbolos ISO 10628 y burbujas ISA-5.1;</li><li>áreas ISA-88 en polígono;</li><li>hoja y rótulo ISO 5457/7200;</li><li>líneas de señal y anotaciones;</li><li>leyenda y guía de nomenclatura;</li><li>capas con bloqueo;</li><li>exportación a SVG;</li><li>banco de 171 símbolos por categoría (válvulas, bombas, recipientes, instrumentos, eléctrico, anotaciones…) con buscador en español o inglés: clic en la tarjeta y clic en el plano crea el equipo, monta el instrumento en el equipo o la tubería de debajo o pone la marca;</li><li>anclaje: resistencias, extractores y difusores van anclados a su recipiente, se mueven con él y el árbol «Qué va dónde» de Capas lo muestra y cambia arrastrando.</li></ul>Al seleccionar cualquier elemento se abre su inspector: parámetros, estado en vivo y su bitácora. |
+| **Capa eléctrica** | Acometida, tableros y circuitos con designación IEC 81346 (-XD, -A, -Q, -K, -T) y símbolos IEC 60617 en el banco. Cada circuito lleva protección (termomagnético, fusible o guardamotor, con diferencial), maniobra (directo, contactor, SSR o variador), cable de cobre (IEC 60364-5-52) y sus cargas. Pestaña «Lista de cargas» con potencia, corriente, uso de la protección y caída de tensión, «Crear circuito» para una carga suelta, y avisos: carga sin circuito, tensión incompatible, protección insuficiente, cable sin proteger. En la simulación una carga sin tensión no enciende; la protección dispara a mano (modo prueba) o por sobrecarga y apaga sus cargas. |
 | **Tuberías** | Normalizadas (ADR 0003): <ul><li>servicio y color ISO 20560-1;</li><li>material, DN por norma y DN por boquilla;</li><li>accesorios con K y clases de tubería;</li><li>designación de línea y lista de líneas en CSV.</li></ul>El motor calcula el caudal contra la curva de la bomba, con pérdida de calor, NPSH requerido, golpe de ariete y congelamiento. Las fallas de línea se programan en modo prueba: fuga, obstrucción, válvula trabada y otras. |
 | **Sensores y equipos** | Cada sensor tiene parámetros editables, sobre la base del ADR 0004: <ul><li>tipo y rango;</li><li>unidad: SI en el dominio y una unidad de visualización por variable o por sensor;</li><li>resolución y calibración con registro;</li><li>ruido simulado, perfiles de prueba, deriva, latencia y pérdida.</li></ul>Hay sensores en tuberías y variables de análisis (pH, OD, conductividad, CO₂ y turbidez). La red de sensores se simula con muestras con marca UTC y un receptor que detecta perdidas, fuera de orden y viejas. La salida se escribe en JSON, CSV o Modbus a un archivo o en proceso, sin puertos de red. Cada equipo tiene su estado, potencia y condiciones de arranque. El catálogo separa **equipos** (lo que se monta: recipientes, válvulas, equipos rotativos, eléctricos y de transferencia de calor, por clase ISO 14224, con ficha de diseño) de **instrumentos** (lo que mide: variable y función ISA-5.1, magnitud ISO 80000 con unidad SI y código UCUM, y la ficha IEC 61987 con principio, norma de producto, LRV–URV, exactitud, resolución, T90, señal, IP, partes mojadas y conexión). Cada sensor montado apunta a su instrumento y su tag sigue ISA-5.1 (ADR 0002). |
 | **Modo prueba y modo real** | Un selector por proyecto. **Prueba**: los valores salen del motor de simulación. **Real**: los valores salen de un driver de hardware. En la fase 1 el driver real es solo una interfaz (`trait`) con una implementación vacía que avisa "sin hardware". Ambos modos usan el mismo tablero y las mismas reglas. |
@@ -59,7 +60,7 @@ cerveceria/
 ```
 
 **Versiones de datos:**
-- El `.brew.json` va en el **esquema 16**. `brew-store` migra cualquier versión anterior, desde la 1.
+- El `.brew.json` va en el **esquema 17**. `brew-store` migra cualquier versión anterior, desde la 1.
 - La base del espacio de trabajo va en la **versión 4** (tablas por `PRAGMA user_version`).
 - La base está en `%APPDATA%\brew-sim\workspace.db`, o en la ruta de la variable `BREW_DB`.
 - Sin argumento, la app abre la base; con la ruta de un `.brew.json`, abre ese archivo suelto.
@@ -186,6 +187,7 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 | **1d+** | Diagrama de flujo con formas ISO 5807 y módulos de simulación estilo Arena (entidades, colas, recursos, distribuciones sembradas) conectados al almacén y a los lotes; plantillas «Recepción de materiales» y «Proceso completo» *(hecha)* |
 | **1e** | Plataforma genérica: base de datos SQLite del espacio de trabajo, catálogo de componentes por proyecto, plantillas (vacío, cervecería, agua) y «Guardar como plantilla», pantalla de inicio, asistente y configuración por proyecto; segunda ronda con etapas, almacenes, reglas de lote y clases de material configurables (ADR 0001 y 0005) *(hecha)* |
 | **1f** | Normalización: catálogo de equipos e instrumentos (ADR 0002), alarmas ISA-18.2 e interbloqueos completos, tuberías (ADR 0003), sensores realistas (ADR 0004), plano P&ID (ADR 0006) y pulido del plano y la interfaz *(hecha, versión 0.2.0)* |
+| **1g** | Banco de símbolos, anclaje de lo montado, panel «Dibujo P&ID» compacto y capa eléctrica normalizada (esquema 17) *(hecha)* |
 | **2** | Módulo de envasado |
 | **3** | Driver real (MQTT o Modbus) con hardware de prueba |
 
@@ -198,7 +200,8 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 - **Plano:**
   - tees, que necesitan un nodo de unión en el motor;
   - exportar a PDF;
-  - SVG con los símbolos ISO (hoy lleva cajas).
+  - SVG con los símbolos ISO (hoy lleva cajas);
+  - el diagrama unifilar dibujado (hoy la capa eléctrica es una lista; los símbolos IEC 60617 del banco se colocan como dibujo).
 - **Almacén y etapas:**
   - traspasos parciales de un lote;
   - capacidad de las ubicaciones con unidades;
@@ -282,4 +285,5 @@ El modelo sigue estas normas como guía de nomenclatura, símbolos y comportamie
 | Equipos | ISO 14224 |
 | Tuberías | ISO 20560-1, DIN 11850, ASME BPE, ISO 1127 y ASME B36.19M |
 | Dibujo | ISO 10628, ISO 216, ISO 5457, ISO 7200 e ISA-88 (áreas) |
+| Eléctrico | IEC 60617, IEC 81346-2, IEC 60364-5-52, IEC 60898 e IEC 60947 |
 | Diagramas de flujo | ISO 5807 |

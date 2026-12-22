@@ -65,8 +65,9 @@ pub struct ProjectUi {
 
 /// Pestañas que se pueden volver a abrir solas: no dependen de un sensor, una línea o un
 /// formulario a medias.
-const REOPEN: [Sheet; 6] = [
+const REOPEN: [Sheet; 7] = [
     Sheet::LineList,
+    Sheet::LoadList,
     Sheet::MaterialsPage,
     Sheet::LotsPage,
     Sheet::UsersPage,

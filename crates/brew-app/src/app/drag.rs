@@ -122,7 +122,8 @@ impl PlantWindow {
                     return;
                 };
                 let exact = s.vertical.is_some() || s.horizontal.is_some();
-                let commands: Vec<EditCommand> = self
+                let (anchors, note) = self.anchors_after_move((dx, dy));
+                let mut commands: Vec<EditCommand> = self
                     .selection()
                     .iter()
                     .filter_map(|id| plant.project.equipment(id))
@@ -146,11 +147,15 @@ impl PlantWindow {
                         }
                     })
                     .collect();
+                commands.extend(anchors);
                 if !commands.is_empty() {
                     self.edit(EditCommand::Batch {
                         label: "Mover".into(),
                         commands,
                     });
+                    if self.status.is_none() {
+                        self.status = note;
+                    }
                 }
             }
         }

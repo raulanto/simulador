@@ -7,6 +7,7 @@ mod batch;
 mod calibrate;
 mod display;
 mod editing;
+mod electrical;
 mod interlocks;
 mod inventory;
 mod operate;
@@ -225,6 +226,7 @@ impl Plant {
             Command::Auth(c) => self.access(c),
             Command::Interlock(c) => self.interlock_command(c),
             Command::Pipe(c) => self.pipe_command(c),
+            Command::Electrical(c) => self.electrical_command(c),
             Command::Calibrate {
                 sensor_id,
                 offset,
@@ -292,7 +294,7 @@ impl Plant {
 
 fn severity_of(kind: &EventKind) -> Severity {
     match kind {
-        EventKind::EmergencyStop => Severity::Critical,
+        EventKind::EmergencyStop | EventKind::CircuitTripped { .. } => Severity::Critical,
         EventKind::FaultInjected
         | EventKind::SequenceFailed { .. }
         | EventKind::SequenceAborted { .. }

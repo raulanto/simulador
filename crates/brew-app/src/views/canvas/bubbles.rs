@@ -72,6 +72,16 @@ fn bubble(plant: &Plant, s: &Sensor, this: Entity<PlantWindow>, cx: &App) -> imp
     framed
         .id(format!("burbuja-{}", s.id))
         .cursor_pointer()
+        .on_mouse_up(MouseButton::Left, {
+            let (up, id) = (this.clone(), id.clone());
+            move |_, _, cx| {
+                up.update(cx, |w, cx| {
+                    if w.signal_release(id.clone()) {
+                        cx.notify();
+                    }
+                })
+            }
+        })
         .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
             cx.stop_propagation();
             let double = ev.click_count >= 2;

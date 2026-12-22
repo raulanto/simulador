@@ -55,14 +55,34 @@ pub fn symbol(
     let ink = s.stroke.map_or(colors.fg, user_color);
     let bg = s.fill.map_or(colors.surface, user_color);
     let width = (s.stroke_mm as f32 * zoom).max(1.5);
-    let fig = div().opacity(s.opacity as f32).child(
-        gpui::canvas(
-            |_, _, _| {},
-            move |at, _, window, _| super::symbols::paint(&marks, at, bg, ink, width, window),
+    // Texto del símbolo del banco («M», «VSD», «SSR»), centrado.
+    let label = s
+        .symbol
+        .as_deref()
+        .and_then(brew_core::drawing::library::symbol)
+        .map(|x| x.label)
+        .filter(|l| !l.is_empty());
+    let fig = div()
+        .opacity(s.opacity as f32)
+        .child(
+            gpui::canvas(
+                |_, _, _| {},
+                move |at, _, window, _| super::symbols::paint(&marks, at, bg, ink, width, window),
+            )
+            .absolute()
+            .size_full(),
         )
-        .absolute()
-        .size_full(),
-    );
+        .children(label.map(|l| {
+            div()
+                .absolute()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(gpui::px((bh * 0.22).clamp(6.0, 18.0)))
+                .text_color(ink)
+                .child(l)
+        }));
     if chosen {
         fig.border_1().border_dashed().border_color(colors.accent)
     } else {

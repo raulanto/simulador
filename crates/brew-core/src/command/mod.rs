@@ -73,6 +73,8 @@ pub enum Command {
     Interlock(InterlockCommand),
     /// Problemas de una línea en modo prueba.
     Pipe(crate::piping::PipeCommand),
+    /// Disparar o rearmar la protección de un circuito (solo modo prueba).
+    Electrical(crate::electrical::ElectricalCommand),
     /// Calibrar: offset y ganancia nuevos; deja el registro en el sensor y un evento.
     Calibrate {
         sensor_id: ElementId,
@@ -85,6 +87,11 @@ pub enum Command {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum EditCommand {
     /// Un equipo nuevo del tipo de catálogo `component_id`.
+    /// Coloca un símbolo del banco (`drawing::library`): un equipo o una marca del dibujo.
+    PlaceSymbol {
+        key: String,
+        position: PositionMm,
+    },
     AddEquipment {
         component_id: ElementId,
         position: PositionMm,
@@ -192,6 +199,11 @@ pub enum EditCommand {
         equipment_id: ElementId,
         tag: String,
     },
+    /// Ancla un equipo a su recipiente (`None`: lo suelta).
+    Anchor {
+        equipment_id: ElementId,
+        host: Option<ElementId>,
+    },
     /// DN propio de un puerto (`None`: el de la línea).
     SetPortDn {
         equipment_id: ElementId,
@@ -264,6 +276,22 @@ pub enum EditCommand {
     AssignArea {
         equipment_id: ElementId,
         area_id: Option<ElementId>,
+    },
+    /// Acometida eléctrica, alta o cambio.
+    SetSupply {
+        supply: crate::electrical::Supply,
+    },
+    /// Tablero eléctrico, alta o cambio.
+    SetBoard {
+        board: crate::electrical::Board,
+    },
+    /// Circuito con su protección, maniobra, cable y cargas, alta o cambio.
+    SetCircuit {
+        circuit: Box<crate::electrical::Circuit>,
+    },
+    /// Quita una acometida, tablero o circuito que nada más use.
+    RemoveElectrical {
+        id: ElementId,
     },
     /// Las guías de dibujo del plano.
     SetGuides {
@@ -339,6 +367,7 @@ impl EditCommand {
             | Self::Rename { equipment_id, .. }
             | Self::SetConstraints { equipment_id, .. }
             | Self::SetPortDn { equipment_id, .. }
+            | Self::Anchor { equipment_id, .. }
             | Self::Duplicate { equipment_id, .. } => Some(equipment_id),
             Self::SetPipeStyle { connection_id, .. }
             | Self::SetPipeSpec { connection_id, .. }
@@ -356,7 +385,7 @@ impl EditCommand {
             Self::RemoveSequence { sequence_id } => Some(sequence_id),
             Self::SetSensor { sensor } => Some(&sensor.id),
             Self::SetPower { equipment_id, .. } => Some(equipment_id),
-            Self::AddEquipment { .. } => None,
+            Self::AddEquipment { .. } | Self::PlaceSymbol { .. } => None,
             Self::SetComponentType { component } => Some(&component.id),
             Self::RemoveComponentType { component_id } => Some(component_id),
             Self::SetInstrumentType { instrument } => Some(&instrument.id),
@@ -371,6 +400,10 @@ impl EditCommand {
             | Self::SetStages { .. }
             | Self::SetSheet { .. }
             | Self::SetGuides { .. } => None,
+            Self::SetSupply { supply } => Some(&supply.id),
+            Self::SetBoard { board } => Some(&board.id),
+            Self::SetCircuit { circuit } => Some(&circuit.id),
+            Self::RemoveElectrical { id } => Some(id),
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

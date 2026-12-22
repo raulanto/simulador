@@ -75,6 +75,9 @@ pub struct Style {
     pub rotation: u16,
     /// Espejado: entradas y salidas cambian de lado.
     pub mirrored: bool,
+    /// Símbolo del banco (`drawing::library`) con que se dibuja; sin él, el de su modelo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
 }
 
 impl Default for Style {
@@ -91,6 +94,7 @@ impl Default for Style {
             locked: false,
             rotation: 0,
             mirrored: false,
+            symbol: None,
         }
     }
 }

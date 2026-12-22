@@ -1,14 +1,17 @@
 //! Cambios reversibles del plano. Cada comando de edición se convierte en un `Edit`,
 //! que sabe aplicarse, invertirse y describirse como evento.
 
+mod anchor;
 mod apply;
 mod drawing;
+mod electrical;
 mod event;
 mod history;
 mod join;
 mod material_class;
 mod params;
 mod piping;
+mod place;
 mod plan;
 mod ports;
 mod rules;
@@ -87,6 +90,12 @@ pub enum Edit {
         id: ElementId,
         from: Vec<crate::connection::Port>,
         to: Vec<crate::connection::Port>,
+    },
+    /// Recipiente donde va anclado (`Equipment::mounted_on`).
+    Anchor {
+        id: ElementId,
+        from: Option<ElementId>,
+        to: Option<ElementId>,
     },
     Constraints {
         id: ElementId,
@@ -167,6 +176,12 @@ pub enum Edit {
         from: Box<crate::drawing::Drawing>,
         to: Box<crate::drawing::Drawing>,
     },
+    /// La capa eléctrica antes y después.
+    Electrical {
+        label: String,
+        from: Box<crate::electrical::Electrical>,
+        to: Box<crate::electrical::Electrical>,
+    },
     /// Montar (`from` vacío) o quitar (`to` vacío) un sensor, en su posición de la lista.
     Mount {
         index: usize,
@@ -240,6 +255,10 @@ impl Edit {
                 let (from, to) = swap(from, to);
                 Self::Ports { id, from, to }
             }
+            Self::Anchor { id, from, to } => {
+                let (from, to) = swap(from, to);
+                Self::Anchor { id, from, to }
+            }
             Self::Constraints { id, from, to } => {
                 let (from, to) = swap(from, to);
                 Self::Constraints { id, from, to }
@@ -300,6 +319,11 @@ impl Edit {
             },
             Self::Stages { from, to } => Self::Stages { from: to, to: from },
             Self::Drawing { label, from, to } => Self::Drawing {
+                label: format!("Deshacer: {label}"),
+                from: to,
+                to: from,
+            },
+            Self::Electrical { label, from, to } => Self::Electrical {
                 label: format!("Deshacer: {label}"),
                 from: to,
                 to: from,

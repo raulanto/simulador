@@ -70,6 +70,13 @@ pub fn catalog(
                         .on_click(crate::views::act_cx(&this2, |w, cx| w.open_class(None, cx))),
                 )
                 .child(
+                    Button::new("catalogo-lista-cargas", "Lista de cargas eléctricas")
+                        .variant(ButtonVariant::Ghost)
+                        .on_click(crate::views::act(&this2, |w| {
+                            w.open_sheet(crate::app::store_form::Sheet::LoadList)
+                        })),
+                )
+                .child(
                     Button::new("catalogo-lista-lineas", "Lista de líneas")
                         .variant(ButtonVariant::Ghost)
                         .on_click(crate::views::act(&this2, |w| {

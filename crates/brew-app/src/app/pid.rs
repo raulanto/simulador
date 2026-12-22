@@ -111,7 +111,10 @@ impl Default for PidState {
 
 /// Si la herramienta dibuja sobre el plano (y la capa de captura debe tomar los clics).
 pub fn draws(tool: Tool) -> bool {
-    matches!(tool, Tool::Area | Tool::Polygon | Tool::Annotate(_))
+    matches!(
+        tool,
+        Tool::Area | Tool::Polygon | Tool::Annotate(_) | Tool::Place(_)
+    )
 }
 
 impl PlantWindow {
@@ -161,6 +164,7 @@ impl PlantWindow {
             Tool::Area if n >= 2 => self.finish_area(cx),
             Tool::Polygon if double && n >= 3 => self.finish_area(cx),
             Tool::Annotate(kind) if n >= kind.points() => self.finish_note(kind, cx),
+            Tool::Place(key) => self.place_symbol(key, cx),
             _ => {}
         }
     }
@@ -195,6 +199,17 @@ impl PlantWindow {
                 self.form.pid.signal_to = None;
             }
         }
+    }
+
+    /// Soltar el botón sobre otro instrumento o equipo con una señal empezada la termina
+    /// (arrastrar del origen al destino); `true` si la trazó.
+    pub fn signal_release(&mut self, id: ElementId) -> bool {
+        let started = self.form.pid.signal_from.as_ref();
+        if self.tool != Tool::Signal || started.is_none() || started == Some(&id) {
+            return false;
+        }
+        self.signal_pick(id);
+        true
     }
 
     /// Doble clic en una anotación o en la etiqueta de un área: editar su texto ahí mismo.
@@ -277,6 +292,7 @@ impl PlantWindow {
                 kind,
                 points,
                 text,
+                symbol: None,
             }),
         });
         if self.status.is_none() {

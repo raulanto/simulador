@@ -52,7 +52,7 @@ impl PlantWindow {
         match self.tool {
             Tool::Measure => self.pick_for_measure(id),
             Tool::Signal => self.signal_pick(id),
-            Tool::Hand | Tool::Area | Tool::Polygon | Tool::Annotate(_) => {}
+            Tool::Hand | Tool::Area | Tool::Polygon | Tool::Annotate(_) | Tool::Place(_) => {}
             Tool::Connect => self.select(id, false),
             Tool::Select => {
                 // Pulsar algo ya elegido arrastra toda la selección.

@@ -125,6 +125,10 @@ pub enum EventKind {
     ConstraintsChanged,
     /// DN de los puertos de un equipo.
     PortsChanged,
+    /// Anclado a un recipiente (`None`: suelto).
+    Anchored {
+        host: Option<ElementId>,
+    },
     PipeStyleChanged,
     Restacked,
     /// Varios cambios del plano en uno.
@@ -176,6 +180,16 @@ pub enum EventKind {
     DrawingChanged {
         label: String,
     },
+    /// Cambio de la capa eléctrica (acometida, tablero o circuito), en palabras.
+    ElectricalChanged {
+        label: String,
+    },
+    /// La protección de un circuito disparó (a mano o por sobrecarga) y sus cargas se apagaron.
+    CircuitTripped {
+        reason: String,
+        loads: Vec<String>,
+    },
+    CircuitReset,
     /// Almacén con sus ubicaciones guardado o quitado.
     WarehouseSaved {
         code: String,

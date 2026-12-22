@@ -109,6 +109,7 @@ impl Edit {
             ),
             Self::Constraints { id, .. } => (id.clone(), EventKind::ConstraintsChanged),
             Self::Ports { id, .. } => (id.clone(), EventKind::PortsChanged),
+            Self::Anchor { id, to, .. } => (id.clone(), EventKind::Anchored { host: to.clone() }),
             Self::PipeStyle { id, .. } => (id.clone(), EventKind::PipeStyleChanged),
             Self::Restack { .. } => (ElementId::new("plano"), EventKind::Restacked),
             Self::Info { to, .. } => (
@@ -201,6 +202,12 @@ impl Edit {
             Self::ClassOf { material, to, .. } => (
                 material.clone(),
                 EventKind::MaterialClassAssigned { class: to.clone() },
+            ),
+            Self::Electrical { label, .. } => (
+                ElementId::new("electrico"),
+                EventKind::ElectricalChanged {
+                    label: label.clone(),
+                },
             ),
             Self::Drawing { label, .. } => (
                 ElementId::new("plano"),

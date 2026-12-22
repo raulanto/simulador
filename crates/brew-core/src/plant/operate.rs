@@ -27,6 +27,9 @@ impl Plant {
             }
             self.interlock_status(id)
                 .map_err(|reason| CommandError::Interlock(id.clone(), reason))?;
+            if let Some(why) = self.unpowered(id) {
+                return Err(CommandError::Interlock(id.clone(), why));
+            }
         }
         if !from.can_go_to(to) {
             return Err(CommandError::InvalidTransition {

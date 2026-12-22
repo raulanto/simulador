@@ -33,16 +33,18 @@ pub fn marks_page(
         "Señales y anotaciones".into(),
         "Lo que se dibuja sobre el proceso: señales de instrumentos y notas.",
         vec![],
-        mark_sections(w, plant, this, cx),
+        mark_sections(w, plant, this, true, cx),
         cx,
     )
 }
 
-/// Señales y anotaciones, en la pestaña o en el panel lateral.
+/// Señales y anotaciones, en la pestaña o en el panel lateral. `editor`: con el texto de la
+/// anotación elegida (el panel lo pone arriba, aparte).
 pub(crate) fn mark_sections(
     w: &PlantWindow,
     plant: &Plant,
     this: &Entity<PlantWindow>,
+    editor: bool,
     cx: &App,
 ) -> Vec<AnyElement> {
     let p = &plant.project;
@@ -117,10 +119,6 @@ pub(crate) fn mark_sections(
             w.form.sheet = None;
         }))
     });
-    let picked = s
-        .note
-        .as_ref()
-        .and_then(|id| d.annotations.iter().find(|a| &a.id == id));
     let notes = form::section(
         "Anotaciones",
         "Texto (un clic), llamada, cota y nube de revisión (dos clics). Clic en una anotación del plano la abre aquí.",
@@ -137,13 +135,47 @@ pub(crate) fn mark_sections(
         pick(format!("nota-{}", a.id), format!("{} · {text}", a.kind.label()), s.note.as_ref() == Some(&a.id))
             .on_click(act_cx(this, move |w, cx| w.pick_note(Some(id.clone()), cx)))
     })))
-    .children(picked.map(|a| {
-        let id = a.id.clone();
+    .children(editor.then(|| note_editor(w, plant, this, cx)).flatten());
+    vec![
+        signals.into_any_element(),
+        notes.into_any_element(),
+        div()
+            .text_sm()
+            .child(w.status.clone().unwrap_or_default())
+            .into_any_element(),
+    ]
+}
+
+/// El texto y quitar de la anotación elegida, en la pestaña o arriba del panel lateral.
+pub(crate) fn note_editor(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Option<AnyElement> {
+    let can = plant.can(&w.user, Permission::EditPlan);
+    let a = w.form.pid.note.as_ref().and_then(|id| {
+        plant
+            .project
+            .drawing
+            .annotations
+            .iter()
+            .find(|a| &a.id == id)
+    })?;
+    let id = a.id.clone();
+    Some(
         div()
             .flex()
             .flex_col()
             .gap_2()
-            .child(field(w, &Field::new(MARK_TEXT, "", "Texto").help("En una cota se agrega a la medida; en una nube es la revisión"), None, &[], cx))
+            .child(field(
+                w,
+                &Field::new(MARK_TEXT, "", "Texto")
+                    .help("En una cota se agrega a la medida; en una nube es la revisión"),
+                None,
+                &[],
+                cx,
+            ))
             .child(
                 div()
                     .flex()
@@ -159,18 +191,13 @@ pub(crate) fn mark_sections(
                             .variant(ButtonVariant::Ghost)
                             .disabled(!can)
                             .on_click(act(this, move |w| {
-                                w.edit(EditCommand::RemoveAnnotation { annotation_id: id.clone() });
+                                w.edit(EditCommand::RemoveAnnotation {
+                                    annotation_id: id.clone(),
+                                });
                                 w.form.pid.note = None;
                             })),
                     ),
             )
-    }));
-    vec![
-        signals.into_any_element(),
-        notes.into_any_element(),
-        div()
-            .text_sm()
-            .child(w.status.clone().unwrap_or_default())
             .into_any_element(),
-    ]
+    )
 }

@@ -34,6 +34,7 @@ pub fn general(
         .gap_2()
         .child(row("Tipo", e.kind.label().into(), cx))
         .child(area_row(e, plant, this, cx))
+        .children(anchor_row(e, plant, this, cx))
         .child(row(
             "Posición",
             format!("{:.0}, {:.0} mm", e.position.x, e.position.y),
@@ -95,6 +96,62 @@ fn area_row(
                 })
             },
         ))
+}
+
+/// Recipiente donde va anclado lo que se monta (resistencia, extractor, difusor), con el menú
+/// para anclarlo a otro o soltarlo. También se ancla soltándolo sobre el recipiente.
+fn anchor_row(
+    e: &Equipment,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Option<impl IntoElement> {
+    if !e.kind.mountable() {
+        return None;
+    }
+    let p = &plant.project;
+    let shown = e
+        .mounted_on
+        .as_ref()
+        .and_then(|h| p.equipment(h))
+        .map_or("Suelto (sin anclar)".to_string(), |h| {
+            format!("⚓ {}", h.tag)
+        });
+    let options = std::iter::once((None, "Suelto".to_string())).chain(
+        p.equipment.iter().filter(|h| h.kind.can_host()).map(|h| {
+            (
+                Some(h.id.clone()),
+                format!("{} · {}", h.tag, h.kind.label()),
+            )
+        }),
+    );
+    let id = e.id.clone();
+    Some(
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap_2()
+            .text_sm()
+            .child(
+                div()
+                    .text_color(cx.theme().colors.fg_muted)
+                    .child("Anclado a"),
+            )
+            .child(crate::views::rules::menu(
+                format!("ancla-equipo-{}", e.id),
+                shown,
+                options,
+                !e.style.locked,
+                this,
+                move |w, host, _| {
+                    w.edit(EditCommand::Anchor {
+                        equipment_id: id.clone(),
+                        host,
+                    })
+                },
+            )),
+    )
 }
 
 fn resize_buttons(e: &Equipment, step: f64, this: &Entity<PlantWindow>) -> impl IntoElement {

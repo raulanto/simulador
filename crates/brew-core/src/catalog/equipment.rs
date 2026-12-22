@@ -97,7 +97,7 @@ pub fn base_id(kind: EquipmentKind) -> ElementId {
     ElementId::new(format!("tipo-{}", format!("{kind:?}").to_lowercase()))
 }
 
-/// Los diez tipos de siempre (los de la cervecería), como datos.
+/// Los tipos de siempre (los de la cervecería y el elemento genérico del banco), como datos.
 pub fn base_catalog() -> Vec<ComponentType> {
     CATALOG
         .iter()

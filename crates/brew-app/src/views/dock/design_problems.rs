@@ -97,9 +97,73 @@ pub fn design_problems(
                 .child(div().w_48().flex_none().truncate().child(x.tag))
                 .child(div().flex_1().min_w_0().child(x.message))
         });
+    // Montaje: lo que debería ir anclado a un recipiente y está suelto. Clic lo elige.
+    let anchors = brew_core::equipment::anchor::problems(p)
+        .into_iter()
+        .enumerate()
+        .map(|(i, (target, tag, message))| {
+            let this = this.clone();
+            div()
+                .id(("problema-ancla", id as usize * 4096 + 3072 + i))
+                .flex()
+                .items_center()
+                .gap_2()
+                .py_1()
+                .text_sm()
+                .border_b_1()
+                .border_color(colors.border)
+                .hover(|s| s.bg(colors.surface))
+                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                    this.update(cx, |w, cx| {
+                        w.select(target.clone(), false);
+                        w.show_inspector = true;
+                        cx.notify();
+                    })
+                })
+                .child(Badge::new("Montaje").tone(Tone::Warning))
+                .child(div().w_48().flex_none().truncate().child(tag))
+                .child(div().flex_1().min_w_0().child(message))
+        });
+    // Eléctrico: carga sin circuito, tensión, protección o cable. Clic abre la lista de cargas
+    // (o elige el equipo si el aviso es de una carga).
+    let electrical = brew_core::electrical::problems(p)
+        .into_iter()
+        .enumerate()
+        .map(|(i, (target, tag, message))| {
+            let this = this.clone();
+            div()
+                .id(("problema-electrico", id as usize * 4096 + 3584 + i))
+                .flex()
+                .items_center()
+                .gap_2()
+                .py_1()
+                .text_sm()
+                .border_b_1()
+                .border_color(colors.border)
+                .hover(|s| s.bg(colors.surface))
+                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                    this.update(cx, |w, cx| {
+                        let is_equipment = w
+                            .plant
+                            .as_ref()
+                            .is_ok_and(|p| p.project.equipment(&target).is_some());
+                        if is_equipment {
+                            w.select(target.clone(), false);
+                            w.show_inspector = true;
+                        }
+                        w.open_sheet(crate::app::store_form::Sheet::LoadList);
+                        cx.notify();
+                    })
+                })
+                .child(Badge::new("Eléctrico").tone(Tone::Warning))
+                .child(div().w_48().flex_none().truncate().child(tag))
+                .child(div().flex_1().min_w_0().child(message))
+        });
     let rows: Vec<_> = rows
         .map(IntoElement::into_any_element)
         .chain(names.map(IntoElement::into_any_element))
+        .chain(anchors.map(IntoElement::into_any_element))
+        .chain(electrical.map(IntoElement::into_any_element))
         .collect();
     let empty = rows.is_empty().then(|| {
         div()

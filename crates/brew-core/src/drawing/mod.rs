@@ -6,6 +6,7 @@ mod annotation;
 mod area;
 mod check;
 mod legend;
+pub mod library;
 mod nomenclature;
 mod numbering;
 mod sheet;
