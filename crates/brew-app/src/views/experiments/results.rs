@@ -1,186 +1,162 @@
-//! Corrida y resultados de un experimento: Ejecutar o Cancelar con su avance, y de la corrida
-//! elegida (la última si no se elige otra) el resumen por variable (n, media, desviación,
-//! IC 95 %, mínimo y máximo, con aviso si el intervalo es ancho) y la tabla por réplica.
+//! Resultados de la corrida elegida (la última si no se elige otra): corridas anteriores con
+//! «comparar con», una tarjeta por variable (media ± semiancho del IC 95 %, cambio contra la
+//! otra corrida y aviso si la precisión es baja), la gráfica por réplica con la media y la banda
+//! del IC o el histograma, y las tablas (`tables.rs`).
 
-use brew_core::experiment::{Experiment, ExperimentRun, Summary};
-use brew_core::{Permission, Plant};
+use brew_core::experiment::{Experiment, ExperimentRun, ResponseKind, Summary};
+use brew_core::{ElementId, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
-    data_display::{Badge, Tone},
-    motion::ProgressBar,
+    data_display::{Badge, KpiCard, Statistic, Tone, TrendIndicator},
+    feedback::EmptyState,
+    primitives::IconName,
     theme::ActiveTheme,
 };
-use gpui::{AnyElement, App, Div, Entity, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div, px};
 
+use super::num;
 use crate::app::PlantWindow;
-use crate::views::form;
-use crate::views::{act, act_cx};
+use crate::views::rules::menu;
+use crate::views::{act, form};
 
-/// Cifras con 4 significativas, sin notación rara para lo común.
-fn num(v: f64) -> String {
-    if !v.is_finite() {
-        return "—".into();
-    }
-    let a = v.abs();
-    if a != 0.0 && !(0.001..1e6).contains(&a) {
-        format!("{v:.3e}")
-    } else if a >= 100.0 {
-        format!("{v:.1}")
-    } else {
-        format!("{v:.4}")
+/// Lo que se puede dibujar (las gráficas de Ely piden valores finitos y acotados).
+pub(super) fn drawable(v: f64) -> bool {
+    v.is_finite() && v.abs() <= 1e30
+}
+
+/// Decimales que dejan ver la cifra sin ruido.
+fn decimals(v: f64) -> usize {
+    match v.abs() {
+        a if a >= 100.0 => 1,
+        a if a >= 1.0 => 3,
+        _ => 4,
     }
 }
 
-fn row(cells: Vec<String>, head: bool, cx: &App) -> Div {
-    let colors = &cx.theme().colors;
-    let mut d = div()
-        .flex()
-        .gap_2()
-        .text_sm()
-        .py_1()
-        .border_b_1()
-        .border_color(colors.border);
-    if head {
-        d = d.text_color(colors.fg_muted);
-    }
-    cells.into_iter().enumerate().fold(d, |d, (i, c)| {
-        d.child(if i == 0 {
-            div().w(px(220.0)).flex_none().truncate().child(c)
-        } else {
-            div().w(px(96.0)).flex_none().child(c)
-        })
-    })
+/// Variables donde bajar es mejor (energía y tiempos).
+fn down_is_good(k: &ResponseKind) -> bool {
+    matches!(
+        k,
+        ResponseKind::EnergyKwh | ResponseKind::SequenceTime | ResponseKind::NodeBusy { .. }
+    )
 }
 
-pub fn run_section(
-    w: &PlantWindow,
-    plant: &Plant,
-    d: &Experiment,
-    why: &[String],
-    this: &Entity<PlantWindow>,
-    cx: &App,
+fn kpi(
+    p: &brew_core::Project,
+    run: &ExperimentRun,
+    other: Option<&ExperimentRun>,
+    i: usize,
+    k: &ResponseKind,
+    s: &Summary,
 ) -> AnyElement {
-    let colors = &cx.theme().colors;
-    let can = plant.can(&w.user, Permission::OperateEquipment)
-        && plant.can(&w.user, Permission::EditRules);
-    let job = w.experiments.job.as_ref();
-    let mine = job.is_some_and(|j| j.experiment.id == d.id);
-    let section = form::section(
-        "Corrida",
-        "Ejecutar guarda la definición y corre las réplicas en hilos aparte; la ventana sigue \
-         libre. La simulación de la ventana no se toca.",
-        cx,
-    );
-    let section = match job {
-        Some(j) => {
-            let done = j.done();
-            let total = j.experiment.replications as usize;
-            section
-                .child(div().text_sm().child(format!(
-                    "«{}»: {done} de {total} réplicas en {} hilos{}",
-                    j.experiment.name,
-                    j.workers,
-                    if j.failed.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" · {} con error", j.failed.len())
-                    }
-                )))
-                .child(ProgressBar::new(
-                    "exp-avance",
-                    done as f32 / total.max(1) as f32,
-                ))
-                .child(
-                    Button::new("exp-cancelar", "Cancelar")
-                        .variant(ButtonVariant::Danger)
-                        .on_click(act(this, |w| w.cancel_experiment())),
-                )
-                .children((!mine).then(|| {
-                    div()
-                        .text_xs()
-                        .text_color(colors.fg_muted)
-                        .child("Corre otro experimento; este espera a que termine.")
-                }))
-        }
-        None => section.child(
-            Button::new(
-                "exp-ejecutar",
-                format!("Ejecutar {} réplicas", d.replications),
-            )
-            .variant(ButtonVariant::Primary)
-            .disabled(!can || !why.is_empty())
-            .on_click(act_cx(this, |w, cx| w.run_draft(cx))),
-        ),
-    };
-    section
-        .children(
-            why.iter()
-                .map(|m| div().text_sm().text_color(colors.warning).child(m.clone())),
+    let mut stat = Statistic::new(
+        format!("exp-kpi-{}-{i}", run.id),
+        k.label(p),
+        if drawable(s.mean) { s.mean } else { 0.0 },
+    )
+    .decimals(decimals(s.mean));
+    if s.n >= 2 {
+        stat = stat.suffix(format!("± {}", num(s.half_width)));
+    }
+    let base = other
+        .and_then(|o| {
+            let j = o.experiment.responses.iter().position(|x| x == k)?;
+            o.summary.get(j).filter(|b| b.n > 0 && b.mean != 0.0)
+        })
+        .map(|b| (s.mean - b.mean) / b.mean.abs())
+        .filter(|c| c.is_finite());
+    if let Some(change) = base {
+        let t = TrendIndicator::new(change);
+        stat = stat.trend(if down_is_good(k) { t.down_is_good() } else { t });
+    }
+    let caption = if s.n == 0 {
+        "sin valores".to_string()
+    } else {
+        format!(
+            "n = {} · σ = {} · {} a {}",
+            s.n,
+            num(s.sd),
+            num(s.min),
+            num(s.max)
         )
-        .children(w.status.clone().map(|s| div().text_sm().child(s)))
+    };
+    let warn = s.wide().then(|| {
+        let more = s
+            .replicas_for(0.1 * s.mean.abs())
+            .map_or("corre más réplicas".to_string(), |n| {
+                format!("unas {n} réplicas para ±10 %")
+            });
+        Badge::new(format!("Precisión baja · {more}")).tone(Tone::Warning)
+    });
+    div()
+        .w(px(260.0))
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(KpiCard::new(stat).caption(caption))
+        .children(warn)
         .into_any_element()
 }
 
-fn summary_rows(plant: &Plant, run: &ExperimentRun, cx: &App) -> impl Iterator<Item = AnyElement> {
-    let p = &plant.project;
-    let head = row(
-        [
-            "Variable",
-            "n",
-            "Media",
-            "Desviación",
-            "IC 95 % ±",
-            "Mínimo",
-            "Máximo",
-        ]
-        .map(String::from)
-        .to_vec(),
-        true,
-        cx,
-    )
-    .into_any_element();
-    let body = run
-        .experiment
-        .responses
-        .iter()
-        .zip(&run.summary)
-        .map(|(r, s): (_, &Summary)| {
-            let cells = vec![
-                r.label(p),
-                s.n.to_string(),
-                num(s.mean),
-                num(s.sd),
-                num(s.half_width),
-                num(s.min),
-                num(s.max),
-            ];
-            let warn = s.wide().then(|| {
-                let more = s
-                    .replicas_for(0.1 * s.mean.abs())
-                    .map_or(String::new(), |n| format!(": unas {n} réplicas"));
-                Badge::new(format!("IC ancho, corre más{more}")).tone(Tone::Warning)
-            });
-            row(cells, false, cx).children(warn).into_any_element()
-        })
-        .collect::<Vec<_>>();
-    std::iter::once(head).chain(body)
-}
-
-fn replica_rows(plant: &Plant, run: &ExperimentRun, cx: &App) -> Vec<AnyElement> {
-    let p = &plant.project;
-    let mut head = vec!["Réplica · semilla".to_string()];
-    head.extend(run.experiment.responses.iter().map(|r| r.label(p)));
-    let mut out = vec![row(head, true, cx).into_any_element()];
-    out.extend(run.values.iter().enumerate().map(|(k, vals)| {
-        let mut cells = vec![format!(
-            "{} · {}",
-            k + 1,
-            run.seeds.get(k).copied().unwrap_or_default()
-        )];
-        cells.extend(vals.iter().map(|v| v.map_or("—".into(), num)));
-        row(cells, false, cx).into_any_element()
-    }));
-    out
+fn runs_line(
+    w: &PlantWindow,
+    runs: &[&ExperimentRun],
+    run: &ExperimentRun,
+    this: &Entity<PlantWindow>,
+) -> impl IntoElement {
+    let label = |r: &ExperimentRun| {
+        format!(
+            "{} · {} réplicas{}",
+            r.at.strftime("%Y-%m-%d %H:%M"),
+            r.values.len(),
+            if r.cancelled { " · cancelada" } else { "" }
+        )
+    };
+    let picks = runs.iter().map(|r| {
+        let id = r.id.clone();
+        Button::new(format!("exp-corrida-{}", r.id), label(r))
+            .icon(if r.cancelled {
+                IconName::Ban
+            } else {
+                IconName::History
+            })
+            .variant(if r.id == run.id {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Ghost
+            })
+            .on_click(act(this, move |w| w.experiments.shown = Some(id.clone())))
+    });
+    let others: Vec<(Option<ElementId>, String)> =
+        std::iter::once((None, "Sin comparar".to_string()))
+            .chain(
+                runs.iter()
+                    .filter(|r| r.id != run.id)
+                    .map(|r| (Some(r.id.clone()), label(r))),
+            )
+            .collect();
+    let current = w
+        .experiments
+        .compare
+        .as_ref()
+        .and_then(|c| runs.iter().find(|r| &r.id == c))
+        .map_or("nada".to_string(), |r| label(r));
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_2()
+        .children(picks)
+        .children((others.len() > 1).then(|| {
+            menu(
+                "exp-comparar",
+                format!("Comparar con: {current}"),
+                others,
+                true,
+                this,
+                |w, c, _| w.experiments.compare = c,
+            )
+        }))
 }
 
 pub fn results(
@@ -191,8 +167,8 @@ pub fn results(
     cx: &App,
 ) -> Vec<AnyElement> {
     let colors = &cx.theme().colors;
-    let ex = &plant.project.experiments;
-    let runs: Vec<&ExperimentRun> = ex.runs_of(&d.id).collect();
+    let p = &plant.project;
+    let runs: Vec<&ExperimentRun> = p.experiments.runs_of(&d.id).collect();
     let Some(run) = runs
         .iter()
         .find(|r| Some(&r.id) == w.experiments.shown.as_ref())
@@ -202,61 +178,71 @@ pub fn results(
         return vec![
             form::section("Resultados", "", cx)
                 .child(
-                    div()
-                        .text_sm()
-                        .text_color(colors.fg_muted)
-                        .child("Todavía no hay corridas de este experimento."),
+                    EmptyState::new("exp-sin-corridas", IconName::ChartColumn, "Todavía no hay corridas")
+                        .body("Ejecuta el experimento: aquí aparecerán la media de cada variable con su intervalo de confianza, la gráfica por réplica y las tablas."),
                 )
                 .into_any_element(),
         ];
     };
-    let picker = div()
-        .flex()
-        .flex_wrap()
-        .gap_2()
-        .children(runs.iter().map(|r| {
-            let id = r.id.clone();
-            let at = r.at.strftime("%Y-%m-%d %H:%M").to_string();
-            Button::new(
-                format!("exp-corrida-{}", r.id),
-                format!(
-                    "{at} · {} réplicas{}",
-                    r.values.len(),
-                    if r.cancelled { " · cancelada" } else { "" }
-                ),
-            )
-            .variant(if r.id == run.id {
-                ButtonVariant::Primary
-            } else {
-                ButtonVariant::Ghost
-            })
-            .on_click(act(this, move |w| w.experiments.shown = Some(id.clone())))
-        }));
+    let other = w
+        .experiments
+        .compare
+        .as_ref()
+        .and_then(|c| runs.iter().find(|r| &r.id == c && r.id != run.id))
+        .copied();
     let head = form::section(
         "Resultados",
-        "Media ± semiancho: con 95 % de confianza la media verdadera cae ahí. Semillas \
-         guardadas: cada réplica se puede repetir igual.",
+        "Media ± semiancho: con 95 % de confianza la media verdadera cae ahí. Las semillas quedan \
+         guardadas: cada réplica se repite igual.",
         cx,
     )
-    .child(picker)
-    .child(div().text_xs().text_color(colors.fg_muted).child(format!(
-        "Corrida {} · versión {} · semillas {}",
-        run.id,
-        run.engine,
-        run.experiment.seeds.label()
-    )))
+    .child(runs_line(w, &runs, run, this))
     .child(
-        Button::new("exp-csv", "Exportar CSV")
-            .variant(ButtonVariant::Ghost)
-            .on_click(act(this, |w| w.export_experiment_csv())),
-    );
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .child(
+                div()
+                    .flex_1()
+                    .text_xs()
+                    .text_color(colors.fg_muted)
+                    .child(format!(
+                        "Corrida {} · versión {} · {}",
+                        run.id,
+                        run.engine,
+                        run.experiment.seeds.label()
+                    )),
+            )
+            .child(
+                Button::new("exp-csv", "Exportar CSV")
+                    .icon(IconName::Download)
+                    .variant(ButtonVariant::Ghost)
+                    .on_click(act(this, |w| w.export_experiment_csv())),
+            ),
+    )
+    .child(
+        div().flex().flex_wrap().gap_3().children(
+            run.experiment
+                .responses
+                .iter()
+                .zip(&run.summary)
+                .enumerate()
+                .map(|(i, (k, s))| kpi(p, run, other, i, k, s)),
+        ),
+    )
+    .children(other.map(|o| {
+        div().text_xs().text_color(colors.fg_muted).child(format!(
+            "Las flechas comparan contra la corrida del {}.",
+            o.at.strftime("%Y-%m-%d %H:%M")
+        ))
+    }));
     vec![
         head.into_any_element(),
-        form::section("Resumen por variable", "", cx)
-            .children(summary_rows(plant, run, cx))
+        form::section("Gráfica", "", cx)
+            .child(super::chart::chart(w, p, run, this))
             .into_any_element(),
-        form::section("Por réplica", "", cx)
-            .children(replica_rows(plant, run, cx))
-            .into_any_element(),
+        super::tables::tables(w, p, run, this, cx),
     ]
 }

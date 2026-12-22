@@ -19,7 +19,7 @@ use crate::app::PlantWindow;
 use crate::app::resize::{self, Panel};
 
 /// La lista con alto propio y un asa debajo para repartir el espacio con el detalle.
-fn split(id: &'static str, w: &PlantWindow, list: AnyElement, cx: &App) -> AnyElement {
+pub(crate) fn split(id: &'static str, w: &PlantWindow, list: AnyElement, cx: &App) -> AnyElement {
     div()
         .flex()
         .flex_col()

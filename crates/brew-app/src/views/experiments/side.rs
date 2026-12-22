@@ -3,7 +3,9 @@
 
 use brew_core::Plant;
 use ely_gpui_component::buttons::{Button, ButtonVariant};
+use ely_gpui_component::feedback::EmptyState;
 use ely_gpui_component::motion::ProgressBar;
+use ely_gpui_component::primitives::IconName;
 use ely_gpui_component::theme::ActiveTheme;
 use gpui::{
     App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
@@ -34,6 +36,12 @@ pub fn experiments_side(
                 j.done(),
                 j.experiment.replications
             ))
+            .children(j.remaining_s().map(|s| {
+                div()
+                    .text_xs()
+                    .text_color(colors.fg_muted)
+                    .child(format!("faltan ~{:.0} s", s))
+            }))
             .child(ProgressBar::new("exp-lado-avance", j.done() as f32 / total))
     });
     let rows = ex.list.iter().map(|e| {
@@ -78,13 +86,12 @@ pub fn experiments_side(
         .children(job)
         .children(rows)
         .children(ex.list.is_empty().then(|| {
-            div()
-                .text_sm()
-                .text_color(colors.fg_muted)
-                .child("Sin experimentos: corre el proyecto muchas veces con semillas distintas.")
+            EmptyState::new("exp-lado-vacio", IconName::Dices, "Sin experimentos")
+                .body("Corre el proyecto muchas veces con semillas distintas.")
         }))
         .child(
             Button::new("exp-lado-abrir", "Abrir experimentos")
+                .icon(IconName::ExternalLink)
                 .variant(ButtonVariant::Secondary)
                 .on_click(act_cx(&this, |w, cx| w.open_experiments(cx))),
         )

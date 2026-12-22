@@ -10,7 +10,7 @@ use std::sync::mpsc::{self, Receiver};
 use brew_core::experiment::{Experiment, ExperimentRun, problems};
 use brew_core::{Command, EditCommand, ElementId};
 use brew_io::experiment::{Update, run_experiment, workers};
-use gpui::Context;
+use gpui::{App, Context};
 
 use super::PlantWindow;
 use super::store_form::{Sheet, number};
@@ -40,6 +40,8 @@ pub struct Job {
     pub replicas: Vec<(u32, Vec<Option<f64>>)>,
     pub failed: Vec<(u32, String)>,
     pub workers: usize,
+    /// Cuándo arrancó, para estimar lo que falta.
+    pub started: std::time::Instant,
     cancel: Arc<AtomicBool>,
     rx: Receiver<Update>,
 }
@@ -47,6 +49,13 @@ pub struct Job {
 impl Job {
     pub fn done(&self) -> usize {
         self.replicas.len() + self.failed.len()
+    }
+
+    /// Segundos que faltan al ritmo de lo que ya terminó; `None` hasta la primera réplica.
+    pub fn remaining_s(&self) -> Option<f64> {
+        let done = self.done();
+        let left = (self.experiment.replications as usize).saturating_sub(done);
+        (done > 0).then(|| self.started.elapsed().as_secs_f64() / done as f64 * left as f64)
     }
 }
 
@@ -56,6 +65,14 @@ pub struct ExperimentUi {
     pub job: Option<Job>,
     /// Corrida que se muestra; `None`: la última.
     pub shown: Option<ElementId>,
+    /// Corrida contra la que se compara la que se muestra.
+    pub compare: Option<ElementId>,
+    /// Variable de la gráfica de resultados.
+    pub chart_var: usize,
+    /// Gráfica por réplica (`false`) o histograma.
+    pub histogram: bool,
+    /// Orden de la tabla por réplica: `None` por réplica, `Some(i)` por la variable i.
+    pub sort: Option<usize>,
 }
 
 impl PlantWindow {
@@ -100,25 +117,48 @@ impl PlantWindow {
         }
         self.experiments.draft = Some(draft);
         self.experiments.shown = None;
+        self.experiments.compare = None;
+        self.experiments.chart_var = 0;
+        self.experiments.sort = None;
+    }
+
+    /// El borrador con lo escrito en los campos (para validar en línea y para guardar).
+    pub fn typed_experiment(&self, cx: &App) -> Option<Experiment> {
+        let f = &self.form;
+        let mut d = self.experiments.draft.clone()?;
+        d.name = f.text(EXP_NAME, cx);
+        d.replications = f.text(EXP_REPS, cx).parse().unwrap_or(0);
+        d.base_seed = f.text(EXP_SEED, cx).parse().unwrap_or(d.base_seed);
+        d.duration_s = number(&f.text(EXP_MIN, cx)) * 60.0;
+        d.warmup_s = number(&f.text(EXP_WARM, cx)) * 60.0;
+        Some(d)
     }
 
     /// Lo escrito en los campos pasa al borrador.
     fn commit_experiment(&mut self, cx: &mut Context<Self>) {
-        let f = &self.form;
-        let (name, reps, seed) = (
-            f.text(EXP_NAME, cx),
-            f.text(EXP_REPS, cx),
-            f.text(EXP_SEED, cx),
-        );
-        let (min, warm) = (number(&f.text(EXP_MIN, cx)), number(&f.text(EXP_WARM, cx)));
-        let Some(d) = self.experiments.draft.as_mut() else {
+        if let Some(d) = self.typed_experiment(cx) {
+            self.experiments.draft = Some(d);
+        }
+    }
+
+    /// Una copia del elegido, sin guardar, para probar otro escenario con las mismas semillas.
+    pub fn duplicate_experiment(&mut self, cx: &mut Context<Self>) {
+        let Some(mut d) = self.typed_experiment(cx) else {
             return;
         };
-        d.name = name;
-        d.replications = reps.parse().unwrap_or(0);
-        d.base_seed = seed.parse().unwrap_or(d.base_seed);
-        d.duration_s = min * 60.0;
-        d.warmup_s = warm * 60.0;
+        let Ok(plant) = self.plant.as_ref() else {
+            return;
+        };
+        d.id = plant.project.experiments.next_id("exp");
+        d.name = format!("{} (copia)", d.name);
+        self.pick_experiment(None, cx);
+        let texts = [(EXP_NAME, d.name.clone())];
+        for (key, value) in texts {
+            if let Some(f) = self.form.field(key) {
+                f.update(cx, |f, cx| f.set_text(value, cx));
+            }
+        }
+        self.experiments.draft = Some(d);
     }
 
     pub fn change_experiment(&mut self, f: impl FnOnce(&mut Experiment)) {
@@ -195,6 +235,7 @@ impl PlantWindow {
             replicas: Vec::new(),
             failed: Vec::new(),
             workers: n,
+            started: std::time::Instant::now(),
             cancel,
             rx,
         });

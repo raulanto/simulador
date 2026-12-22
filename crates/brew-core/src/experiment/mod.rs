@@ -241,4 +241,4 @@ impl Experiments {
     }
 }
 
-pub use check::problems;
+pub use check::{field_problems, problems};
