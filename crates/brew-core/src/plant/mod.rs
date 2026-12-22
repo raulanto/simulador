@@ -211,6 +211,8 @@ impl Plant {
             Command::PauseSequence => self.pause_sequence(),
             Command::ResumeSequence => self.resume_sequence(),
             Command::ContinueSequence => self.continue_sequence(),
+            Command::ForceStep => self.skip_step(None),
+            Command::SkipToStep { index } => self.skip_step(Some(*index)),
             Command::AbortSequence => self.abort_sequence("a pedido del operador"),
             Command::EmergencyStop => Ok(self.emergency_stop()),
             Command::ResetEmergency => self.reset_emergency(),

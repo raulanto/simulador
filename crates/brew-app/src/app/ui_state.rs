@@ -24,8 +24,9 @@ pub struct AppUi {
     pub show_inspector: bool,
     pub show_bottom: bool,
     pub show_map: bool,
-    pub strip_pinned: bool,
-    pub strip_hidden: bool,
+    /// Vista del panel derecho (id de `RightView`). Los campos viejos de la franja de arriba
+    /// (`strip_pinned`, `strip_hidden`) se ignoran al leer: la franja ya no existe.
+    pub right: String,
     /// Sección de la barra lateral (id de `side_panel`).
     pub side: String,
 }
@@ -42,8 +43,7 @@ impl Default for AppUi {
             show_inspector: true,
             show_bottom: true,
             show_map: true,
-            strip_pinned: true,
-            strip_hidden: false,
+            right: String::new(),
             side: String::new(),
         }
     }
@@ -111,8 +111,7 @@ impl PlantWindow {
             show_inspector: self.show_inspector,
             show_bottom: self.show_bottom,
             show_map: self.show_map,
-            strip_pinned: self.strip.pinned,
-            strip_hidden: self.strip.hidden,
+            right: self.right.id().to_string(),
             side: side_id(self.side).into(),
         }
     }
@@ -161,8 +160,9 @@ impl PlantWindow {
         self.show_inspector = ui.show_inspector;
         self.show_bottom = ui.show_bottom;
         self.show_map = ui.show_map;
-        self.strip.pinned = ui.strip_pinned;
-        self.strip.hidden = ui.strip_hidden;
+        if let Some(v) = super::right::RightView::from_id(&ui.right) {
+            self.right = v;
+        }
         if let Some(side) = side_from_id(&ui.side) {
             self.side = side;
         }

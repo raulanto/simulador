@@ -25,6 +25,7 @@ mod pipe_draw;
 pub mod pipe_edit;
 mod pipe_route;
 pub mod resize;
+pub mod right;
 pub mod rules_form;
 pub mod sensor_sim;
 mod sequence_diagram;
@@ -35,7 +36,6 @@ pub mod setup;
 mod snap;
 pub mod stage_edit;
 pub mod store_form;
-pub mod strip;
 mod terminal;
 mod terminal_store;
 mod ui_state;
@@ -185,8 +185,12 @@ pub struct PlantWindow {
     pub show_pipe_labels: bool,
     /// Herramientas, capas y estado del dibujo P&ID.
     pub pid: pid::PidState,
-    /// Franja de estado bajo la barra: pestaña, fijada u oculta.
-    pub strip: strip::Strip,
+    /// Vista del panel derecho, elegida en su barra de iconos.
+    pub right: right::RightView,
+    /// Etapa a la que se pidió forzar en la vista Proceso; el segundo clic confirma.
+    pub force_confirm: Option<brew_core::Stage>,
+    /// «Forzar paso» de la secuencia en marcha pedido; el segundo clic confirma.
+    pub step_confirm: bool,
     pub inspector_tab: InspectorTab,
     /// Medidas de los paneles en px, ajustables con su asa.
     pub panels: resize::PanelSizes,
@@ -285,7 +289,9 @@ impl PlantWindow {
             show_instruments: true,
             show_pipe_labels: true,
             pid: Default::default(),
-            strip: strip::Strip::default(),
+            right: Default::default(),
+            force_confirm: None,
+            step_confirm: false,
             show_symbols: true,
             bank: Default::default(),
             inspector_tab: InspectorTab::General,

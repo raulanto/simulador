@@ -235,6 +235,9 @@ fn stage_advances_on_its_conditions_or_when_forced() {
     tick(&mut p, 20.0);
     assert_eq!(p.stage, Stage::E0Preparation);
     assert_eq!(p.stage_progress(), (0, 1));
+    let list = p.stage_checklist();
+    assert_eq!(list.len(), 1);
+    assert!(list[0].1.is_err(), "la condición aún falta, con su motivo");
     tick(&mut p, 35.0);
     assert_eq!(p.stage, Stage::E1WaterHeating);
     for _ in 0..3 {

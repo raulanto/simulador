@@ -46,6 +46,12 @@ pub enum Command {
     ResumeSequence,
     /// El operador da por resuelto el paso que pidió intervención y sigue con el siguiente.
     ContinueSequence,
+    /// Solo en modo prueba: da por cumplido el paso en curso y sigue por «Sí».
+    ForceStep,
+    /// Solo en modo prueba: deja el paso en curso y salta al paso `index` de la secuencia.
+    SkipToStep {
+        index: usize,
+    },
     AbortSequence,
     EmergencyStop,
     ResetEmergency,

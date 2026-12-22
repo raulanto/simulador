@@ -67,7 +67,7 @@ pub use sensor::{
 };
 pub use sequence::{
     Attribute, DiagramPoint, Disposal, Distribution, Entity, Next, NodeStats, OnFail, Rng,
-    RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepParams, Token,
+    RunStatus, Sequence, SequenceRun, Step, StepAction, StepKind, StepMark, StepParams, Token,
 };
 pub use settings::{PickPolicy, Settings};
 pub use stage::{Stage, StageDef, StageRule, brewing_stages};

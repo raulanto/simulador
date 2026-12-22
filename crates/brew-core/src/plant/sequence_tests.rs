@@ -79,6 +79,45 @@ fn timeout_can_skip_or_ask_the_operator() {
 }
 
 #[test]
+fn force_and_skip_move_the_step_and_marks_follow_the_history() {
+    use crate::sequence::StepMark;
+    let mut p = plant_with(vec![heat_sequence(OnFail::Stop)], vec![]);
+    tick(&mut p, 20.0);
+    assert_eq!(
+        run(&mut p, Command::ForceStep),
+        Err(CommandError::SequenceNotIn(RunStatus::Running.label()))
+    );
+    start(&mut p);
+    tick(&mut p, 20.0);
+    assert_eq!(p.run().map(|r| r.step), Some(0));
+    assert_eq!(run(&mut p, Command::ForceStep), Ok(()));
+    assert_eq!(p.run().map(|r| r.step), Some(1), "sigue por «Sí»");
+    assert_eq!(
+        run(&mut p, Command::SkipToStep { index: 99 }),
+        Err(CommandError::InvalidParameter(
+            "la secuencia no tiene el paso 100".into()
+        ))
+    );
+    assert_eq!(run(&mut p, Command::SkipToStep { index: 0 }), Ok(()));
+    let r = p.run().cloned();
+    let r = r.as_ref();
+    assert_eq!(
+        r.map(|r| r.mark(0)),
+        Some(StepMark::Now(1)),
+        "segunda vuelta"
+    );
+    assert_eq!(r.map(|r| r.mark(1)), Some(StepMark::Done(1)));
+    assert!(
+        kinds(&p)
+            .iter()
+            .filter(|k| matches!(k, EventKind::StepSkipped { .. }))
+            .count()
+            >= 2,
+        "cada salto queda en la bitácora"
+    );
+}
+
+#[test]
 fn plan_is_locked_while_a_sequence_runs_and_reset_clears_it() {
     let mut p = plant_with(vec![heat_sequence(OnFail::Stop)], vec![]);
     tick(&mut p, 20.0);

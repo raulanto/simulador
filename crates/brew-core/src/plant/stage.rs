@@ -18,6 +18,17 @@ impl Plant {
             .map_or((0, 0), |r| count_met(&r.exit, &ctx))
     }
 
+    /// Cada condición de salida de la etapa actual: su texto y, si falta, el motivo.
+    pub fn stage_checklist(&self) -> Vec<(String, Result<(), String>)> {
+        let ctx = self.context(self.stage_elapsed_s());
+        self.rule(self.stage).map_or(Vec::new(), |r| {
+            r.exit
+                .iter()
+                .map(|c| (c.describe(&self.project), c.check(&ctx)))
+                .collect()
+        })
+    }
+
     /// Por qué la etapa actual aún no avanza, si tiene regla.
     pub fn stage_blocker(&self) -> Option<String> {
         let ctx = self.context(self.stage_elapsed_s());

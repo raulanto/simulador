@@ -77,6 +77,54 @@ impl Plant {
         Ok(change)
     }
 
+    /// Forzar el paso en curso (`None`: sigue por «Sí») o saltar a otro; solo en modo prueba,
+    /// en marcha o en pausa (no salta una espera de autorización ni del operador).
+    pub(super) fn skip_step(&mut self, target: Option<usize>) -> Result<Change, CommandError> {
+        if self.project.mode == Mode::Real {
+            return Err(CommandError::RealMode);
+        }
+        let Some(run) = self
+            .run
+            .clone()
+            .filter(|r| matches!(r.status, RunStatus::Running | RunStatus::Paused))
+        else {
+            return Err(CommandError::SequenceNotIn(RunStatus::Running.label()));
+        };
+        let seq = self
+            .project
+            .sequence(&run.sequence_id)
+            .cloned()
+            .ok_or_else(|| CommandError::UnknownSequence(run.sequence_id.clone()))?;
+        let index = run.step;
+        let step = seq
+            .steps
+            .get(index)
+            .cloned()
+            .ok_or_else(|| CommandError::InvalidParameter("no hay un paso en curso".into()))?;
+        let to = match target {
+            None => seq.next_index(index),
+            Some(i) if i < seq.steps.len() => Some(i),
+            Some(i) => {
+                return Err(CommandError::InvalidParameter(format!(
+                    "la secuencia no tiene el paso {}",
+                    i + 1
+                )));
+            }
+        };
+        let goes = to
+            .and_then(|i| seq.steps.get(i))
+            .map_or("fin".into(), |s| format!("«{}»", s.label));
+        let reason = match target {
+            None => format!("«{}» forzado por el operador → {goes}", step.label),
+            Some(_) => format!("salto pedido por el operador → {goes}"),
+        };
+        self.leave(&step, index);
+        if let Some(r) = &mut self.run {
+            r.jump(to);
+        }
+        Ok((seq.id, EventKind::StepSkipped { index, reason }))
+    }
+
     /// Pasa al paso que sigue por «Sí» al actual.
     pub(super) fn jump_next(&mut self) {
         let Some(run) = &self.run else { return };

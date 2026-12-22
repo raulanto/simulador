@@ -32,6 +32,8 @@ pub struct SequenceWindow {
     /// La paleta explica cada forma.
     pub show_legend: bool,
     pub gesture: FlowGesture,
+    /// «Forzar paso» o «Saltar aquí» pedido; el segundo clic confirma.
+    pub confirm: Option<crate::views::flow::steps::RunConfirm>,
     /// Por dónde va cada entidad, para animarla por la flecha.
     pub trails: RefCell<crate::views::flow::Trails>,
     pub name: Entity<TextInput>,
@@ -86,6 +88,7 @@ impl SequenceWindow {
             show_map: true,
             show_legend: true,
             gesture: FlowGesture::Idle,
+            confirm: None,
             trails: RefCell::default(),
             name,
             label,

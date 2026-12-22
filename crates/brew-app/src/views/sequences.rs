@@ -111,26 +111,47 @@ pub fn sequences(
                 .disabled(!busy)
                 .on_click(act(&this, |w| w.run(Command::AbortSequence))),
         );
-    // Pasos en el orden del grafo, con el actual resaltado (solo lectura).
-    let active = running_here.filter(|r| !r.status.is_over()).map(|r| r.step);
-    let order: Vec<usize> = std::iter::successors(seq.start_index(), |i| seq.next_index(*i))
-        .take(seq.steps.len())
-        .collect();
-    let steps = order.into_iter().map(|i| {
-        let s = &seq.steps[i];
-        let now = active == Some(i);
+    // Paso a paso, con el estado de cada uno por el historial de la ejecución.
+    let steps = super::step_row::step_order(seq)
+        .into_iter()
+        .map(|i| super::step_row::step_row(plant, seq, running_here, i, cx));
+    let live = status_of.is_some_and(|s| matches!(s, RunStatus::Running | RunStatus::Paused));
+    let force = if w.step_confirm {
         div()
+            .flex()
+            .items_center()
+            .gap_1()
             .text_sm()
-            .px_2()
-            .py_1()
-            .rounded_sm()
-            .border_1()
-            .border_color(if now { colors.accent } else { colors.border })
-            .child(format!("{} · {}", s.kind.label(), s.label))
-    });
+            .child(
+                div()
+                    .text_color(colors.warning)
+                    .child("¿Dar por cumplido el paso en curso?"),
+            )
+            .child(
+                Button::new("confirmar-forzar-paso", "Forzar")
+                    .variant(ButtonVariant::Primary)
+                    .on_click(act(&this, |w| {
+                        w.step_confirm = false;
+                        w.run(Command::ForceStep);
+                    })),
+            )
+            .child(
+                Button::new("cancelar-forzar-paso", "Cancelar")
+                    .variant(ButtonVariant::Ghost)
+                    .on_click(act(&this, |w| w.step_confirm = false)),
+            )
+    } else {
+        div().child(
+            Button::new("forzar-paso", "Forzar paso")
+                .variant(ButtonVariant::Ghost)
+                .disabled(!live)
+                .on_click(act(&this, |w| w.step_confirm = true)),
+        )
+    };
     panel
         .child(Heading::h4(seq.name.clone()))
         .child(div().text_sm().child(status))
         .child(controls)
+        .child(force)
         .children(steps)
 }

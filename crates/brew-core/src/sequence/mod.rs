@@ -12,7 +12,7 @@ pub use graph::ROW;
 pub use kind::StepKind;
 pub use params::{Attribute, Disposal, Distribution, Rng, StepParams};
 pub(crate) use run::Arrival;
-pub use run::{Entity, NodeStats, RunStatus, SequenceRun, Token};
+pub use run::{Entity, NodeStats, RunStatus, SequenceRun, StepMark, Token};
 
 use serde::{Deserialize, Serialize};
 

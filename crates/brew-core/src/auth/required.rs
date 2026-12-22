@@ -42,7 +42,7 @@ pub fn required(command: &Command) -> Option<Permission> {
         | Command::SetMode { .. } => EditRules,
         Command::Edit(_) | Command::Undo | Command::Redo => EditPlan,
         Command::AcknowledgeAlert { .. } => AcknowledgeAlerts,
-        Command::ForceStage { .. } => ForceStage,
+        Command::ForceStage { .. } | Command::ForceStep | Command::SkipToStep { .. } => ForceStage,
         Command::ResetEmergency => ResetEmergency,
         Command::EmergencyStop | Command::ResetSimulation => return None,
         Command::Inventory(i) => match i {

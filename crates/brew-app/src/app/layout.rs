@@ -105,23 +105,6 @@ impl PlantWindow {
                 .gap_2()
                 .border_color(colors.border)
         };
-        let strip =
-            |key: &'static str, icon: IconName, tip: &'static str, open: fn(&mut PlantWindow)| {
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_none()
-                    .w(px(STRIP))
-                    .items_center()
-                    .py_2()
-                    .border_color(colors.border)
-                    .child(
-                        IconButton::new(key, icon)
-                            .variant(ButtonVariant::Ghost)
-                            .tooltip(tip)
-                            .on_click(act(&this, open)),
-                    )
-            };
         // La barra de actividad queda siempre; el panel solo con una sección abierta.
         let rail = div()
             .id("barra-actividad")
@@ -139,22 +122,23 @@ impl PlantWindow {
                 cx,
             ))
         });
-        let right = if self.show_inspector {
-            side(resize::size(self, Panel::Inspector)).child(views::inspector(
+        let right = self.show_inspector.then(|| {
+            side(resize::size(self, Panel::Inspector)).child(views::right_panel(
                 self,
                 plant,
                 this.clone(),
                 cx,
             ))
-        } else {
-            strip(
-                "abrir-der",
-                IconName::PanelRight,
-                "Mostrar el inspector",
-                |w| w.show_inspector = true,
-            )
+        });
+        // Barra de iconos derecha: siempre a la vista; elige qué muestra el panel derecho.
+        let right_rail = div()
+            .id("barra-actividad-derecha")
+            .flex_none()
+            .min_h_0()
+            .overflow_y_scroll()
             .border_l_1()
-        };
+            .border_color(colors.border)
+            .child(views::right_bar(self, plant, this.clone()));
         // Pestaña activa: el plano (None) o la página de un documento.
         let page = views::document_page(self, plant, this.clone(), cx);
         let center = match page {
@@ -171,7 +155,6 @@ impl PlantWindow {
             (self.show_side, self.show_inspector, self.show_bottom);
         let full = self.dock.max;
         root.child(views::toolbar(self, plant, this.clone(), cx))
-            .children(views::status_strip(self, plant, this.clone(), cx))
             .child(
                 // Recibe el arrastre de cualquier asa de panel.
                 div()
@@ -206,7 +189,8 @@ impl PlantWindow {
                             .when(show_inspector, |row| {
                                 row.child(resize::handle(Panel::Inspector, self, cx))
                             })
-                            .child(right),
+                            .children(right)
+                            .child(right_rail),
                     )
                     .when(show_bottom && !full, |col| {
                         col.child(resize::handle(Panel::Bottom, self, cx))

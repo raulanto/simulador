@@ -1,6 +1,6 @@
 //! Editor de secuencias (su propia ventana): pestañas de secuencias y controles de marcha
 //! arriba, paleta de nodos a la izquierda, el diagrama al centro y el inspector del nodo a la
-//! derecha.
+//! derecha; mientras corre, el panel «Paso a paso» entre el diagrama y el inspector.
 
 mod actions;
 pub mod arena;
@@ -18,6 +18,7 @@ mod node;
 mod palette;
 mod params;
 pub mod shapes;
+pub mod steps;
 
 use brew_core::{Command, Plant, RunStatus, Sequence};
 use ely_gpui_component::{
@@ -94,6 +95,12 @@ pub fn editor(w: &SequenceWindow, this: Entity<SequenceWindow>, cx: &App) -> imp
                 .min_h_0()
                 .child(palette::palette(w, locked, &this, cx))
                 .child(diagram::diagram(w, plant, seq, this.clone(), cx))
+                .children(
+                    plant
+                        .run()
+                        .filter(|r| r.sequence_id == seq.id)
+                        .map(|r| steps::steps(w, plant, seq, r, &this, cx)),
+                )
                 .child(node::inspector(w, plant, seq, locked, &this, cx)),
         )
 }

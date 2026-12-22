@@ -32,6 +32,16 @@ impl RunStatus {
     }
 }
 
+/// Estado de un paso según el historial de la ejecución; el número son las visitas ya hechas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepMark {
+    Pending,
+    Done(u32),
+    /// En curso; el número son las vueltas anteriores (saltos o «Ir a»).
+    Now(u32),
+    Failed,
+}
+
 /// Una ejecución de secuencia. El reloj del paso solo corre en marcha.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SequenceRun {
@@ -145,6 +155,20 @@ impl SequenceRun {
         self.step = to.unwrap_or(usize::MAX);
         self.attempts = 0;
         self.restart();
+    }
+
+    /// Estado del paso `i`: por visitas en `done`, no por su lugar en el grafo.
+    pub fn mark(&self, i: usize) -> StepMark {
+        let visits = self.done.iter().filter(|&&d| d == i).count() as u32;
+        if self.failed == Some(i) {
+            StepMark::Failed
+        } else if !self.status.is_over() && self.step == i {
+            StepMark::Now(visits)
+        } else if visits > 0 {
+            StepMark::Done(visits)
+        } else {
+            StepMark::Pending
+        }
     }
 
     /// Vuelve a entrar al paso actual.

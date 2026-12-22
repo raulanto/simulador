@@ -3,6 +3,7 @@
 //! ventana; a la derecha usuario, modo, paneles, paro de emergencia y los botones de la ventana.
 
 use brew_core::{Command, Mode, Plant};
+use ely_gpui_component::primitives::Tooltip;
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant, IconButton},
     data_display::{Badge, Tone},
@@ -11,7 +12,10 @@ use ely_gpui_component::{
     shell::TitleBar,
     theme::ActiveTheme,
 };
-use gpui::{App, Entity, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder, px};
+use gpui::{
+    App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, div, prelude::FluentBuilder, px,
+};
 
 use super::{act, sim_controls};
 use crate::app::PlantWindow;
@@ -196,14 +200,7 @@ pub fn toolbar(
                     w.run(Command::SetMode { mode: mode_to })
                 })),
         )
-        .child(panel_toggle(
-            &this,
-            "panel-franja",
-            IconName::Activity,
-            "Mostrar u ocultar la franja de proceso",
-            !w.strip.hidden,
-            |w| w.strip.hidden = !w.strip.hidden,
-        ))
+        .child(stage_chip(w, plant, &this, compact))
         .child(panel_toggle(
             &this,
             "panel-abajo",
@@ -216,11 +213,55 @@ pub fn toolbar(
             &this,
             "panel-der",
             IconName::PanelRight,
-            "Mostrar u ocultar el inspector",
+            "Mostrar u ocultar el panel derecho (inspector, proceso, secuencia y alertas)",
             w.show_inspector,
             |w| w.show_inspector = !w.show_inspector,
         ))
         .child(separator(cx))
         .child(div().flex_none().pr_2().child(estop));
     TitleBar::new("barra-titulo").child(left).action(right)
+}
+
+/// Indicador de la etapa actual (antes, la franja de proceso): código, nombre y condiciones
+/// cumplidas; el clic abre la vista «Proceso» del panel derecho, o la cierra si ya está.
+fn stage_chip(
+    w: &PlantWindow,
+    plant: &Plant,
+    this: &Entity<PlantWindow>,
+    compact: bool,
+) -> impl IntoElement {
+    use crate::app::right::RightView;
+    let (met, total) = plant.stage_progress();
+    let label = if compact {
+        plant.project.stage_code(plant.stage)
+    } else if total == 0 {
+        plant.project.stage_text(plant.stage)
+    } else {
+        format!("{} · {met}/{total}", plant.project.stage_text(plant.stage))
+    };
+    let open = w.show_inspector && w.right == RightView::Process;
+    div()
+        .id("etapa-actual")
+        .flex_none()
+        .tooltip(Tooltip::text(format!(
+            "{} · clic: etapas paso a paso",
+            super::stage_summary(plant)
+        )))
+        .child(
+            Button::new("etapa-chip", label)
+                .icon(IconName::ListOrdered)
+                .variant(if open {
+                    ButtonVariant::Subtle
+                } else {
+                    ButtonVariant::Ghost
+                })
+                .on_click(act(this, move |w| {
+                    if open {
+                        w.show_inspector = false;
+                    } else {
+                        w.right = RightView::Process;
+                        w.show_inspector = true;
+                    }
+                })),
+        )
 }
