@@ -135,7 +135,6 @@ pub enum Screen {
 pub enum Side {
     Projects,
     Board,
-    Sequences,
     Catalog,
     Layers,
     Materials,

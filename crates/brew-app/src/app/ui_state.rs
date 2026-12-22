@@ -166,6 +166,11 @@ impl PlantWindow {
         if let Some(side) = side_from_id(&ui.side) {
             self.side = side;
         }
+        // Secuencias se fue al panel derecho: quien la tenía abierta a la izquierda la ve ahí.
+        if ui.side == "secuencias" {
+            self.right = super::right::RightView::Sequences;
+            self.show_inspector = true;
+        }
     }
 
     /// Lo guardado para el proyecto abierto: capas y encuadre (sin encuadre, se encuadra todo).

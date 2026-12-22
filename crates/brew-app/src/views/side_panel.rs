@@ -1,5 +1,5 @@
 //! Barra de actividad (iconos fijos a la izquierda) y el panel de la sección elegida:
-//! tablero, secuencias, catálogo, capas, materiales, lotes, usuarios o solicitudes. Pulsar el
+//! tablero, catálogo, capas, materiales, lotes, usuarios o solicitudes. Pulsar el
 //! icono activo cierra el panel.
 
 use brew_core::Plant;
@@ -12,8 +12,7 @@ use ely_gpui_component::{
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use super::{
-    act, batches, board, catalog, interlocks, layers, materials, projects, requests, sequences,
-    users,
+    act, batches, board, catalog, interlocks, layers, materials, projects, requests, users,
 };
 use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
@@ -33,7 +32,7 @@ pub fn side_from_id(id: &str) -> Option<Side> {
         .map(|(s, ..)| *s)
 }
 
-const SECTIONS: [(Side, &str, IconName, &str); 13] = [
+const SECTIONS: [(Side, &str, IconName, &str); 12] = [
     (
         Side::Projects,
         "proyectos",
@@ -41,12 +40,6 @@ const SECTIONS: [(Side, &str, IconName, &str); 13] = [
         "Proyectos y plantillas",
     ),
     (Side::Board, "tablero", IconName::LayoutDashboard, "Tablero"),
-    (
-        Side::Sequences,
-        "secuencias",
-        IconName::ListOrdered,
-        "Secuencias",
-    ),
     (Side::Bank, "banco", IconName::Shapes, "Banco de símbolos"),
     (Side::Catalog, "catalogo", IconName::Package, "Catálogo"),
     (
@@ -70,7 +63,6 @@ const SECTIONS: [(Side, &str, IconName, &str); 13] = [
 ];
 
 pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
-    let open = plant.alerts().open().count() as u32;
     let bar = SECTIONS.iter().fold(
         ActivityBar::new("actividad"),
         |bar, (side, id, icon, label)| {
@@ -100,8 +92,6 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
             })
         },
     );
-    let bar =
-        bar.footer(ActivityItem::new("alertas", IconName::Bell, "Alertas y bitácora").badge(open));
     let bar = match SECTIONS.iter().find(|s| s.0 == w.side) {
         Some(s) if w.show_side => bar.selected(s.1),
         _ => bar,
@@ -126,7 +116,7 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                         w.open_page(page);
                     }
                 }
-                None => w.show_bottom = !w.show_bottom,
+                None => {}
             }
             cx.notify();
         })
@@ -141,7 +131,6 @@ pub fn side_panel(
 ) -> impl IntoElement {
     let panel: AnyElement = match w.side {
         Side::Board => board(plant, this.clone(), cx).into_any_element(),
-        Side::Sequences => sequences(w, plant, this.clone(), cx).into_any_element(),
         Side::Catalog => catalog(w, plant, this.clone(), cx).into_any_element(),
         Side::Projects => projects(w, this.clone(), cx).into_any_element(),
         Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
