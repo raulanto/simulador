@@ -51,6 +51,7 @@ pub mod statistics;
 pub(crate) mod step_row;
 mod store_forms;
 pub mod store_text;
+mod supply;
 mod theme_toggle;
 mod title_bar;
 mod toolbar;

@@ -212,6 +212,10 @@ impl Edit {
                 ElementId::new("envasado"),
                 EventKind::Packaging(crate::event::PackagingEvent::Saved),
             ),
+            Self::Supply { .. } => (
+                ElementId::new("compras"),
+                EventKind::Supply(crate::event::SupplyEvent::Saved),
+            ),
             Self::Formulas { label, .. } => (
                 ElementId::new("formulas"),
                 EventKind::FormulasChanged {

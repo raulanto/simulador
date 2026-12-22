@@ -35,7 +35,7 @@ pub fn side_from_id(id: &str) -> Option<Side> {
 
 /// Todas las secciones con id guardado, icono y nombre; cada una sale en una sola barra
 /// (`LEFT` aquí, `RIGHT_TABS` en la derecha). Ningún icono se repite entre las dos.
-const SECTIONS: [(Side, &str, IconName, &str); 18] = [
+const SECTIONS: [(Side, &str, IconName, &str); 19] = [
     (
         Side::Projects,
         "proyectos",
@@ -82,6 +82,12 @@ const SECTIONS: [(Side, &str, IconName, &str); 18] = [
         IconName::Package,
         "Línea de envasado",
     ),
+    (
+        Side::Supply,
+        "compras",
+        IconName::Kanban,
+        "Inventario y compras",
+    ),
     (Side::Layers, "capas", IconName::Layers, "Capas"),
     (
         Side::Materials,
@@ -118,7 +124,12 @@ pub const RIGHT_TABS: [&[Side]; 2] = [
         Side::Formulas,
         Side::Sheets,
     ],
-    &[Side::Costs, Side::Maintenance, Side::Packaging],
+    &[
+        Side::Costs,
+        Side::Maintenance,
+        Side::Packaging,
+        Side::Supply,
+    ],
 ];
 
 /// La pestaña de una sección que se trabaja ahí (Experimentos se abre con `open_experiments`).
@@ -134,6 +145,7 @@ pub fn page_of(side: Side) -> Option<Sheet> {
         Side::Costs => Some(Sheet::Costs),
         Side::Maintenance => Some(Sheet::Maintenance),
         Side::Packaging => Some(Sheet::Packaging),
+        Side::Supply => Some(Sheet::Supply),
         Side::Experiments => Some(Sheet::Experiments),
         _ => None,
     }
@@ -272,6 +284,7 @@ pub fn side_panel(
         | Side::Costs
         | Side::Maintenance
         | Side::Packaging
+        | Side::Supply
         | Side::Materials
         | Side::Batches
         | Side::Users => layers(w, plant, this.clone(), cx).into_any_element(),

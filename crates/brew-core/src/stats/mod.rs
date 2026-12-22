@@ -7,8 +7,10 @@ mod entity;
 mod oee_rows;
 mod plant;
 mod report;
+mod supply_rows;
 
 pub use accum::{Tally, TimeStat};
 pub use entity::EntityStats;
 pub use plant::{EquipmentStats, MaterialStats, PlantStats};
 pub use report::{Category, Report, Row, report};
+pub use supply_rows::{holding_cost, unit_price};

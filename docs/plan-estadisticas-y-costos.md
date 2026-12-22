@@ -155,6 +155,8 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
 
 ## Fase G: inventario y almacenes
 
+*Hecha (ADR 0014, esquema 25).* Políticas, stock de seguridad, tiempo de entrega como distribución e indicadores; el buffer lleno que bloquea la etapa anterior es el transportador del envasado (ADR 0013). Siguen pendientes la capacidad con unidades y los almacenes intermedios entre etapas.
+
 - **Políticas**
   - Punto de reorden y stock de seguridad.
   - Políticas (s, Q) y (s, S).

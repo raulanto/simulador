@@ -23,6 +23,8 @@ mod sequence_node;
 mod sequence_step;
 mod stage;
 mod storage;
+mod supply;
+mod supply_demand;
 mod tick;
 
 pub use access::AuthorizationRequest;
@@ -73,6 +75,8 @@ mod run_tests;
 mod sequence_tests;
 #[cfg(test)]
 mod stages_tests;
+#[cfg(test)]
+mod supply_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -133,6 +137,7 @@ pub struct Plant {
     mfg: crate::manufacturing::Runtime,
     /// Línea de envasado en marcha (ADR 0013).
     pack: crate::packaging::LineRun,
+    supply: crate::supply::SupplyRun,
 }
 
 impl Plant {
@@ -161,6 +166,7 @@ impl Plant {
             stats: Default::default(),
             mfg: Default::default(),
             pack: Default::default(),
+            supply: Default::default(),
             project,
         };
         plant.emit(
@@ -204,6 +210,7 @@ impl Plant {
     pub fn reset_stats(&mut self) {
         self.stats.reset();
         self.mfg.reset(self.sim_time_s);
+        self.supply.reset();
         if let Some(r) = &mut self.run {
             r.reset_stats();
         }
@@ -272,6 +279,7 @@ impl Plant {
             } => self.calibrate(sensor_id, *offset, *gain),
             Command::RunMaintenance { plan_id } => self.run_plan_now(plan_id),
             Command::Packaging(c) => self.packaging_command(c),
+            Command::Supply(c) => self.supply_command(c),
         };
         match result {
             Ok((source, kind)) => {

@@ -114,6 +114,8 @@ pub enum Sheet {
     Maintenance,
     /// Línea de envasado (ADR 0013).
     Packaging,
+    /// Inventario y compras (ADR 0014).
+    Supply,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).

@@ -24,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 24;
+pub const SCHEMA_VERSION: u32 = 25;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -112,6 +112,9 @@ pub struct Project {
     /// Línea de envasado (esquema 24, ADR 0013).
     #[serde(default, skip_serializing_if = "crate::packaging::Packaging::is_empty")]
     pub packaging: crate::packaging::Packaging,
+    /// Inventario y compras: políticas, proveedores y demanda (ADR 0014).
+    #[serde(default, skip_serializing_if = "crate::supply::Supply::is_empty")]
+    pub supply: crate::supply::Supply,
 }
 
 impl Project {
@@ -143,6 +146,7 @@ impl Project {
             costs: Default::default(),
             manufacturing: Default::default(),
             packaging: Default::default(),
+            supply: Default::default(),
         }
     }
 

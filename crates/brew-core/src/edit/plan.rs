@@ -78,6 +78,15 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             to: packaging.clone(),
         });
     }
+    if let EditCommand::SetReplenishment { supply } = command {
+        if let Some(why) = crate::supply::problems(p, supply).into_iter().next() {
+            return Err(CommandError::InvalidParameter(why));
+        }
+        return Ok(Edit::Supply {
+            from: Box::new(p.supply.clone()),
+            to: supply.clone(),
+        });
+    }
     match command {
         EditCommand::AddEquipment {
             component_id,

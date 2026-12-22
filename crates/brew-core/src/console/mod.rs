@@ -12,6 +12,7 @@ mod manufacturing;
 mod packaging;
 mod sensor;
 mod stats;
+mod supply;
 
 pub use cost::cost_answer;
 pub use formula::{formula_answer, variable_answer};
@@ -19,6 +20,7 @@ pub use history::HistoryRequest;
 pub use manufacturing::{maintenance_answer, oee_answer};
 pub use packaging::answer as packaging_answer;
 pub use stats::answer as stats_answer;
+pub use supply::{inventory_answer, purchases_answer};
 mod store;
 
 pub use sensor::{parse_profile, profile_text};
@@ -77,6 +79,10 @@ pub enum Request {
     Maintenance,
     /// Estado de la línea de envasado (ADR 0013).
     Packaging,
+    /// Nivel y servicio de los materiales con política, o de uno (ADR 0014).
+    Inventory(Option<String>),
+    /// Órdenes de compra de la corrida.
+    Purchases,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,7 +110,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 35] = [
+pub const HELP: [(&str, &str); 37] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -189,11 +195,19 @@ pub const HELP: [(&str, &str); 35] = [
         "envasado [estado | iniciar [L] | parar]",
         "línea de envasado máquina por máquina, lo producido y el costo por botella",
     ),
+    (
+        "inventario [MATERIAL]",
+        "nivel, punto de reorden, cobertura, fill rate y quiebres por material",
+    ),
+    (
+        "compras [pedir MATERIAL [CANTIDAD]]",
+        "órdenes de compra de la corrida; «pedir» coloca una a mano",
+    ),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 38] = [
+const WORDS: [&str; 40] = [
     "encender",
     "apagar",
     "estado",
@@ -232,6 +246,8 @@ const WORDS: [&str; 38] = [
     "oee",
     "mantenimiento",
     "envasado",
+    "inventario",
+    "compras",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -290,6 +306,8 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
         "oee" => manufacturing::parse_oee(&rest, project),
         "mantenimiento" => manufacturing::parse_maintenance(&rest, project),
         "envasado" => packaging::parse(&rest),
+        "inventario" => supply::parse_inventory(&rest),
+        "compras" => supply::parse_purchases(&rest),
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),

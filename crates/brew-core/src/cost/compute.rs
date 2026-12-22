@@ -10,7 +10,7 @@ use crate::plant::Plant;
 use crate::stats::{Category, report};
 
 /// El reporte a medio armar, con el evaluador de las tarifas.
-struct Ctx<'a> {
+pub(super) struct Ctx<'a> {
     ev: Evaluator<'a>,
     s: &'a CostSettings,
     out: CostReport,
@@ -27,7 +27,13 @@ impl Ctx<'_> {
         }
     }
 
-    fn line(&mut self, concept: Concept, subject: impl Into<String>, amount: f64, detail: String) {
+    pub(super) fn line(
+        &mut self,
+        concept: Concept,
+        subject: impl Into<String>,
+        amount: f64,
+        detail: String,
+    ) {
         if amount != 0.0 && amount.is_finite() {
             self.out.lines.push(CostLine {
                 concept,
@@ -38,7 +44,7 @@ impl Ctx<'_> {
         }
     }
 
-    fn money(&self, v: f64) -> String {
+    pub(super) fn money(&self, v: f64) -> String {
         self.s.currency.format(v)
     }
 
@@ -373,6 +379,7 @@ pub fn run_cost(plant: &Plant) -> CostReport {
     }
     let (failures, repair_h, pm_h) = plant.manufacturing().totals();
     c.maintenance(failures, repair_h, pm_h);
+    super::inventory::inventory(&mut c, plant, hours);
     c.out
 }
 

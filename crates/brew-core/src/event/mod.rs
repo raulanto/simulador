@@ -7,6 +7,7 @@ mod material;
 mod packaging;
 mod piping;
 mod safety;
+mod supply;
 
 pub use access::AccessEvent;
 pub use manufacturing::ManufacturingEvent;
@@ -14,6 +15,7 @@ pub use material::{BatchEvent, MaterialEvent};
 pub use packaging::PackagingEvent;
 pub use piping::PipingEvent;
 pub use safety::SafetyEvent;
+pub use supply::SupplyEvent;
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -284,6 +286,8 @@ pub enum EventKind {
     Manufacturing(ManufacturingEvent),
     /// Línea de envasado (ADR 0013).
     Packaging(PackagingEvent),
+    /// Inventario y compras (ADR 0014).
+    Supply(SupplyEvent),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

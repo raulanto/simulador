@@ -68,7 +68,7 @@ pub struct ProjectUi {
 
 /// Pestañas que se pueden volver a abrir solas: no dependen de un sensor, una línea o un
 /// formulario a medias.
-const REOPEN: [Sheet; 12] = [
+const REOPEN: [Sheet; 13] = [
     Sheet::LineList,
     Sheet::LoadList,
     Sheet::MaterialsPage,
@@ -81,6 +81,7 @@ const REOPEN: [Sheet; 12] = [
     Sheet::Costs,
     Sheet::Maintenance,
     Sheet::Packaging,
+    Sheet::Supply,
 ];
 
 /// Un zoom dentro del rango de Ely (fuera, `Viewport::new` no lo admite).

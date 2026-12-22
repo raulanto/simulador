@@ -10,9 +10,23 @@ use crate::materials::Inspection;
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Distribution {
     Fixed(f64),
-    Normal { mean: f64, sd: f64 },
-    Triangular { min: f64, mode: f64, max: f64 },
-    Exponential { mean: f64 },
+    Normal {
+        mean: f64,
+        sd: f64,
+    },
+    Triangular {
+        min: f64,
+        mode: f64,
+        max: f64,
+    },
+    Exponential {
+        mean: f64,
+    },
+    /// Lognormal con la media y la desviación de la variable (no de su logaritmo).
+    Lognormal {
+        mean: f64,
+        sd: f64,
+    },
 }
 
 impl Distribution {
@@ -24,6 +38,7 @@ impl Distribution {
                 format!("triangular {min:.0}–{mode:.0}–{max:.0} s")
             }
             Self::Exponential { mean } => format!("exponencial, media {mean:.0} s"),
+            Self::Lognormal { mean, sd } => format!("lognormal {mean:.0} ± {sd:.0} s"),
         }
     }
 
@@ -32,6 +47,7 @@ impl Distribution {
         match *self {
             Self::Fixed(s) => s,
             Self::Normal { mean, .. } | Self::Exponential { mean } => mean,
+            Self::Lognormal { mean, .. } => mean,
             Self::Triangular { min, mode, max } => (min + mode + max) / 3.0,
         }
     }
@@ -43,6 +59,7 @@ impl Distribution {
             Self::Normal { mean, sd } => ok(mean) && ok(sd),
             Self::Triangular { min, mode, max } => ok(min) && min <= mode && mode <= max,
             Self::Exponential { mean } => ok(mean) && mean > 0.0,
+            Self::Lognormal { mean, sd } => ok(mean) && mean > 0.0 && ok(sd),
         }
     }
 
@@ -69,6 +86,12 @@ impl Distribution {
                 }
             }
             Self::Exponential { mean } => -mean * (1.0 - rng.unit()).max(1e-12).ln(),
+            Self::Lognormal { mean, sd } => {
+                let s2 = (1.0 + (sd / mean).powi(2)).ln();
+                let (u1, u2) = (rng.unit().max(1e-12), rng.unit());
+                let n = (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos();
+                (mean.ln() - s2 / 2.0 + s2.sqrt() * n).exp()
+            }
         };
         v.max(0.0)
     }

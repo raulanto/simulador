@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-900 -800 4500 2850" width="450mm" height="285mm" font-family="sans-serif">
+<title>Planta de agua simple</title>
+<rect x="-900" y="-800" width="4500" height="2850" fill="white"/>
+<polygon points="-400.0,-300.0 3100.0,-300.0 3100.0,1550.0 -400.0,1550.0" fill="none" stroke="#5B6B8C" stroke-width="8" stroke-dasharray="60 30"/>
+<text x="-360" y="-180" font-size="90" fill="#5B6B8C">100 – General</text>
+<polyline points="250.0,375.0 375.0,375.0 375.0,550.0 500.0,550.0" fill="none" stroke="#2E8B57" stroke-width="20"/>
+<text x="405" y="520" font-size="70">DN25-AGF-001-PVC-N</text>
+<polyline points="1300.0,550.0 1400.0,550.0 1400.0,880.0 1500.0,880.0" fill="none" stroke="#3A3A3A" stroke-width="20"/>
+<text x="1430" y="850" font-size="70">DN25-MOS-001-SS316L-N</text>
+<polyline points="1720.0,880.0 1860.0,880.0 1860.0,650.0 2000.0,650.0" fill="none" stroke="#3A3A3A" stroke-width="20"/>
+<text x="1890" y="620" font-size="70">DN25-MOS-002-SS316L-N</text>
+<rect x="100" y="300" width="150" height="150" rx="20" fill="#F4F6F8" stroke="#1F2933" stroke-width="10"/>
+<text x="100" y="260" font-size="110" font-weight="bold">TR-101</text>
+<rect x="500" y="200" width="800" height="700" rx="20" fill="#F4F6F8" stroke="#1F2933" stroke-width="10"/>
+<text x="500" y="160" font-size="110" font-weight="bold">CI-101</text>
+<rect x="1500" y="800" width="220" height="160" rx="20" fill="#F4F6F8" stroke="#1F2933" stroke-width="10"/>
+<text x="1500" y="760" font-size="110" font-weight="bold">BA-101</text>
+<rect x="2000" y="250" width="600" height="800" rx="20" fill="#F4F6F8" stroke="#1F2933" stroke-width="10"/>
+<text x="2000" y="210" font-size="110" font-weight="bold">TC-101</text>
+<circle cx="1460" cy="360" r="130" fill="white" stroke="#1F2933" stroke-width="8"/><text x="1460" y="380" font-size="60" text-anchor="middle">LT-101</text>
+<circle cx="2760" cy="410" r="130" fill="white" stroke="#1F2933" stroke-width="8"/><text x="2760" y="430" font-size="60" text-anchor="middle">LT-102</text>
+</svg>

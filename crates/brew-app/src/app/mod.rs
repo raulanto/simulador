@@ -47,6 +47,7 @@ pub mod sheets;
 mod snap;
 pub mod stage_edit;
 pub mod store_form;
+pub mod supply;
 mod terminal;
 mod terminal_store;
 mod ui_state;
@@ -153,6 +154,7 @@ pub enum Side {
     Costs,
     Maintenance,
     Packaging,
+    Supply,
     Catalog,
     Layers,
     Materials,

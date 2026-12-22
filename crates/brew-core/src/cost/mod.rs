@@ -4,6 +4,7 @@
 
 mod check;
 mod compute;
+mod inventory;
 mod rate;
 mod report;
 mod roi;

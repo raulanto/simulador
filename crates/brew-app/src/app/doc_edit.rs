@@ -1,8 +1,10 @@
 //! Un bloque de configuración del proyecto que se edita entero con un `EditCommand` (con
-//! deshacer): manufactura (ADR 0012) y la línea de envasado (ADR 0013).
+//! deshacer): manufactura (ADR 0012), la línea de envasado (ADR 0013) e inventario y compras
+//! (ADR 0014).
 
 use brew_core::manufacturing::Manufacturing;
 use brew_core::packaging::Packaging;
+use brew_core::supply::Supply;
 use brew_core::{Command, EditCommand, Project};
 
 use super::PlantWindow;
@@ -33,6 +35,18 @@ impl Doc for Packaging {
     fn command(self) -> Command {
         Command::Edit(EditCommand::SetPackaging {
             packaging: Box::new(self),
+        })
+    }
+}
+
+impl Doc for Supply {
+    fn of(p: &Project) -> &Self {
+        &p.supply
+    }
+
+    fn command(self) -> Command {
+        Command::Edit(EditCommand::SetReplenishment {
+            supply: Box::new(self),
         })
     }
 }

@@ -34,6 +34,7 @@ impl Plant {
                 | EditCommand::SetCosts { .. }
                 | EditCommand::SetManufacturing { .. }
                 | EditCommand::SetPackaging { .. }
+                | EditCommand::SetReplenishment { .. }
         ) {
             self.ensure_idle()?;
         }

@@ -93,6 +93,8 @@ pub enum Command {
     },
     /// Empezar o parar la línea de envasado (ADR 0013).
     Packaging(crate::packaging::PackagingCommand),
+    /// Pedido de compra a mano (ADR 0014).
+    Supply(crate::supply::SupplyCommand),
 }
 
 /// Edición del plano. Posiciones y tamaños en mm; se ajustan a la cuadrícula.
@@ -358,6 +360,10 @@ pub enum EditCommand {
     SetPackaging {
         packaging: Box<crate::packaging::Packaging>,
     },
+    /// Políticas de reposición, términos de proveedores y demanda (ADR 0014).
+    SetReplenishment {
+        supply: Box<crate::supply::Supply>,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -478,9 +484,10 @@ impl EditCommand {
             Self::RemoveSpreadsheet { sheet_id }
             | Self::SetCells { sheet_id, .. }
             | Self::ShiftSheet { sheet_id, .. } => Some(sheet_id),
-            Self::SetCosts { .. } | Self::SetManufacturing { .. } | Self::SetPackaging { .. } => {
-                None
-            }
+            Self::SetCosts { .. }
+            | Self::SetManufacturing { .. }
+            | Self::SetPackaging { .. }
+            | Self::SetReplenishment { .. } => None,
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

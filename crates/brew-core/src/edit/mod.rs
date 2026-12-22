@@ -199,6 +199,10 @@ pub enum Edit {
         from: Box<crate::packaging::Packaging>,
         to: Box<crate::packaging::Packaging>,
     },
+    Supply {
+        from: Box<crate::supply::Supply>,
+        to: Box<crate::supply::Supply>,
+    },
     /// Variables y hojas antes y después.
     Formulas {
         label: String,
@@ -360,6 +364,7 @@ impl Edit {
             Self::Costs { from, to } => Self::Costs { from: to, to: from },
             Self::Manufacturing { from, to } => Self::Manufacturing { from: to, to: from },
             Self::Packaging { from, to } => Self::Packaging { from: to, to: from },
+            Self::Supply { from, to } => Self::Supply { from: to, to: from },
             Self::Formulas { label, from, to } => Self::Formulas {
                 label: format!("Deshacer: {label}"),
                 from: to,

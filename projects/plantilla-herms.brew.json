@@ -1,5 +1,5 @@
 {
-  "schema": 24,
+  "schema": 25,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -5092,6 +5092,60 @@
         "reject_pct": 0.0,
         "buffer": 0,
         "setup_min": 0.0
+      }
+    ]
+  },
+  "supply": {
+    "holding_pct_year": 25.0,
+    "policies": [
+      {
+        "material_id": "malta-pale",
+        "supplier_id": "prov-malteria",
+        "rule": { "FixedQty": { "q": 50.0 } },
+        "demand_per_day": 5.0,
+        "demand_sd_per_day": 2.0,
+        "safety": { "Service": 0.95 },
+        "shelf_days": 365.0
+      },
+      {
+        "material_id": "botella-355",
+        "supplier_id": "prov-envases",
+        "rule": { "UpTo": { "max": 600.0 } },
+        "demand_per_day": 56.0,
+        "demand_sd_per_day": 15.0,
+        "safety": { "Service": 0.9 }
+      },
+      {
+        "material_id": "tapa-26",
+        "supplier_id": "prov-envases",
+        "rule": { "Periodic": { "every_days": 7.0, "max": 800.0 } },
+        "demand_per_day": 56.0,
+        "demand_sd_per_day": 15.0,
+        "safety": { "Fixed": 100.0 }
+      }
+    ],
+    "terms": [
+      {
+        "supplier_id": "prov-malteria",
+        "lead_days": { "Triangular": { "min": 2.0, "mode": 3.0, "max": 6.0 } },
+        "min_order": 25.0,
+        "multiple": 25.0,
+        "order_cost": 350.0
+      },
+      {
+        "supplier_id": "prov-envases",
+        "lead_days": { "Lognormal": { "mean": 5.0, "sd": 1.5 } },
+        "min_order": 100.0,
+        "multiple": 50.0,
+        "order_cost": 250.0
+      }
+    ],
+    "demand": [
+      {
+        "material_id": "pale-355",
+        "every_h": { "Exponential": { "mean": 8.0 } },
+        "quantity": { "Triangular": { "min": 6.0, "mode": 12.0, "max": 24.0 } },
+        "backorder": true
       }
     ]
   }

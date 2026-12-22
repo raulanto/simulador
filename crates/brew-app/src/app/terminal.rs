@@ -120,6 +120,18 @@ impl PlantWindow {
                     .map(Said::Answer)
                     .collect(),
             ),
+            Request::Inventory(m) => Some(
+                brew_core::console::inventory_answer(plant, m.as_deref())
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
+            Request::Purchases => Some(
+                brew_core::console::purchases_answer(plant)
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
             Request::Stats(tag) => Some(
                 brew_core::console::stats_answer(plant, tag.as_deref())
                     .into_iter()

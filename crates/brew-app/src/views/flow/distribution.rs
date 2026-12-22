@@ -22,6 +22,7 @@ pub(super) fn distribution(
         Some(Distribution::Normal { .. }) => "normal",
         Some(Distribution::Triangular { .. }) => "triangular",
         Some(Distribution::Exponential { .. }) => "exponencial",
+        Some(Distribution::Lognormal { .. }) => "lognormal",
     };
     let mean = d.map_or(60.0, |d| d.mean());
     let pick_kind = choose(
@@ -33,6 +34,7 @@ pub(super) fn distribution(
             Choice::new("normal", "Normal"),
             Choice::new("triangular", "Triangular"),
             Choice::new("exponencial", "Exponencial"),
+            Choice::new("lognormal", "Lognormal"),
         ],
         kind.into(),
         (this, id),
@@ -49,6 +51,10 @@ pub(super) fn distribution(
                     max: mean * 1.5,
                 }),
                 "exponencial" => Some(Distribution::Exponential { mean }),
+                "lognormal" => Some(Distribution::Lognormal {
+                    mean,
+                    sd: mean * 0.25,
+                }),
                 _ => None,
             }
         },
@@ -98,6 +104,18 @@ pub(super) fn distribution(
         Some(Distribution::Exponential { mean }) => vec![field("media", "Media", mean, |d, x| {
             *d = Distribution::Exponential { mean: x }
         })],
+        Some(Distribution::Lognormal { mean, sd }) => vec![
+            field("media", "Media", mean, |d, x| {
+                if let Distribution::Lognormal { mean, .. } = d {
+                    *mean = x
+                }
+            }),
+            field("sd", "Desviación", sd, |d, x| {
+                if let Distribution::Lognormal { sd, .. } = d {
+                    *sd = x
+                }
+            }),
+        ],
     };
     let preview = d.filter(|d| d.is_valid()).map(|d| {
         let mut rng = Rng::seeded("vista previa");

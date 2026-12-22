@@ -379,5 +379,6 @@ pub fn report(plant: &Plant, sequence: Option<&ElementId>) -> Report {
             f64::from(s.below),
         );
     }
+    super::supply_rows::rows(&mut out, plant);
     out
 }

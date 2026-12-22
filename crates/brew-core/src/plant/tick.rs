@@ -19,6 +19,7 @@ impl Plant {
         self.trip_overloads();
         self.advance_manufacturing(dt_s);
         self.advance_packaging(dt_s);
+        self.advance_supply(dt_s);
         self.advance_sequence(dt_s);
         self.advance_stage();
         self.stats.observe(&self.project, dt_s);
