@@ -72,6 +72,8 @@ pub struct RunRow {
     pub report: Vec<ReportLine>,
     /// Valores de la réplica por variable, con su etiqueta.
     pub values: Vec<(String, Option<f64>)>,
+    /// Quedó abierta por un cierre inesperado y se cerró al volver a abrir.
+    pub interrupted: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

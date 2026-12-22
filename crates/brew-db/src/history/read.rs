@@ -12,6 +12,8 @@ pub struct RunFilter {
     pub kind: Option<RunKind>,
     /// Solo las que empezaron desde esta marca (ms UTC).
     pub since_ms: Option<i64>,
+    /// Solo las que empezaron antes de esta marca (ms UTC).
+    pub until_ms: Option<i64>,
     pub scenario: Option<String>,
 }
 
@@ -35,7 +37,7 @@ fn level(span_s: f64) -> (&'static str, &'static str, &'static str) {
 }
 
 const RUN_COLS: &str = "id, project_id, kind, scenario, experiment_id, experiment_run_id, replica,
-    seed, started_ms, engine, schema, ended_ms, sim_s, report, vals";
+    seed, started_ms, engine, schema, ended_ms, sim_s, report, vals, interrupted";
 
 fn run_row(r: &Row) -> rusqlite::Result<RunRow> {
     let vals: Option<String> = r.get(14)?;
@@ -60,20 +62,41 @@ fn run_row(r: &Row) -> rusqlite::Result<RunRow> {
         values: vals
             .and_then(|v| serde_json::from_str(&v).ok())
             .unwrap_or_default(),
+        interrupted: r.get::<_, i64>(15)? != 0,
     })
 }
 
 impl Workspace {
+    /// Cierra las corridas interactivas que quedaron abiertas (la app se cerró sin cerrarlas):
+    /// fin en la última marca escrita y marca de interrumpida. Llamarla antes de grabar.
+    pub fn close_interrupted(&self, project_id: &str) -> Result<usize, DbError> {
+        Ok(self.conn.execute(
+            "UPDATE runs SET interrupted = 1, ended_ms = COALESCE(
+                 (SELECT MAX(ts_ms) FROM samples WHERE run_id = runs.id),
+                 (SELECT MAX(ts_ms) FROM samples_minute WHERE run_id = runs.id),
+                 started_ms),
+             sim_s = COALESCE((SELECT MAX(t_s) FROM samples WHERE run_id = runs.id), sim_s)
+             WHERE project_id = ?1 AND ended_ms IS NULL AND kind = 'interactiva'",
+            [project_id],
+        )?)
+    }
+
     /// Corridas del proyecto, la más reciente primero.
     pub fn runs(&self, project_id: &str, f: &RunFilter) -> Result<Vec<RunRow>, DbError> {
         let mut q = self.conn.prepare(&format!(
             "SELECT {RUN_COLS} FROM runs WHERE project_id = ?1
              AND (?2 IS NULL OR kind = ?2) AND (?3 IS NULL OR started_ms >= ?3)
-             AND (?4 IS NULL OR scenario = ?4)
+             AND (?4 IS NULL OR scenario = ?4) AND (?5 IS NULL OR started_ms < ?5)
              ORDER BY started_ms DESC, id"
         ))?;
         let rows = q.query_map(
-            params![project_id, f.kind.map(|k| k.code()), f.since_ms, f.scenario],
+            params![
+                project_id,
+                f.kind.map(|k| k.code()),
+                f.since_ms,
+                f.scenario,
+                f.until_ms
+            ],
             run_row,
         )?;
         Ok(rows.collect::<Result<_, _>>()?)

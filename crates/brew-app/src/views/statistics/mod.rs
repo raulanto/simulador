@@ -4,7 +4,7 @@
 //! vivo con la simulación.
 
 mod charts;
-mod words;
+pub(crate) mod words;
 
 use brew_core::Plant;
 use brew_core::stats::{Category, Report, report};

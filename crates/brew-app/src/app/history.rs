@@ -38,6 +38,8 @@ pub struct Recorder {
     pub pending: Vec<Batch>,
     /// Lotes que no cupieron en memoria.
     pub dropped: usize,
+    /// Grabación en pausa desde la pestaña Historial (no se guarda entre sesiones).
+    pub paused: bool,
 }
 
 fn aggregate(tag: String, b: brew_core::history::Bucket, start_ms: i64) -> Aggregate {
@@ -78,7 +80,7 @@ impl Recorder {
     /// Lo del paso que acaba de correr, en el tiempo simulado `t_s`.
     pub fn observe(&mut self, plant: &Plant, t_s: f64, seed: u64, start_ms: i64) {
         let h = &plant.project.settings.history;
-        if !h.record {
+        if !h.record || self.paused {
             return;
         }
         if self.open.is_none() {

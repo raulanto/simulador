@@ -125,7 +125,11 @@ impl PlantWindow {
         self.sim = SimSession::new(&project);
         self.plant = Plant::new(project, Timestamp::now()).map_err(|e| e.to_string());
         self.history.project_id = id.into();
-        self.history_ui = Default::default();
+        self.close_dangling_runs();
+        self.history_ui = super::history_ui::HistoryUi {
+            export_dir: self.history_ui.export_dir.take(),
+            ..Default::default()
+        };
         self.selected = None;
         self.picked.clear();
         self.sequence = None;
@@ -289,6 +293,7 @@ impl PlantWindow {
                 super::history::Recorder::with_base(db.ws.borrow().path(), &db.project_id);
         }
         self.db = db;
+        self.close_dangling_runs();
         self.restore_app_ui();
         self.restore_project_ui();
     }

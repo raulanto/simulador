@@ -122,6 +122,27 @@ fn a_run_is_saved_and_read_back_and_retention_only_drops_what_expired() -> Resul
 }
 
 #[test]
+fn an_open_run_left_behind_is_closed_as_interrupted() -> Result<(), DbError> {
+    let mut ws = Workspace::in_memory()?;
+    let pid = ws.projects(false)?[0].id.clone();
+    let mut batches = one_run("suelta", &pid, T0_MS);
+    batches.pop();
+    ws.write_history(&batches)?;
+    assert_eq!(ws.runs(&pid, &RunFilter::default())?[0].ended_ms, None);
+    assert_eq!(ws.close_interrupted(&pid)?, 1);
+    let r = &ws.runs(&pid, &RunFilter::default())?[0];
+    assert!(r.interrupted);
+    assert_eq!((r.ended_ms, r.sim_s), (Some(T0_MS + 9_000), 9.0));
+    assert_eq!(ws.close_interrupted(&pid)?, 0);
+    let before = RunFilter {
+        until_ms: Some(T0_MS),
+        ..Default::default()
+    };
+    assert!(ws.runs(&pid, &before)?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn experiment_runs_are_linked_when_the_project_is_saved() -> Result<(), DbError> {
     let mut ws = Workspace::in_memory()?;
     let pid = ws.projects(false)?[0].id.clone();

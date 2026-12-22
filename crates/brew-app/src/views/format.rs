@@ -81,6 +81,17 @@ pub fn clock(s: f64) -> String {
     }
 }
 
+/// Fecha y hora locales de una marca en ms UTC: «22/12/2026 17:05».
+pub fn moment(ms: f64) -> String {
+    jiff::Timestamp::from_millisecond(ms as i64)
+        .map(|t| {
+            t.to_zoned(jiff::tz::TimeZone::system())
+                .strftime("%d/%m/%Y %H:%M")
+                .to_string()
+        })
+        .unwrap_or_default()
+}
+
 /// «45,2 %»; los enteros sin decimales.
 pub fn percent(v: f64) -> String {
     if !v.is_finite() {

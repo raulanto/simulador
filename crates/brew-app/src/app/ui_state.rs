@@ -29,6 +29,8 @@ pub struct AppUi {
     pub right: String,
     /// Sección de la barra lateral (id de `side_panel`).
     pub side: String,
+    /// Última carpeta donde se exportó el historial a CSV.
+    pub export_dir: String,
 }
 
 impl Default for AppUi {
@@ -45,6 +47,7 @@ impl Default for AppUi {
             show_map: true,
             right: String::new(),
             side: String::new(),
+            export_dir: String::new(),
         }
     }
 }
@@ -113,6 +116,12 @@ impl PlantWindow {
             show_map: self.show_map,
             right: self.right.id().to_string(),
             side: side_id(self.side).into(),
+            export_dir: self
+                .history_ui
+                .export_dir
+                .as_ref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_default(),
         }
     }
 
@@ -160,6 +169,9 @@ impl PlantWindow {
         self.show_inspector = ui.show_inspector;
         self.show_bottom = ui.show_bottom;
         self.show_map = ui.show_map;
+        if !ui.export_dir.is_empty() {
+            self.history_ui.export_dir = Some(ui.export_dir.clone().into());
+        }
         if let Some(v) = super::right::RightView::from_id(&ui.right) {
             self.right = v;
         }

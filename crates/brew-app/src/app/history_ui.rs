@@ -1,9 +1,13 @@
-//! Estado y acciones de la pestaña «Historial» (ADR 0009): filtros, corridas elegidas, tags de
-//! la tendencia y su acercamiento, exportar a CSV y pasar un `.brew.json` suelto a la base.
-//! Lo leído de la base se guarda aquí y se relee solo al cambiar algo.
+//! Estado y acciones de la pestaña «Historial» (ADR 0009): filtros por tipo, días o rango de
+//! fechas y escenario, corridas elegidas, tags de la tendencia (por corrida o por fecha entre
+//! corridas) y su acercamiento, exportar a CSV a una carpeta elegida y pasar un `.brew.json`
+//! suelto a la base. Lo leído de la base se guarda aquí y se relee solo al cambiar algo.
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
+
+use jiff::civil::Date;
 
 use brew_db::history::{RunFilter, RunKind, RunRow, Trend};
 
@@ -28,9 +32,36 @@ pub struct HistoryUi {
     /// Por corrida y tag: la tendencia.
     pub trends: Vec<(String, String, Trend)>,
     pub size_bytes: i64,
+    /// Rango de fechas elegido (local, los dos días incluidos); manda sobre `days`.
+    pub range: Option<(Date, Date)>,
+    /// Tendencia por fecha entre corridas en vez de por corrida.
+    pub by_date: bool,
+    /// Por tag, la tendencia por fecha (x en ms UTC) y el tramo pedido.
+    pub date_trends: Vec<(String, Trend)>,
+    pub date_span: (i64, i64),
+    /// Carpeta de los CSV; sin ella, la carpeta actual.
+    pub export_dir: Option<PathBuf>,
+}
+
+const DAY_MS: i64 = 86_400_000;
+
+/// Medianoche local de `d` en ms UTC.
+fn midnight_ms(d: Date) -> Option<i64> {
+    d.to_zoned(jiff::tz::TimeZone::system())
+        .ok()
+        .map(|z| z.timestamp().as_millisecond())
 }
 
 impl HistoryUi {
+    /// Desde y hasta (ms UTC) del filtro de fechas; `None` donde no hay límite.
+    pub fn span(&self, now_ms: i64) -> (Option<i64>, Option<i64>) {
+        match self.range {
+            Some((a, b)) => (midnight_ms(a), b.tomorrow().ok().and_then(midnight_ms)),
+            None if self.days > 0 => (Some(now_ms - i64::from(self.days) * DAY_MS), None),
+            None => (None, None),
+        }
+    }
+
     pub fn window_s(&self) -> f64 {
         match self.zoom {
             1 => 3600.0,
@@ -47,20 +78,27 @@ impl PlantWindow {
             self.history_ui.loaded = true;
             return;
         };
+        let sensors: Vec<String> = self.plant.as_ref().map_or(Vec::new(), |p| {
+            p.project.sensors.iter().map(|s| s.tag.clone()).collect()
+        });
         let ui = &mut self.history_ui;
         let ws = db.ws.borrow();
-        let since_ms = (ui.days > 0)
-            .then(|| jiff::Timestamp::now().as_millisecond() - i64::from(ui.days) * 86_400_000);
+        let now = jiff::Timestamp::now().as_millisecond();
+        let (since_ms, until_ms) = ui.span(now);
         let f = RunFilter {
             kind: ui.kind,
             since_ms,
+            until_ms,
             scenario: ui.scenario.clone(),
         };
         let mut read = || -> Result<(), brew_db::DbError> {
             ui.runs = ws.runs(&db.project_id, &f)?;
             ui.size_bytes = ws.size_bytes()?;
             ui.available.clear();
-            for id in &ui.picked {
+            if ui.by_date {
+                ui.available = sensors.clone();
+            }
+            for id in ui.picked.iter().filter(|_| !ui.by_date) {
                 for t in ws.run_tags(id)? {
                     if !ui.available.contains(&t) {
                         ui.available.push(t);
@@ -74,8 +112,18 @@ impl PlantWindow {
             {
                 ui.tags.push(t.clone());
             }
+            ui.date_trends.clear();
+            if ui.by_date {
+                let to = until_ms.unwrap_or(now).min(now);
+                let from = since_ms.unwrap_or(to - DAY_MS);
+                ui.date_span = (from, to);
+                for tag in &ui.tags {
+                    let t = ws.tag_trend(&db.project_id, tag, from, to)?;
+                    ui.date_trends.push((tag.clone(), t));
+                }
+            }
             ui.trends.clear();
-            for id in &ui.picked {
+            for id in ui.picked.iter().filter(|_| !ui.by_date) {
                 for tag in &ui.tags {
                     let t = ws.run_trend(id, tag, 0.0, ui.window_s())?;
                     ui.trends.push((id.clone(), tag.clone(), t));
@@ -115,7 +163,7 @@ impl PlantWindow {
         self.history_reload();
     }
 
-    /// Lecturas, eventos y estadísticas de la corrida en tres CSV junto al proyecto.
+    /// Lecturas, eventos y estadísticas de la corrida en tres CSV en la carpeta elegida.
     pub fn history_export(&mut self, run_id: &str) -> String {
         let Some(db) = &self.db else {
             return "Sin base no hay historial que exportar.".into();
@@ -131,7 +179,11 @@ impl PlantWindow {
                 }
             })
             .collect();
-        let dir = std::env::current_dir().unwrap_or_default();
+        let dir = self
+            .history_ui
+            .export_dir
+            .clone()
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
         let mut written = Vec::new();
         for (part, text) in [
             ("lecturas", ws.samples_csv(run_id)),
@@ -146,6 +198,26 @@ impl PlantWindow {
             }
         }
         format!("Exportado: {}", written.join(", "))
+    }
+
+    /// Elige la carpeta de los CSV con el diálogo del sistema; se recuerda entre sesiones.
+    pub fn history_pick_dir(&mut self, cx: &mut gpui::Context<Self>) {
+        let pick = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some("Elegir carpeta".into()),
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = pick.await else {
+                return;
+            };
+            let _ = this.update(cx, |w, cx| {
+                w.history_ui.export_dir = paths.into_iter().next();
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Un `.brew.json` suelto pasa a la base del espacio de trabajo con lo grabado en memoria.
@@ -179,5 +251,24 @@ impl PlantWindow {
             }
             Err(e) => self.status = Some(format!("No se pudo guardar en la base: {e}")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_date_filter_covers_whole_local_days() {
+        let mut ui = HistoryUi {
+            days: 7,
+            ..Default::default()
+        };
+        assert_eq!(ui.span(10 * DAY_MS), (Some(3 * DAY_MS), None));
+        ui.range = Some((jiff::civil::date(2026, 1, 1), jiff::civil::date(2026, 1, 2)));
+        let (Some(a), Some(b)) = ui.span(0) else {
+            panic!("el rango debe dar desde y hasta")
+        };
+        assert_eq!(b - a, 2 * DAY_MS);
     }
 }

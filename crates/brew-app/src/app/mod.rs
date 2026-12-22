@@ -259,6 +259,12 @@ impl PlantWindow {
         });
         let user = user.unwrap_or_else(|| UserId("operador".into()));
         window.focus(&focus, cx);
+        // Al cerrar la ventana, la corrida en curso se cierra con su reporte.
+        let me = cx.entity().downgrade();
+        window.on_window_should_close(cx, move |_, cx| {
+            let _ = me.update(cx, |w, _| w.close_run());
+            true
+        });
         let sim = SimSession::new(
             plant
                 .as_ref()

@@ -65,6 +65,24 @@ impl PlantWindow {
 
 impl PlantWindow {
     /// Cierra la corrida del historial con su reporte, y purga lo vencido (ADR 0009).
+    /// Pausa o reanuda la grabación; pausar cierra la corrida (al reanudar empieza otra).
+    pub fn history_set_recording(&mut self, on: bool) {
+        if !on {
+            self.close_run();
+        }
+        self.history.paused = !on;
+    }
+
+    /// Cierra como interrumpidas las corridas que quedaron abiertas en la base.
+    pub fn close_dangling_runs(&mut self) {
+        let Some(db) = &self.db else { return };
+        if let Ok(n @ 1..) = db.ws.borrow().close_interrupted(&db.project_id) {
+            self.status = Some(format!(
+                "{n} corrida(s) quedaron abiertas por un cierre inesperado: se marcaron interrumpidas."
+            ));
+        }
+    }
+
     pub fn close_run(&mut self) {
         let Ok(plant) = &self.plant else { return };
         if self.history.recording().is_none() {

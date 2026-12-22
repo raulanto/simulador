@@ -214,6 +214,8 @@ const MIGRATIONS: &[&str] = &[
     CREATE TRIGGER experiment_runs_no_delete BEFORE DELETE ON experiment_runs
         WHEN EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)
         BEGIN SELECT RAISE(ABORT, 'las corridas de experimentos no se borran'); END;",
+    // 5 → 6: una corrida que quedó abierta por un cierre inesperado se marca interrumpida.
+    "ALTER TABLE runs ADD COLUMN interrupted INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// Aplica lo que falte y devuelve la versión con la que estaba la base.

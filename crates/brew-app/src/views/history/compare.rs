@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use brew_core::Project;
 use brew_core::history::Difference;
 use brew_db::history::RunRow;
 use ely_gpui_component::{
@@ -16,7 +17,7 @@ use crate::views::format::number as num;
 type Measures = BTreeMap<String, (String, String, Vec<Option<f64>>)>;
 
 /// Medidas de las corridas: clave → (etiqueta, unidad, valor por corrida).
-fn measures(runs: &[&RunRow]) -> Measures {
+fn measures(p: Option<&Project>, runs: &[&RunRow]) -> Measures {
     let mut out = Measures::new();
     for (i, r) in runs.iter().enumerate() {
         let lines = r
@@ -25,7 +26,17 @@ fn measures(runs: &[&RunRow]) -> Measures {
             .map(|l| {
                 (
                     l.key.clone(),
-                    format!("{} · {} · {}", l.category, l.subject, l.metric),
+                    format!(
+                        "{} · {} · {}",
+                        l.category,
+                        match p {
+                            Some(p) if l.category == "Recursos" => {
+                                crate::views::statistics::words::named(p, &l.subject)
+                            }
+                            _ => l.subject.clone(),
+                        },
+                        l.metric
+                    ),
                     l.unit.clone(),
                     Some(l.value),
                 )
@@ -45,18 +56,21 @@ fn measures(runs: &[&RunRow]) -> Measures {
     out
 }
 
-pub(super) fn table(runs: &[&RunRow]) -> AnyElement {
-    let m = measures(runs);
+pub(super) fn table(p: Option<&Project>, runs: &[&RunRow]) -> AnyElement {
+    let m = measures(p, runs);
     if m.is_empty() {
         return div()
             .text_sm()
-            .child("Sin reporte: la corrida sigue abierta o se cortó antes de cerrar.")
+            .child(
+                "Sin reporte de estadísticas: la corrida sigue en curso, se interrumpió antes de \
+                 cerrar o es una réplica sin variables.",
+            )
             .into_any_element();
     }
     let mut head = vec!["Medida".to_string()];
-    head.extend(runs.iter().map(|r| r.info.id.clone()));
+    head.extend(runs.iter().map(|r| super::runs::run_label(r)));
     if runs.len() > 1 {
-        head.push("Δ última − primera".into());
+        head.push("Diferencia (última − primera)".into());
     }
     m.values()
         .take(400)
@@ -92,8 +106,15 @@ pub(super) fn scenarios(runs: &[&RunRow]) -> Option<AnyElement> {
             None => groups.push((g.clone(), vec![r])),
         }
     }
-    let [(a_id, a), (b_id, b), ..] = groups.as_slice() else {
+    let [(_, a), (_, b), ..] = groups.as_slice() else {
         return None;
+    };
+    let name = |g: &[&RunRow]| {
+        format!(
+            "{} ({})",
+            g[0].info.scenario,
+            crate::views::format::moment(g[0].info.started_ms as f64)
+        )
     };
     let labels: Vec<String> = a[0].values.iter().map(|(l, _)| l.clone()).collect();
     let col = |g: &[&RunRow], label: &str| -> Vec<f64> {
@@ -108,19 +129,23 @@ pub(super) fn scenarios(runs: &[&RunRow]) -> Option<AnyElement> {
     };
     let head = vec![
         "Variable".to_string(),
-        format!("Media {a_id}"),
-        format!("Media {b_id}"),
+        format!("Media A: {}", name(a)),
+        format!("Media B: {}", name(b)),
         "Diferencia (B − A)".into(),
         "IC 95 % ±".into(),
-        "¿Se distingue?".into(),
+        "¿Es una diferencia real?".into(),
     ];
     let t = labels.iter().fold(Table::new(head), |t, label| {
         let (xa, xb) = (col(a, label), col(b, label));
         let mean = |x: &[f64]| brew_core::experiment::Summary::of(x).mean;
         let d = Difference::of(&xa, &xb);
         let verdict = match d {
-            Some(d) if d.significant() => Badge::new("Sí").tone(Tone::Success),
-            Some(d) if d.half_width.is_finite() => Badge::new("No").tone(Tone::Neutral),
+            Some(d) if d.significant() => {
+                Badge::new("Sí: el IC no incluye el cero").tone(Tone::Success)
+            }
+            Some(d) if d.half_width.is_finite() => {
+                Badge::new("No se distingue del azar").tone(Tone::Neutral)
+            }
             _ => Badge::new("Faltan réplicas").tone(Tone::Warning),
         };
         t.row(vec![
