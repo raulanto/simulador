@@ -7,11 +7,8 @@ mod chart;
 mod define;
 mod results;
 mod run;
-mod side;
 mod tables;
 mod variables;
-
-pub use side::experiments_side;
 
 use brew_core::experiment::{Experiment, ExperimentRun, field_problems};
 use brew_core::{Permission, Plant};
@@ -30,19 +27,9 @@ use gpui::{
 use crate::app::PlantWindow;
 use crate::views::{act_cx, form};
 
-/// Cifras con 4 significativas, sin notación rara para lo común.
+/// Cifras con coma decimal y decimales según la magnitud (`views::format`).
 pub(super) fn num(v: f64) -> String {
-    if !v.is_finite() {
-        return "—".into();
-    }
-    let a = v.abs();
-    if a != 0.0 && !(0.001..1e6).contains(&a) {
-        format!("{v:.3e}")
-    } else if a >= 100.0 {
-        format!("{v:.1}")
-    } else {
-        format!("{v:.4}")
-    }
+    crate::views::format::number(v)
 }
 
 /// El estado de un experimento en una insignia: corriendo, sin corridas, cancelada o con fecha.
@@ -110,6 +97,20 @@ fn card(
             e.responses.len()
         )))
         .child(div().text_xs().text_color(colors.fg_muted).child(when))
+        .children(
+            last.and_then(|r| r.summary.first())
+                .filter(|s| s.n > 0)
+                .map(|s| {
+                    div().text_xs().text_color(colors.fg_muted).child(format!(
+                        "{}: {} ± {}",
+                        e.responses
+                            .first()
+                            .map_or(String::new(), |k| k.label(&plant.project)),
+                        num(s.mean),
+                        num(s.half_width)
+                    ))
+                }),
+        )
         .on_click(act_cx(this, move |w, cx| {
             w.pick_experiment(Some(id.clone()), cx)
         }))

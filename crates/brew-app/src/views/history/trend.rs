@@ -7,14 +7,7 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 
 const POINTS: usize = 120;
 
-fn clock(s: f64) -> String {
-    let s = s.max(0.0) as u64;
-    if s >= 3600 {
-        format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
-    } else {
-        format!("{}:{:02}", s / 60, s % 60)
-    }
-}
+use crate::views::format::{self, clock};
 
 /// Valor sostenido en `t`: el último punto en o antes de `t` (o el primero).
 fn held(points: &[(f64, f64)], t: f64) -> f64 {
@@ -54,7 +47,10 @@ pub(super) fn chart(series: &[(String, &Trend)]) -> AnyElement {
             ))
         },
     );
-    div().h(px(240.0)).child(chart).into_any_element()
+    div()
+        .h(px(240.0))
+        .child(chart.format(format::number))
+        .into_any_element()
 }
 
 #[cfg(test)]

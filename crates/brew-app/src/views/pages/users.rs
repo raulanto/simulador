@@ -106,6 +106,20 @@ pub fn users_page(
                     "Operas como {}. El usuario activo se cambia en la barra superior.",
                     w.user_line()
                 )))
+                .child(div().text_sm().child(format!(
+                    "{} usuarios · {} roles ({})",
+                    p.users.len(),
+                    p.roles.len(),
+                    p.roles
+                        .iter()
+                        .map(|r| format!(
+                            "{}: {}",
+                            r.name,
+                            p.users.iter().filter(|u| u.role == r.id).count()
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )))
                 .children(people)
                 .into_any_element(),
             form::section(

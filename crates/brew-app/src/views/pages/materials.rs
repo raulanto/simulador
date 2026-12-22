@@ -165,18 +165,28 @@ pub fn materials_page(
                 ))
         });
     let warnings = inv.warnings(plant.today());
-    let alerts = form::section("Avisos", "Reorden y caducidad.", cx).child(
-        div()
-            .flex()
-            .flex_wrap()
-            .gap_1()
-            .children(
-                warnings
-                    .iter()
-                    .map(|wn| Badge::new(wn.describe()).tone(Tone::Warning)),
-            )
-            .when(warnings.is_empty(), |d| d.child("Sin avisos.")),
-    );
+    let count = |st: brew_core::LotStatus| inv.lots.iter().filter(|l| l.status == st).count();
+    let alerts = form::section("Avisos", "Reorden y caducidad.", cx)
+        .child(div().text_sm().text_color(colors.fg_muted).child(format!(
+            "{} materiales · {} lotes ({} en cuarentena, {} aprobados, {} rechazados)",
+            inv.materials.len(),
+            inv.lots.len(),
+            count(brew_core::LotStatus::Quarantine),
+            count(brew_core::LotStatus::Approved),
+            count(brew_core::LotStatus::Rejected)
+        )))
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_1()
+                .children(
+                    warnings
+                        .iter()
+                        .map(|wn| Badge::new(wn.describe()).tone(Tone::Warning)),
+                )
+                .when(warnings.is_empty(), |d| d.child("Sin avisos.")),
+        );
     let filters = div()
         .flex()
         .flex_wrap()

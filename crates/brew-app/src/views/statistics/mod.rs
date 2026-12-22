@@ -4,36 +4,67 @@
 //! vivo con la simulación.
 
 mod charts;
-mod side;
-
-pub use side::statistics_side;
+mod words;
 
 use brew_core::Plant;
 use brew_core::stats::{Category, Report, report};
 use ely_gpui_component::{
     buttons::SegmentedControl,
-    data_display::{KpiCard, Statistic},
     feedback::EmptyState,
-    primitives::IconName,
+    primitives::{IconName, Tooltip},
     tables::Table,
     theme::ActiveTheme,
 };
-use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
+use gpui::{
+    AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, px,
+};
 
 use crate::app::PlantWindow;
-use crate::views::form;
+use crate::views::{form, format};
 
-/// Cifra corta para la tabla.
-fn num(v: f64) -> String {
-    if v.abs() >= 100.0 {
-        format!("{v:.1}")
-    } else {
-        format!("{v:.3}")
-    }
+/// Una tarjeta de cifra: etiqueta, valor ya formateado, contexto y ayuda al pasar el mouse.
+/// shortcut: propia y no `KpiCard` porque el número animado de Ely sale con punto decimal.
+fn tile(
+    id: &'static str,
+    label: &str,
+    value: String,
+    caption: String,
+    help: &str,
+    cx: &App,
+) -> AnyElement {
+    let colors = &cx.theme().colors;
+    div()
+        .id(id)
+        .flex_1()
+        .min_w(px(170.0))
+        .max_w(px(320.0))
+        .p_3()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .rounded_md()
+        .border_1()
+        .border_color(colors.border)
+        .tooltip(Tooltip::text(help.to_string()))
+        .child(
+            div()
+                .text_xs()
+                .text_color(colors.fg_muted)
+                .child(label.to_string()),
+        )
+        .child(
+            div()
+                .text_2xl()
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .child(value),
+        )
+        .child(div().text_xs().text_color(colors.fg_muted).child(caption))
+        .into_any_element()
 }
 
 /// Lo principal en tarjetas: tiempo medido, salidas, WIP y la utilización más alta.
-fn kpis(r: &Report) -> impl IntoElement {
+fn kpis(plant: &Plant, r: &Report, cx: &App) -> impl IntoElement {
     let sum = |suffix: &str| -> f64 {
         r.of(Category::Entities)
             .filter(|x| x.key.ends_with(suffix) && !x.key.starts_with("ent/sistema/"))
@@ -44,64 +75,66 @@ fn kpis(r: &Report) -> impl IntoElement {
         .of(Category::Resources)
         .filter(|x| x.key.ends_with("/uso"))
         .max_by(|a, b| a.value.total_cmp(&b.value));
-    let card =
-        |id: &'static str, label: String, v: f64, d: usize, suffix: &'static str, cap: String| {
-            KpiCard::new(Statistic::new(id, label, v).decimals(d).suffix(suffix)).caption(cap)
-        };
     div()
         .flex()
         .flex_wrap()
         .gap_3()
-        .child(card(
+        .child(tile(
             "est-medido",
-            "Tiempo medido".into(),
-            r.time_s / 60.0,
-            1,
-            " min",
-            "desde el inicio o el calentamiento".into(),
+            "Tiempo medido",
+            format::duration(r.time_s),
+            "Desde el inicio o el fin del calentamiento".into(),
+            "Tiempo simulado sobre el que se calculan los promedios.",
+            cx,
         ))
-        .child(card(
+        .child(tile(
             "est-salidas",
-            "Entidades que salieron".into(),
-            sum("/salidas"),
-            0,
-            "",
-            format!("{:.1} por hora", sum("/por_hora")),
+            "Entidades que salieron",
+            format::number(sum("/salidas")),
+            format::value(sum("/por_hora"), "1/h"),
+            "Entidades que terminaron por un Dispose (throughput por hora abajo).",
+            cx,
         ))
-        .child(card(
+        .child(tile(
             "est-wip",
-            "En proceso (WIP)".into(),
-            r.value("ent/sistema/wip").unwrap_or(0.0),
-            2,
-            "",
-            format!("máx. {:.0}", r.value("ent/sistema/wip_max").unwrap_or(0.0)),
+            "En proceso (WIP)",
+            format::number(r.value("ent/sistema/wip").unwrap_or(0.0)),
+            format!(
+                "Máximo {}",
+                format::number(r.value("ent/sistema/wip_max").unwrap_or(0.0))
+            ),
+            "Entidades dentro del sistema, promedio en el tiempo (WIP, trabajo en proceso).",
+            cx,
         ))
-        .child(card(
+        .child(tile(
             "est-uso",
-            "Recurso más ocupado".into(),
-            busiest.map_or(0.0, |x| x.value),
-            1,
-            " %",
-            busiest.map_or("—".into(), |x| x.subject.clone()),
+            "Recurso más ocupado",
+            format::percent(busiest.map_or(0.0, |x| x.value)),
+            busiest.map_or("—".into(), |x| words::subject(&plant.project, x)),
+            "Utilización más alta entre equipos y pasos Process.",
+            cx,
         ))
 }
 
-fn table(r: &Report, c: Category) -> AnyElement {
+fn table(plant: &Plant, r: &Report, c: Category) -> AnyElement {
     r.of(c)
+        .enumerate()
         .fold(
-            Table::new(vec!["Sujeto", "Medida", "Valor", "Unidad", "Clave"]),
-            |t, x| {
-                t.row(
-                    [
-                        x.subject.clone(),
-                        x.metric.to_string(),
-                        num(x.value),
-                        x.unit.to_string(),
-                        x.key.clone(),
-                    ]
-                    .into_iter()
-                    .map(|s| div().child(s)),
-                )
+            Table::new(vec!["Sujeto", "Medida", "Valor"]),
+            |t, (i, x)| {
+                t.row([
+                    div()
+                        .child(words::subject(&plant.project, x))
+                        .into_any_element(),
+                    div()
+                        .id(("est-medida", i))
+                        .tooltip(Tooltip::text(words::tip(x)))
+                        .child(x.metric)
+                        .into_any_element(),
+                    div()
+                        .child(format::value(x.value, x.unit))
+                        .into_any_element(),
+                ])
             },
         )
         .into_any_element()
@@ -133,7 +166,7 @@ pub fn statistics_page(
                 });
             })
     };
-    let mut body: Vec<AnyElement> = vec![kpis(&r).into_any_element()];
+    let mut body: Vec<AnyElement> = vec![kpis(plant, &r, cx).into_any_element()];
     if r.time_s <= 0.0 {
         body.push(
             EmptyState::new("est-vacio", IconName::ChartColumn, "Aún no hay nada medido")
@@ -146,16 +179,25 @@ pub fn statistics_page(
         );
     }
     body.push(segments.into_any_element());
-    body.push(charts::chart(w, plant, &r, tab, cx));
-    body.push(
-        form::section(
-            tab.label(),
-            "Valores medidos; la clave sirve en «+ Estadística».",
-            cx,
-        )
-        .child(table(&r, tab))
-        .into_any_element(),
-    );
+    if r.of(tab).next().is_none() {
+        body.push(
+            EmptyState::new("est-categoria-vacia", IconName::ChartColumn, tab.label())
+                .body(words::empty(tab))
+                .into_any_element(),
+        );
+    } else {
+        body.push(charts::chart(w, plant, &r, tab, cx));
+        body.push(
+            form::section(
+                tab.label(),
+                "Valores medidos. Pasa el mouse sobre una medida para ver qué es y su clave, \
+                 que sirve en Experimentos › «+ Estadística».",
+                cx,
+            )
+            .child(table(plant, &r, tab))
+            .into_any_element(),
+        );
+    }
     body.push(
         div()
             .text_xs()
@@ -169,7 +211,7 @@ pub fn statistics_page(
     form::page(
         "doc-estadisticas",
         "Estadísticas".into(),
-        "Reporte de la corrida estilo Arena",
+        "Cómo se comporta la corrida en curso: entidades, recursos, colas, pasos e inventario, al estilo del reporte de Arena",
         Vec::new(),
         body,
         cx,

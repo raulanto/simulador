@@ -11,17 +11,13 @@ use ely_gpui_component::{
 };
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div};
 
-fn num(v: f64) -> String {
-    if v.abs() >= 100.0 {
-        format!("{v:.1}")
-    } else {
-        format!("{v:.3}")
-    }
-}
+use crate::views::format::number as num;
 
-/// Medidas de las corridas: clave → (etiqueta, valor por corrida).
-fn measures(runs: &[&RunRow]) -> BTreeMap<String, (String, Vec<Option<f64>>)> {
-    let mut out: BTreeMap<String, (String, Vec<Option<f64>>)> = BTreeMap::new();
+type Measures = BTreeMap<String, (String, String, Vec<Option<f64>>)>;
+
+/// Medidas de las corridas: clave → (etiqueta, unidad, valor por corrida).
+fn measures(runs: &[&RunRow]) -> Measures {
+    let mut out = Measures::new();
     for (i, r) in runs.iter().enumerate() {
         let lines = r
             .report
@@ -30,19 +26,20 @@ fn measures(runs: &[&RunRow]) -> BTreeMap<String, (String, Vec<Option<f64>>)> {
                 (
                     l.key.clone(),
                     format!("{} · {} · {}", l.category, l.subject, l.metric),
+                    l.unit.clone(),
                     Some(l.value),
                 )
             })
             .chain(
                 r.values
                     .iter()
-                    .map(|(label, v)| (format!("exp/{label}"), label.clone(), *v)),
+                    .map(|(label, v)| (format!("exp/{label}"), label.clone(), String::new(), *v)),
             );
-        for (key, label, v) in lines {
+        for (key, label, unit, v) in lines {
             let e = out
                 .entry(key)
-                .or_insert_with(|| (label, vec![None; runs.len()]));
-            e.1[i] = v;
+                .or_insert_with(|| (label, unit, vec![None; runs.len()]));
+            e.2[i] = v;
         }
     }
     out
@@ -63,16 +60,17 @@ pub(super) fn table(runs: &[&RunRow]) -> AnyElement {
     }
     m.values()
         .take(400)
-        .fold(Table::new(head), |t, (label, vals)| {
+        .fold(Table::new(head), |t, (label, unit, vals)| {
+            let show = |v: f64| crate::views::format::value(v, unit);
             let mut cells = vec![label.clone()];
-            cells.extend(vals.iter().map(|v| v.map_or("—".into(), num)));
+            cells.extend(vals.iter().map(|v| v.map_or("—".into(), show)));
             if runs.len() > 1 {
                 cells.push(
                     match (
                         vals.first().copied().flatten(),
                         vals.last().copied().flatten(),
                     ) {
-                        (Some(a), Some(b)) => num(b - a),
+                        (Some(a), Some(b)) => show(b - a),
                         _ => "—".into(),
                     },
                 );

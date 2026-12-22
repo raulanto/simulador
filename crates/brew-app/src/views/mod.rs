@@ -14,6 +14,7 @@ mod electrical;
 pub mod experiments;
 pub mod flow;
 pub(crate) mod form;
+pub mod format;
 mod help;
 pub mod history;
 mod home;
@@ -47,7 +48,6 @@ mod theme_toggle;
 mod title_bar;
 mod toolbar;
 mod trend;
-mod users;
 mod warehouses;
 
 pub use alerts::alerts;
@@ -65,7 +65,6 @@ pub(crate) use theme_toggle::theme_toggle;
 pub use title_bar::{app_icon, app_title_bar};
 pub use toolbar::toolbar;
 
-use batches::batches;
 pub(crate) use batches::kpi_cards;
 use board::board;
 use catalog::catalog;
@@ -73,13 +72,11 @@ use design::design;
 pub use home::{dialog as home_dialog, home};
 use interlocks::interlocks;
 use layers::layers;
-use materials::materials;
 use pins::{constraints, pipe_style};
 use projects::projects;
 use requests::requests;
 pub(crate) use requests::requests as request_list;
 pub use setup::setup;
-use users::users;
 
 use gpui::{App, ClickEvent, Entity, Window};
 

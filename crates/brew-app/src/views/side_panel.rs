@@ -1,6 +1,7 @@
 //! Barra de actividad (iconos fijos a la izquierda) y el panel de la sección elegida:
-//! tablero, catálogo, capas, materiales, lotes, usuarios o solicitudes. Pulsar el
-//! icono activo cierra el panel.
+//! proyectos, tablero, banco, catálogo, interbloqueos, capas, solicitudes, dibujo o ayuda.
+//! Pulsar el icono activo cierra el panel. Experimentos, Estadísticas, Historial, Materiales,
+//! Lotes y Usuarios se trabajan en su pestaña: su icono la abre sin tocar el panel.
 
 use brew_core::Plant;
 use ely_gpui_component::{
@@ -11,9 +12,7 @@ use ely_gpui_component::{
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
-use super::{
-    act, batches, board, catalog, interlocks, layers, materials, projects, requests, users,
-};
+use super::{act, board, catalog, interlocks, layers, projects, requests};
 use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
 
@@ -75,15 +74,43 @@ const SECTIONS: [(Side, &str, IconName, &str); 15] = [
     (Side::Help, "ayuda", IconName::Info, "Ayuda"),
 ];
 
+/// La pestaña de una sección que se trabaja ahí (Experimentos se abre con `open_experiments`).
+pub fn page_of(side: Side) -> Option<Sheet> {
+    match side {
+        Side::Materials => Some(Sheet::MaterialsPage),
+        Side::Batches => Some(Sheet::LotsPage),
+        Side::Users => Some(Sheet::UsersPage),
+        Side::Statistics => Some(Sheet::Statistics),
+        Side::History => Some(Sheet::History),
+        Side::Experiments => Some(Sheet::Experiments),
+        _ => None,
+    }
+}
+
 pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -> impl IntoElement {
     let bar = SECTIONS.iter().fold(
         ActivityBar::new("actividad"),
         |bar, (side, id, icon, label)| {
-            let item = ActivityItem::new(*id, *icon, *label);
+            // La corrida de un experimento se ve en el tooltip del dado sin abrir la pestaña.
+            let label = match (side, w.experiments.job.as_ref()) {
+                (Side::Experiments, Some(j)) => format!(
+                    "{label} · corriendo «{}»: {} de {}{}",
+                    j.experiment.name,
+                    j.done(),
+                    j.experiment.replications,
+                    j.remaining_s().map_or(String::new(), |s| format!(
+                        ", faltan ~{}",
+                        super::format::duration(s)
+                    ))
+                ),
+                _ => label.to_string(),
+            };
+            let item = ActivityItem::new(*id, *icon, label);
             // Pendientes de autorizar y avisos de almacén, a la vista sin abrir el panel.
             let count = match side {
                 Side::Requests => plant.requests().len(),
                 Side::Materials => plant.project.inventory.warnings(plant.today()).len(),
+                Side::Experiments => usize::from(w.experiments.job.is_some()),
                 // Disparados, enclavados o puenteados: lo que pide atención.
                 Side::Interlocks => plant
                     .project
@@ -105,37 +132,33 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
             })
         },
     );
-    let bar = match SECTIONS.iter().find(|s| s.0 == w.side) {
-        Some(s) if w.show_side => bar.selected(s.1),
-        _ => bar,
+    // Activo: la sección cuya pestaña está enfocada, si no la del panel abierto.
+    let tab = SECTIONS
+        .iter()
+        .find(|s| page_of(s.0).is_some() && page_of(s.0) == w.form.sheet);
+    let bar = match tab.or(SECTIONS.iter().find(|s| s.0 == w.side && w.show_side)) {
+        Some(s) => bar.selected(s.1),
+        None => bar,
     };
     bar.on_select(move |id, _, cx| {
         let picked = SECTIONS.iter().find(|s| s.1 == id.as_ref()).map(|s| s.0);
         this.update(cx, |w, cx| {
             match picked {
+                // Se trabaja en su pestaña: se abre o enfoca y el panel queda como estaba.
+                Some(Side::Experiments) => w.open_experiments(cx),
+                Some(side) if page_of(side).is_some() => {
+                    if side == Side::History {
+                        w.history_reload();
+                    }
+                    if let Some(page) = page_of(side) {
+                        w.open_page(page);
+                    }
+                }
                 // El icono activo cierra su panel; otro lo cambia.
                 Some(side) if w.show_side && w.side == side => w.show_side = false,
                 Some(side) => {
                     w.side = side;
                     w.show_side = true;
-                    // Estas secciones se trabajan en su pestaña; el panel queda de resumen.
-                    let page = match side {
-                        Side::Materials => Some(Sheet::MaterialsPage),
-                        Side::Batches => Some(Sheet::LotsPage),
-                        Side::Users => Some(Sheet::UsersPage),
-                        Side::Statistics => Some(Sheet::Statistics),
-                        Side::History => {
-                            w.history_reload();
-                            Some(Sheet::History)
-                        }
-                        _ => None,
-                    };
-                    if let Some(page) = page {
-                        w.open_page(page);
-                    }
-                    if side == Side::Experiments {
-                        w.open_experiments(cx);
-                    }
                 }
                 None => {}
             }
@@ -155,20 +178,17 @@ pub fn side_panel(
         Side::Catalog => catalog(w, plant, this.clone(), cx).into_any_element(),
         Side::Projects => projects(w, this.clone(), cx).into_any_element(),
         Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
-        Side::Materials => materials(w, plant, this.clone(), cx).into_any_element(),
-        Side::Batches => batches(w, plant, this.clone(), cx).into_any_element(),
-        Side::Users => users(w, plant, this.clone(), cx).into_any_element(),
         Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
         Side::Interlocks => interlocks(w, plant, this.clone(), cx).into_any_element(),
         Side::Help => crate::views::help::help(w, this.clone(), cx).into_any_element(),
         Side::Bank => super::bank::bank(w, this.clone(), cx).into_any_element(),
-        Side::Experiments => {
-            super::experiments::experiments_side(w, plant, this.clone(), cx).into_any_element()
-        }
-        Side::Statistics => {
-            super::statistics::statistics_side(plant, this.clone(), cx).into_any_element()
-        }
-        Side::History => super::history::history_side(w, this.clone(), cx).into_any_element(),
+        // No llegan aquí (`page_of`): por si acaso, el tablero.
+        Side::Experiments
+        | Side::Statistics
+        | Side::History
+        | Side::Materials
+        | Side::Batches
+        | Side::Users => board(plant, this.clone(), cx).into_any_element(),
         Side::Drawing => {
             crate::views::pid::drawing_panel(w, plant, this.clone(), cx).into_any_element()
         }

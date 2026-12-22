@@ -3,10 +3,7 @@
 //! con su IC 95 %), la tendencia de los tags superpuesta y la exportación a CSV.
 
 mod compare;
-mod side;
 mod trend;
-
-pub use side::history_side;
 
 use brew_core::Plant;
 use brew_db::history::{RunKind, RunRow};
@@ -190,7 +187,7 @@ fn runs_table(w: &PlantWindow, this: &Entity<PlantWindow>) -> AnyElement {
                 div().child(i.scenario.clone()),
                 div().child(i.replica.map_or("—".into(), |k| k.to_string())),
                 div().child(i.seed.to_string()),
-                div().child(format!("{:.0} s", r.sim_s)),
+                div().child(crate::views::format::duration(r.sim_s)),
                 div().child(i.engine.clone()),
             ])
         })
@@ -318,8 +315,8 @@ pub fn history_page(
             .text_xs()
             .text_color(muted)
             .child(format!(
-                "Base: {:.1} MiB. La retención y la banda muerta están en Configuración › Historial.",
-                ui.size_bytes as f64 / 1_048_576.0
+                "Base: {} MiB. La retención y la banda muerta están en Configuración › Simulación › Historial.",
+                crate::views::format::number(ui.size_bytes as f64 / 1_048_576.0)
             ))
             .into_any_element(),
     );

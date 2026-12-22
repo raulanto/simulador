@@ -316,7 +316,11 @@ pub fn report(plant: &Plant, sequence: Option<&ElementId>) -> Report {
         node(
             &mut out,
             &st.id.0,
-            &st.label,
+            if st.label.trim().is_empty() {
+                st.kind.label()
+            } else {
+                &st.label
+            },
             st.kind,
             st.params.capacity,
             s,
@@ -336,7 +340,7 @@ pub fn report(plant: &Plant, sequence: Option<&ElementId>) -> Report {
             .cloned()
             .unwrap_or_default();
         let (id, name) = (m.id.0.as_str(), m.name.as_str());
-        let unit = "";
+        let unit = m.unit.symbol();
         out.push(
             c,
             id,

@@ -15,17 +15,6 @@ use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 use crate::app::PlantWindow;
 use crate::views::{act, act_cx, form};
 
-fn clock(s: f64) -> String {
-    let s = s.round() as u64;
-    if s >= 3600 {
-        format!("{} h {:02} min", s / 3600, s % 3600 / 60)
-    } else if s >= 60 {
-        format!("{} min {:02} s", s / 60, s % 60)
-    } else {
-        format!("{s} s")
-    }
-}
-
 pub fn run_section(
     w: &PlantWindow,
     plant: &Plant,
@@ -47,7 +36,7 @@ pub fn run_section(
         Some(j) => {
             let (done, total) = (j.done(), j.experiment.replications as usize);
             let left = j.remaining_s().map_or("calculando…".to_string(), |s| {
-                format!("faltan ~{}", clock(s))
+                format!("faltan ~{}", crate::views::format::duration(s))
             });
             let mine = j.experiment.id == d.id;
             section

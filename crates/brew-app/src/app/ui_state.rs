@@ -163,8 +163,19 @@ impl PlantWindow {
         if let Some(v) = super::right::RightView::from_id(&ui.right) {
             self.right = v;
         }
-        if let Some(side) = side_from_id(&ui.side) {
-            self.side = side;
+        match side_from_id(&ui.side) {
+            // Esas secciones ya no tienen panel: se abre su pestaña.
+            Some(side) if crate::views::side_panel::page_of(side).is_some() => {
+                if ui.show_side
+                    && let Some(page) = crate::views::side_panel::page_of(side)
+                    && side != super::Side::Experiments
+                {
+                    self.open_sheet(page);
+                }
+                self.show_side = false;
+            }
+            Some(side) => self.side = side,
+            None => {}
         }
         // Secuencias se fue al panel derecho: quien la tenía abierta a la izquierda la ve ahí.
         if ui.side == "secuencias" {

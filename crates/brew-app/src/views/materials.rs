@@ -1,24 +1,19 @@
-//! Materiales en el panel lateral: un resumen (avisos y contadores) con botones a la pestaña
-//! «Materiales» (`pages/materials.rs`) y a las de recibir y ajustar. Aquí también la fila de un
-//! lote con su inspección, que usan las pestañas de Materiales y Lotes.
+//! La fila de un lote de material con su inspección, que usan las pestañas de Materiales y Lotes.
 
 use brew_core::materials::{Inspection, InventoryCommand};
 use brew_core::{Command, ElementId, LotStatus, Permission, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     data_display::{Badge, Tone},
-    primitives::IconName,
     theme::ActiveTheme,
 };
 use gpui::{
-    AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder,
+    AnyElement, App, Entity, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder,
 };
 
 use super::act;
 use super::store_text::lot_line;
 use crate::app::PlantWindow;
-use crate::app::dock::ViewKind;
 use crate::app::store_form::Sheet;
 
 pub(crate) fn status_tone(s: LotStatus) -> Tone {
@@ -112,81 +107,4 @@ pub(crate) fn lot_row(
             )
         })
         .into_any_element()
-}
-
-pub fn materials(
-    w: &PlantWindow,
-    plant: &Plant,
-    this: Entity<PlantWindow>,
-    cx: &App,
-) -> impl IntoElement {
-    let colors = &cx.theme().colors;
-    let inv = &plant.project.inventory;
-    let warnings = inv.warnings(plant.today());
-    let can = |perm| plant.can(&w.user, perm);
-    let count = |s: LotStatus| inv.lots.iter().filter(|l| l.status == s).count();
-    div()
-        .id("materiales")
-        .flex()
-        .flex_col()
-        .flex_1()
-        .min_h_0()
-        .gap_2()
-        .overflow_y_scroll()
-        .child(
-            Button::new("abrir-pagina-materiales", "Abrir Materiales")
-                .icon(IconName::Box)
-                .variant(ButtonVariant::Primary)
-                .on_click(act(&this, |w| w.open_page(Sheet::MaterialsPage))),
-        )
-        .child(div().text_sm().text_color(colors.fg_muted).child(format!(
-            "{} materiales · {} lotes ({} en cuarentena, {} aprobados, {} rechazados)",
-            inv.materials.len(),
-            inv.lots.len(),
-            count(LotStatus::Quarantine),
-            count(LotStatus::Approved),
-            count(LotStatus::Rejected)
-        )))
-        .children(
-            warnings
-                .iter()
-                .map(|wn| Badge::new(wn.describe()).tone(Tone::Warning)),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_wrap()
-                .gap_1()
-                .child(
-                    Button::new("abrir-recibir", "Recibir material")
-                        .icon(IconName::Plus)
-                        .variant(ButtonVariant::Secondary)
-                        .disabled(!can(Permission::ReceiveMaterial))
-                        .on_click(act(&this, |w| w.open_sheet(Sheet::Receive))),
-                )
-                .child(
-                    Button::new("abrir-ajuste", "Ajuste, devolución o traspaso")
-                        .variant(ButtonVariant::Outline)
-                        .disabled(!can(Permission::AdjustInventory))
-                        .on_click(act(&this, |w| w.open_sheet(Sheet::Adjust))),
-                )
-                .child(
-                    Button::new("abrir-almacenes", "Almacenes y ubicaciones")
-                        .variant(ButtonVariant::Outline)
-                        .on_click(super::act_cx(&this, |w, cx| w.open_warehouses(cx))),
-                )
-                .child(
-                    Button::new("abrir-clases", "Clases de material")
-                        .variant(ButtonVariant::Outline)
-                        .on_click(super::act_cx(&this, |w, cx| w.open_classes(cx))),
-                )
-                .child(
-                    Button::new("ver-movimientos", "Historial de movimientos")
-                        .variant(ButtonVariant::Ghost)
-                        .on_click(act(&this, |w| {
-                            w.dock.open(ViewKind::Movements);
-                            w.show_bottom = true;
-                        })),
-                ),
-        )
 }
