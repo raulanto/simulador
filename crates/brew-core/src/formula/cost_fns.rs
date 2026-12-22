@@ -78,6 +78,8 @@ impl PlantEnv<'_> {
             "MERMA" | "SCRAP" => Some(&s.scrap_pct),
             "ESPERA" | "WAIT" => Some(&s.wait_per_h),
             "ENTIDAD" | "ENTITY" => Some(&s.entity_per_h),
+            "TECNICO" | "TECHNICIAN" => Some(&s.technician_per_h),
+            "FALLA" | "FAILURE" => Some(&s.per_failure),
             _ => s
                 .labor
                 .iter()

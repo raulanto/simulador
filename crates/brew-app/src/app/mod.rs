@@ -9,6 +9,7 @@ pub mod class_edit;
 pub mod costs;
 mod design;
 mod dirty;
+pub mod doc_edit;
 pub mod dock;
 pub mod documents;
 mod drag;
@@ -24,7 +25,9 @@ mod instrument_edit;
 pub mod interlock_edit;
 mod keys;
 mod layout;
+pub mod maintenance;
 mod operate;
+pub mod packaging;
 pub mod pages;
 pub mod pid;
 pub mod pid_form;
@@ -149,6 +152,8 @@ pub enum Side {
     Formulas,
     Sheets,
     Costs,
+    Maintenance,
+    Packaging,
     Catalog,
     Layers,
     Materials,

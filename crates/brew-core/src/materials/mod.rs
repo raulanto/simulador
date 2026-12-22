@@ -39,10 +39,14 @@ pub enum MaterialKind {
     Bottle,
     Cap,
     Label,
+    /// Caja de cartón del envasado.
+    Case,
+    /// Producto terminado (cerveza envasada).
+    Packaged,
 }
 
 impl MaterialKind {
-    pub const ALL: [MaterialKind; 9] = [
+    pub const ALL: [MaterialKind; 11] = [
         Self::Malt,
         Self::Hops,
         Self::Yeast,
@@ -52,6 +56,8 @@ impl MaterialKind {
         Self::Bottle,
         Self::Cap,
         Self::Label,
+        Self::Case,
+        Self::Packaged,
     ];
 
     pub fn label(self) -> &'static str {
@@ -65,6 +71,8 @@ impl MaterialKind {
             Self::Bottle => "Botella",
             Self::Cap => "Tapa",
             Self::Label => "Etiqueta",
+            Self::Case => "Caja",
+            Self::Packaged => "Producto terminado",
         }
     }
 }

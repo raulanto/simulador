@@ -128,6 +128,9 @@ impl Plant {
         self.emergency = false;
         self.run = None;
         self.stats = Default::default();
+        self.mfg = Default::default();
+        self.mfg.since_s = self.sim_time_s;
+        self.pack = Default::default();
         self.alerts = crate::alert::AlertBook::default();
         self.readings.clear();
         self.stage = self.project.first_stage();

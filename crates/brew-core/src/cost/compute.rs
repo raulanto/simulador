@@ -69,6 +69,29 @@ impl Ctx<'_> {
     }
 
     /// Consumos (y mermas registradas) que pasan `keep`, valorizados por lote.
+    /// Botellas que entraron como producto terminado y las cajas completas que hacen.
+    fn packaged(&mut self, plant: &Plant, keep: impl Fn(&crate::materials::Movement) -> bool) {
+        let inv = &plant.project.inventory;
+        let bottles: f64 = inv
+            .movements()
+            .iter()
+            .filter(|m| m.kind == MovementKind::Receipt && keep(m))
+            .filter(|m| inv.lot(&m.lot_id).is_some_and(|l| l.batch_id.is_some()))
+            .map(|m| m.quantity)
+            .sum();
+        let k = &plant.project.packaging;
+        let packs = k
+            .stations
+            .iter()
+            .any(|s| s.role == crate::packaging::Role::CasePacker);
+        self.out.bottles = bottles;
+        self.out.cases = if packs {
+            (bottles / f64::from(k.case_size.max(1))).floor()
+        } else {
+            0.0
+        };
+    }
+
     fn materials(&mut self, inv: &Inventory, keep: impl Fn(&crate::materials::Movement) -> bool) {
         let mut used: Vec<(ElementId, f64, f64)> = Vec::new();
         let mut lost = 0.0;
@@ -121,13 +144,15 @@ impl Ctx<'_> {
         );
     }
 
-    fn labor(&mut self, hours: f64) {
+    /// `shift` da las horas en turno de un rol con calendario (ADR 0012).
+    fn labor(&mut self, hours: f64, shift: impl Fn(&str) -> Option<f64>) {
         for l in &self.s.labor {
             let who = if l.role.is_empty() {
                 "Operadores"
             } else {
                 &l.role
             };
+            let hours = shift(&l.role).unwrap_or(hours);
             let n = self.rate(&format!("{who}: operadores"), &l.operators);
             let per = self.rate(&format!("{who}: costo por hora"), &l.per_hour);
             let extra = self.rate(&format!("{who}: recargo"), &l.surcharge_pct);
@@ -139,6 +164,29 @@ impl Ctx<'_> {
             );
             self.line(Concept::Labor, who.to_string(), amount, detail);
         }
+    }
+
+    fn maintenance(&mut self, failures: u32, repair_h: f64, pm_h: f64) {
+        let tech = self.s.technician_per_h.clone();
+        let tech = self.rate("hora de técnico", &tech);
+        let part = self.s.per_failure.clone();
+        let part = self.rate("refacciones por falla", &part);
+        let detail = format!("{repair_h:.2} h × {}", self.money(tech));
+        self.line(
+            Concept::Maintenance,
+            "Reparaciones",
+            repair_h * tech,
+            detail,
+        );
+        let detail = format!("{pm_h:.2} h × {}", self.money(tech));
+        self.line(Concept::Maintenance, "Preventivo", pm_h * tech, detail);
+        let detail = format!("{failures} × {}", self.money(part));
+        self.line(
+            Concept::Maintenance,
+            "Refacciones",
+            f64::from(failures) * part,
+            detail,
+        );
     }
 
     fn services(&mut self, hours: f64, batches: f64) {
@@ -249,8 +297,10 @@ pub fn run_cost(plant: &Plant) -> CostReport {
     let p = &plant.project;
     c.out.hours = hours;
     c.materials(&p.inventory, |m| m.sim_time_s >= from);
+    c.packaged(plant, |m| m.sim_time_s >= from);
     c.energy(st.energy_wh, st.peak_w, hours);
-    c.labor(hours);
+    let now = plant.sim_time_s;
+    c.labor(hours, |role| on_shift(plant, role, from, now));
     let batches: Vec<_> = p.batches.iter().filter(|b| b.started_s >= from).collect();
     c.out.batches = batches.len();
     c.out.liters = batches
@@ -321,7 +371,16 @@ pub fn run_cost(plant: &Plant) -> CostReport {
             format!("{:.2} h × {}", va_h + nva_h, c.money(per_h)),
         );
     }
+    let (failures, repair_h, pm_h) = plant.manufacturing().totals();
+    c.maintenance(failures, repair_h, pm_h);
     c.out
+}
+
+/// Horas en turno de un rol con calendario entre `from_s` y `to_s`.
+fn on_shift(plant: &Plant, role: &str, from_s: f64, to_s: f64) -> Option<f64> {
+    let m = &plant.project.manufacturing;
+    m.calendar_of_role(role)
+        .map(|c| c.hours_on(&m.clock, from_s, to_s))
 }
 
 /// Un lote de producción, con lo medido hasta ahora o hasta su cierre.
@@ -337,6 +396,7 @@ pub fn batch_cost(plant: &Plant, batch_id: &ElementId) -> Option<CostReport> {
     c.out.batches = 1;
     c.out.liters = k.liters.unwrap_or(k.expected_l);
     c.materials(&p.inventory, |m| m.batch_id.as_ref() == Some(batch_id));
+    c.packaged(plant, |m| m.batch_id.as_ref() == Some(batch_id));
     c.out.lines.retain(|l| l.subject != "Ajustes negativos");
     // El lote no guarda su energía por periodo: se reparte como la de la corrida.
     let st = plant.stats();
@@ -347,7 +407,8 @@ pub fn batch_cost(plant: &Plant, batch_id: &ElementId) -> Option<CostReport> {
         [k.energy_kwh * 1000.0, 0.0, 0.0]
     };
     c.energy(wh, st.peak_w, hours);
-    c.labor(hours);
+    let to = b.ended_s.unwrap_or(plant.sim_time_s);
+    c.labor(hours, |role| on_shift(plant, role, b.started_s, to));
     c.services(hours, 1.0);
     c.overheads(hours);
     for e in &p.equipment {

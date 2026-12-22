@@ -25,6 +25,8 @@ pub fn problems(p: &Project, s: &CostSettings) -> Vec<String> {
     rate("Merma".into(), &s.scrap_pct);
     rate("Espera de entidades".into(), &s.wait_per_h);
     rate("Costo por hora de entidad".into(), &s.entity_per_h);
+    rate("Hora de técnico".into(), &s.technician_per_h);
+    rate("Refacciones por falla".into(), &s.per_failure);
     for r in std::iter::once(&s.default_resource).chain(&s.resources) {
         for (n, x) in [
             ("ocupado", &r.busy_per_h),

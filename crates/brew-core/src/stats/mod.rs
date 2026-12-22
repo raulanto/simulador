@@ -4,6 +4,7 @@
 
 mod accum;
 mod entity;
+mod oee_rows;
 mod plant;
 mod report;
 

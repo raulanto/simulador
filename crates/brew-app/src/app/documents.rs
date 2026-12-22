@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 30] = [
+    pub const ALL: [Sheet; 32] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -31,6 +31,8 @@ impl Sheet {
         Sheet::Formulas,
         Sheet::Sheets,
         Sheet::Costs,
+        Sheet::Maintenance,
+        Sheet::Packaging,
         Sheet::Settings,
         Sheet::Stages,
         Sheet::Warehouses,
@@ -65,6 +67,8 @@ impl Sheet {
             Sheet::Formulas => "doc-formulas",
             Sheet::Sheets => "doc-hojas",
             Sheet::Costs => "doc-costos",
+            Sheet::Maintenance => "doc-mantenimiento",
+            Sheet::Packaging => "doc-envasado",
             Sheet::Settings => "doc-configuracion",
             Sheet::Stages => "doc-etapas",
             Sheet::Warehouses => "doc-almacenes",
@@ -102,6 +106,8 @@ impl Sheet {
             Sheet::Formulas => IconName::SquareFunction,
             Sheet::Sheets => IconName::FileSpreadsheet,
             Sheet::Costs => IconName::DollarSign,
+            Sheet::Maintenance => IconName::Wrench,
+            Sheet::Packaging => IconName::Package,
             Sheet::Settings => IconName::Settings,
             Sheet::Stages => IconName::ListChecks,
             Sheet::Warehouses => IconName::Package,
@@ -173,6 +179,8 @@ impl PlantWindow {
             Sheet::Formulas => "Fórmulas".into(),
             Sheet::Sheets => "Hojas de cálculo".into(),
             Sheet::Costs => "Costos".into(),
+            Sheet::Maintenance => "Mantenimiento y turnos".into(),
+            Sheet::Packaging => "Línea de envasado".into(),
             Sheet::Settings => format!("Configuración de «{}»", self.setup.np.name),
             Sheet::Stages => "Etapas del proceso".into(),
             Sheet::Warehouses => "Almacenes y ubicaciones".into(),

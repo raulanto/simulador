@@ -121,12 +121,40 @@ impl Plant {
     }
 
     fn seize(&mut self, i: usize, step: &Step) -> bool {
+        // Con calendario, la capacidad es la del turno (0 fuera de él; ADR 0012); un equipo en
+        // falla, en mantenimiento o fuera de turno no atiende.
+        let mfg = &self.project.manufacturing;
+        let capacity = mfg
+            .calendar_of(&step.id)
+            .map_or(step.params.capacity.max(1), |c| {
+                c.capacity_at(&mfg.clock, self.sim_time_s)
+            });
+        let down = step.params.resource.as_ref().is_some_and(|e| {
+            self.project.equipment(e).is_some_and(|q| {
+                matches!(
+                    q.state,
+                    EquipmentState::Fault | EquipmentState::Maintenance | EquipmentState::OffShift
+                )
+            })
+        });
+        // Equipo listo pero sin nadie en turno para atenderlo: paro «sin operador».
+        if let Some(e) = step.params.resource.clone()
+            && !down
+        {
+            let waiting = self.run.as_ref().is_some_and(|r| !r.entity.seized);
+            let cause =
+                (capacity == 0 && waiting).then_some(crate::manufacturing::Cause::NoOperator);
+            let now = self.manufacturing().machine(&e).and_then(|m| m.down);
+            if now == cause || now.is_none_or(|c| c == crate::manufacturing::Cause::NoOperator) {
+                self.set_down(&e, cause);
+            }
+        }
         let Some(r) = &mut self.run else { return false };
         if r.entity.seized {
             return true;
         }
         let (busy, _) = r.at(i);
-        if busy >= step.params.capacity.max(1) {
+        if down || busy >= capacity {
             return false;
         }
         r.entity.seized = true;
@@ -150,6 +178,9 @@ impl Plant {
     pub(super) fn leave(&mut self, step: &Step, i: usize) {
         if step.kind != StepKind::Module {
             return;
+        }
+        if let Some(e) = &step.params.resource {
+            self.count_made(e, 1, 1, 0);
         }
         let Some(r) = &mut self.run else { return };
         r.entity.seized = false;

@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use brew_core::event::{Event, EventKind, MaterialEvent};
+use brew_core::event::{Event, EventKind, MaterialEvent, PackagingEvent};
 use brew_core::sensor::diagnostic::diagnose;
 use brew_core::{ElementId, EquipmentState, MaterialKind, Project, Readings};
 use brew_sim::Simulation;
@@ -66,11 +66,19 @@ impl SimDriver {
     }
 
     /// Lleva al motor lo que el dominio echó en los recipientes: la malta que consumió un lote
-    /// entra como grano en la olla de su línea de receta. Llamar después de `mirror`.
+    /// entra como grano en la olla de su línea de receta, y lo envasado sale del tanque de
+    /// origen. Llamar después de `mirror`.
     pub fn absorb(&mut self, events: &[Event]) {
         let from = self.seen;
         for e in events.iter().filter(|e| e.seq >= from) {
             self.seen = e.seq + 1;
+            // Lo que la línea de envasado sacó del tanque de origen (ADR 0013).
+            if let EventKind::Packaging(PackagingEvent::Drawn { liters }) = &e.kind {
+                if let Some(v) = self.sim.vessel_mut(&e.source_id) {
+                    v.drain(*liters);
+                }
+                continue;
+            }
             let EventKind::Material(MaterialEvent::Consumed {
                 quantity,
                 into: Some(into),

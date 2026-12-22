@@ -7,6 +7,7 @@ mod electrical;
 mod equipment;
 mod instruments;
 mod notes;
+mod packaging;
 mod piping;
 mod process;
 mod valves;
@@ -34,7 +35,8 @@ pub fn art(key: &str, w: f32, h: f32) -> Vec<Mark> {
         .or_else(|| piping::art(key, w, h))
         .or_else(|| instruments::art(key, w, h))
         .or_else(|| electrical::art(key, w, h))
-        .or_else(|| notes::art(key, w, h));
+        .or_else(|| notes::art(key, w, h))
+        .or_else(|| packaging::art(key, w, h));
     found.unwrap_or_else(|| vec![rect(0.0, 0.0, w, h)])
 }
 
@@ -55,6 +57,7 @@ mod tests {
                 instruments::art(s.key, 1.0, 1.0),
                 electrical::art(s.key, 1.0, 1.0),
                 notes::art(s.key, 1.0, 1.0),
+                packaging::art(s.key, 1.0, 1.0),
             ];
             assert!(probe.iter().any(Option::is_some), "sin dibujo: {}", s.key);
             for m in art(s.key, 90.0, 60.0) {

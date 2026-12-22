@@ -27,6 +27,8 @@ pub fn board(plant: &Plant, this: Entity<PlantWindow>, cx: &App) -> impl IntoEle
             EquipmentState::Blocked => ("Bloqueado", false),
             EquipmentState::Pending => ("Retirar solicitud", true),
             EquipmentState::Off => ("Encender", blocked.is_none()),
+            EquipmentState::Maintenance => ("En mantenimiento", false),
+            EquipmentState::OffShift => ("Fuera de turno", false),
         };
         let (id, state, pick) = (e.id.clone(), e.state, e.id.clone());
         let why = match e.state {

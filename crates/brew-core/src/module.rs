@@ -1,6 +1,6 @@
 //! Punto de extensión de los procesos: cada módulo declara sus etapas, los equipos que usa y
-//! qué material consume en cada etapa. La cocción es el primero; el envasado (fase 2) será
-//! otro que consuma el lote de BT-301 y botellas, tapas y etiquetas, sin tocar el núcleo.
+//! qué material consume en cada etapa. La cocción es el primero; el envasado
+//! (`packaging::Bottling`, E8) consume el lote de BT-301 y botellas, tapas, etiquetas y cajas.
 
 use crate::equipment::EquipmentKind;
 use crate::production::{Recipe, RecipeLine};
@@ -59,8 +59,8 @@ impl ProcessModule for Brewing {
     }
 }
 
-/// Módulos activos. En la fase 2 se agrega aquí el envasado.
-pub const MODULES: &[&dyn ProcessModule] = &[&Brewing];
+/// Módulos activos: la cocción y el envasado (ADR 0013).
+pub const MODULES: &[&dyn ProcessModule] = &[&Brewing, &crate::packaging::Bottling];
 
 #[cfg(test)]
 mod tests {

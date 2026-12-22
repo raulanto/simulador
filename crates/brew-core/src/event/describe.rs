@@ -165,6 +165,8 @@ impl EventKind {
             Self::Access(a) => a.describe(source),
             Self::Safety(s) => s.describe(source),
             Self::Piping(p) => p.describe(source),
+            Self::Manufacturing(m) => m.describe(source),
+            Self::Packaging(p) => p.describe(source),
         }
     }
 }

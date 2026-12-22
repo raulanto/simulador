@@ -69,7 +69,7 @@ const IN: (f64, f64) = (120.0, 80.0);
 const BOX: (f64, f64) = (150.0, 120.0);
 
 #[rustfmt::skip]
-pub static SYMBOLS: [Symbol; 171] = [
+pub static SYMBOLS: [Symbol; 179] = [
     // Válvulas (ISO 10628-2, ISA-5.1).
     eq("valvula-compuerta", "Compuerta", "Gate Valve", C::Valves, K::Valve, "XV", V, ""),
     eq("valvula-globo", "Globo", "Globe Valve", C::Valves, K::Valve, "XV", V, ""),
@@ -256,4 +256,13 @@ pub static SYMBOLS: [Symbol; 171] = [
     eq("extractor", "Extractor de vapor", "Exhaust Fan", C::Process, K::ExhaustFan, "EF", (250.0, 150.0), ""),
     eq("difusor", "Difusor", "Sparger", C::Process, K::Sparger, "DS", (150.0, 150.0), ""),
     eq("chiller", "Chiller de glicol", "Glycol Chiller", C::Process, K::Chiller, "CH", (400.0, 300.0), ""),
+    // Línea de envasado (ADR 0013): sin física; la marcha la lleva `packaging`.
+    eq("enjuagadora", "Enjuagadora de botellas", "Bottle Rinser", C::Process, K::Generic, "RN", (180.0, 150.0), ""),
+    eq("llenadora", "Llenadora de botellas", "Bottle Filler", C::Process, K::Generic, "FL", (180.0, 150.0), ""),
+    eq("tapadora", "Tapadora", "Capper", C::Process, K::Generic, "CP", (180.0, 150.0), ""),
+    eq("etiquetadora", "Etiquetadora", "Labeler", C::Process, K::Generic, "LB", (180.0, 150.0), ""),
+    eq("codificadora", "Codificadora de lote y fecha", "Date Coder", C::Process, K::Generic, "CD", (180.0, 150.0), ""),
+    eq("inspeccion", "Inspección de nivel, tapa y etiqueta", "Inspection", C::Process, K::Generic, "IN", (180.0, 150.0), ""),
+    eq("encajonadora", "Encajonadora", "Case Packer", C::Process, K::Generic, "CK", (180.0, 150.0), ""),
+    eq("paletizadora", "Paletizadora", "Palletizer", C::Process, K::Generic, "PZ", (180.0, 150.0), ""),
 ];

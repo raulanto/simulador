@@ -133,7 +133,7 @@ pub(super) fn chart(
         Category::Resources => (
             "Estado de los equipos",
             "Porcentaje del tiempo medido en cada estado: encendido, apagado, esperando \
-             autorización, en falla o bloqueado. El más ocupado va arriba; pasa el mouse para \
+             autorización, en falla, bloqueado, en mantenimiento o fuera de turno. El más ocupado va arriba; pasa el mouse para \
              leer cada estado.",
             states(plant),
         ),
@@ -156,6 +156,13 @@ pub(super) fn chart(
                 "est-pasos",
                 format::duration,
             ),
+        ),
+        Category::Oee => (
+            "OEE por equipo",
+            "Disponibilidad × rendimiento × calidad de cada equipo con fallas, turnos, \
+             mantenimiento o ciclo ideal. De mayor a menor; el detalle y el Pareto de paros están \
+             en la pestaña «Mantenimiento y turnos».",
+            bars(plant, r, c, "/oee", "OEE", "est-oee", format::percent),
         ),
         Category::Inventory => (
             "Nivel promedio",

@@ -28,6 +28,7 @@ fn lot(
         received_by: UserId("ana".into()),
         received_at: Timestamp::UNIX_EPOCH,
         unit_cost: None,
+        batch_id: None,
     });
     move_(inv, MovementKind::Receipt, &id, quantity, None);
     id

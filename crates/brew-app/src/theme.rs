@@ -71,6 +71,9 @@ pub fn state_tone(state: EquipmentState) -> Tone {
         EquipmentState::Pending => Tone::Info,
         EquipmentState::Fault => Tone::Danger,
         EquipmentState::Blocked => Tone::Warning,
+        // Parado a propósito: como bloqueado, pero no es un interbloqueo (ADR 0012).
+        EquipmentState::Maintenance => Tone::Warning,
+        EquipmentState::OffShift => Tone::Neutral,
     }
 }
 

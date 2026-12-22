@@ -1,5 +1,5 @@
 {
-  "schema": 22,
+  "schema": 24,
   "name": "Proyecto vacío",
   "mode": "Test",
   "equipment": [],
@@ -42,7 +42,8 @@
         "ResetEmergency",
         "EditAlarms",
         "BypassInterlocks",
-        "EditCosts"
+        "EditCosts",
+        "Maintenance"
       ]
     },
     {
@@ -63,7 +64,8 @@
         "ResetEmergency",
         "EditAlarms",
         "BypassInterlocks",
-        "EditCosts"
+        "EditCosts",
+        "Maintenance"
       ]
     }
   ],

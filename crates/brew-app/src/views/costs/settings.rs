@@ -637,6 +637,8 @@ fn others(c: &CostSettings, plant: &Plant, this: &Entity<PlantWindow>, cx: &App)
         .child(rate("cos-merma".into(), "Merma", "%", "Sobre el costo de los materiales; las mermas registradas en el almacén se suman aparte.", &c.scrap_pct, plant, this, |c, r| c.scrap_pct = r))
         .child(rate("cos-espera".into(), "Espera de entidades", "/h", "Por hora que una entidad pasa en cola (Arena).", &c.wait_per_h, plant, this, |c, r| c.wait_per_h = r))
         .child(rate("cos-entidad".into(), "Entidad en el sistema", "/h", "Por hora de entidad; se reparte en valor agregado y sin valor según la clase de tiempo de cada paso.", &c.entity_per_h, plant, this, |c, r| c.entity_per_h = r))
+        .child(rate("cos-tecnico".into(), "Hora de técnico", "/h", "Reparaciones y preventivos de «Mantenimiento y turnos».", &c.technician_per_h, plant, this, |c, r| c.technician_per_h = r))
+        .child(rate("cos-falla".into(), "Refacciones por falla", "", "Partes y servicio externo de cada falla.", &c.per_failure, plant, this, |c, r| c.per_failure = r))
         .into_any_element()
 }
 
@@ -680,7 +682,10 @@ pub(super) fn settings(
             AccordionItem::new(format!("Indirectos{}", n(c.overheads.len())))
                 .child(overheads(c, plant, can, this, cx)),
         )
-        .item(AccordionItem::new("Merma y entidades").child(others(c, plant, this, cx)))
+        .item(
+            AccordionItem::new("Merma, entidades y mantenimiento")
+                .child(others(c, plant, this, cx)),
+        )
         .into_any_element()
 }
 

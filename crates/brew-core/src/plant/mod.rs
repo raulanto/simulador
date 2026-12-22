@@ -10,7 +10,11 @@ mod editing;
 mod electrical;
 mod interlocks;
 mod inventory;
+mod manufacturing;
 mod operate;
+mod packaging;
+mod packaging_goods;
+mod packaging_line;
 mod piping;
 mod safety;
 mod sequence;
@@ -53,6 +57,10 @@ mod graph_tests;
 mod instrument_tests;
 #[cfg(test)]
 mod lot_rules_tests;
+#[cfg(test)]
+mod manufacturing_tests;
+#[cfg(test)]
+mod packaging_tests;
 #[cfg(test)]
 mod piping_tests;
 #[cfg(test)]
@@ -121,6 +129,10 @@ pub struct Plant {
     piping: piping::Runtime,
     /// Equipos y materiales en el tiempo (ADR 0008).
     stats: crate::stats::PlantStats,
+    /// Fallas, mantenimiento, turnos y OEE (ADR 0012).
+    mfg: crate::manufacturing::Runtime,
+    /// Línea de envasado en marcha (ADR 0013).
+    pack: crate::packaging::LineRun,
 }
 
 impl Plant {
@@ -147,6 +159,8 @@ impl Plant {
             interlocks: Default::default(),
             piping: Default::default(),
             stats: Default::default(),
+            mfg: Default::default(),
+            pack: Default::default(),
             project,
         };
         plant.emit(
@@ -189,6 +203,7 @@ impl Plant {
     /// Borra lo medido (fin del calentamiento de un experimento); la planta sigue igual.
     pub fn reset_stats(&mut self) {
         self.stats.reset();
+        self.mfg.reset(self.sim_time_s);
         if let Some(r) = &mut self.run {
             r.reset_stats();
         }
@@ -255,6 +270,8 @@ impl Plant {
                 offset,
                 gain,
             } => self.calibrate(sensor_id, *offset, *gain),
+            Command::RunMaintenance { plan_id } => self.run_plan_now(plan_id),
+            Command::Packaging(c) => self.packaging_command(c),
         };
         match result {
             Ok((source, kind)) => {

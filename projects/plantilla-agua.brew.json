@@ -1,5 +1,5 @@
 {
-  "schema": 22,
+  "schema": 24,
   "name": "Planta de agua simple",
   "mode": "Test",
   "equipment": [
@@ -508,7 +508,8 @@
         "ResetEmergency",
         "EditAlarms",
         "BypassInterlocks",
-        "EditCosts"
+        "EditCosts",
+        "Maintenance"
       ]
     },
     {
@@ -529,7 +530,8 @@
         "ResetEmergency",
         "EditAlarms",
         "BypassInterlocks",
-        "EditCosts"
+        "EditCosts",
+        "Maintenance"
       ]
     }
   ],

@@ -57,6 +57,27 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             to: costs.clone(),
         });
     }
+    if let EditCommand::SetManufacturing { manufacturing } = command {
+        if let Some(why) = crate::manufacturing::problems(p, manufacturing)
+            .into_iter()
+            .next()
+        {
+            return Err(CommandError::InvalidParameter(why));
+        }
+        return Ok(Edit::Manufacturing {
+            from: Box::new(p.manufacturing.clone()),
+            to: manufacturing.clone(),
+        });
+    }
+    if let EditCommand::SetPackaging { packaging } = command {
+        if let Some(why) = crate::packaging::problems(p, packaging).into_iter().next() {
+            return Err(CommandError::InvalidParameter(why));
+        }
+        return Ok(Edit::Packaging {
+            from: Box::new(p.packaging.clone()),
+            to: packaging.clone(),
+        });
+    }
     match command {
         EditCommand::AddEquipment {
             component_id,

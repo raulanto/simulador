@@ -16,15 +16,18 @@ pub enum Category {
     Queues,
     Processes,
     Inventory,
+    /// OEE, fallas y paros por equipo (ADR 0012).
+    Oee,
 }
 
 impl Category {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Entities,
         Self::Resources,
         Self::Queues,
         Self::Processes,
         Self::Inventory,
+        Self::Oee,
     ];
 
     pub fn label(self) -> &'static str {
@@ -34,6 +37,7 @@ impl Category {
             Self::Queues => "Colas",
             Self::Processes => "Procesos",
             Self::Inventory => "Inventario",
+            Self::Oee => "OEE y paros",
         }
     }
 }
@@ -76,7 +80,7 @@ impl Report {
         self.rows.iter().filter(move |r| r.category == c)
     }
 
-    fn push(
+    pub(super) fn push(
         &mut self,
         category: Category,
         id: &str,
@@ -103,6 +107,7 @@ fn tag(c: Category) -> &'static str {
         Category::Queues => "cola",
         Category::Processes => "paso",
         Category::Inventory => "inv",
+        Category::Oee => "oee",
     }
 }
 
@@ -187,6 +192,20 @@ fn equipment(r: &mut Report, id: &ElementId, tag: &str, s: &EquipmentStats) {
         tag,
         ("Bloqueado o esperando", "retenido", "%"),
         held,
+    );
+    r.push(
+        c,
+        &id.0,
+        tag,
+        ("En mantenimiento", "mantenimiento", "%"),
+        pct(EquipmentState::Maintenance),
+    );
+    r.push(
+        c,
+        &id.0,
+        tag,
+        ("Fuera de turno", "fuera_turno", "%"),
+        pct(EquipmentState::OffShift),
     );
     r.push(
         c,
@@ -331,6 +350,7 @@ pub fn report(plant: &Plant, sequence: Option<&ElementId>) -> Report {
         let s = plant.stats().equipment.get(&e.id).unwrap_or(&blank);
         equipment(&mut out, &e.id, &e.tag, s);
     }
+    super::oee_rows::rows(&mut out, plant);
     for m in &p.inventory.materials {
         let c = Category::Inventory;
         let s = plant

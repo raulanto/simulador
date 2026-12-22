@@ -158,6 +158,39 @@ fn formulas_evaluate_with_the_plant() {
 }
 
 #[test]
+fn manufacturing_orders() {
+    let mut p = crate::test_support::store_project();
+    assert!(matches!(parse("oee", &p), Ok(Request::Oee(None))));
+    assert!(matches!(parse("oee TK-101", &p), Ok(Request::Oee(Some(id))) if id == "tk-101"));
+    assert!(parse("oee XX-1", &p).is_err());
+    assert!(matches!(
+        parse("mantenimiento", &p),
+        Ok(Request::Maintenance)
+    ));
+    assert!(parse("mantenimiento hacer pm-001", &p).is_err());
+    p.manufacturing.plans.push(crate::manufacturing::PmPlan {
+        id: crate::ElementId::new("pm-001"),
+        name: "Limpieza".into(),
+        equipment_id: crate::ElementId::new("tk-101"),
+        trigger: Default::default(),
+        duration_h: 1.0,
+        stops: true,
+        renews: true,
+        enabled: true,
+    });
+    assert!(matches!(
+        parse("mantenimiento hacer limpieza", &p),
+        Ok(Request::Run(crate::Command::RunMaintenance { .. }))
+    ));
+    let plant =
+        crate::plant::Plant::new(p, jiff::Timestamp::UNIX_EPOCH).unwrap_or_else(|e| panic!("{e}"));
+    let lines = super::maintenance_answer(&plant);
+    assert!(lines[0].starts_with("día 1, lunes 08:00"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("Limpieza")));
+    assert!(super::oee_answer(&plant, None)[0].starts_with("Sin datos"));
+}
+
+#[test]
 fn costs_orders() {
     let p = crate::test_support::store_project();
     assert!(matches!(parse("costos", &p), Ok(Request::Costs(None))));

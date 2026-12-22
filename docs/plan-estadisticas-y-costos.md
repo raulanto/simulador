@@ -137,6 +137,8 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
 
 ## Fase F: recursos, turnos, fallas y mantenimiento
 
+*Hecha (ADR 0012, esquema 23).*
+
 - **Recursos**
   - Operadores, herramientas y equipos como recursos con capacidad.
   - Calendario de turnos con capacidad por horario.

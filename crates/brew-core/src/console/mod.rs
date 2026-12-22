@@ -8,12 +8,16 @@ mod cost;
 mod experiment;
 mod formula;
 mod history;
+mod manufacturing;
+mod packaging;
 mod sensor;
 mod stats;
 
 pub use cost::cost_answer;
 pub use formula::{formula_answer, variable_answer};
 pub use history::HistoryRequest;
+pub use manufacturing::{maintenance_answer, oee_answer};
+pub use packaging::answer as packaging_answer;
 pub use stats::answer as stats_answer;
 mod store;
 
@@ -67,6 +71,12 @@ pub enum Request {
     Variable(Option<String>),
     /// Costo de la corrida, o de un lote por su código («lote» es el abierto o el último).
     Costs(Option<String>),
+    /// OEE de todos los equipos o de uno, por id (ADR 0012).
+    Oee(Option<String>),
+    /// Órdenes, planes, técnicos y turnos.
+    Maintenance,
+    /// Estado de la línea de envasado (ADR 0013).
+    Packaging,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,7 +104,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 32] = [
+pub const HELP: [(&str, &str); 35] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -167,11 +177,23 @@ pub const HELP: [(&str, &str); 32] = [
         "costos [lote B-0001]",
         "costo de la corrida, o de un lote, con su desglose y su costo por litro",
     ),
+    (
+        "oee [TAG]",
+        "OEE con disponibilidad, rendimiento y calidad, y el Pareto de paros",
+    ),
+    (
+        "mantenimiento [hacer PLAN]",
+        "órdenes, planes, técnicos y turnos; «hacer» lanza un preventivo ya",
+    ),
+    (
+        "envasado [estado | iniciar [L] | parar]",
+        "línea de envasado máquina por máquina, lo producido y el costo por botella",
+    ),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 35] = [
+const WORDS: [&str; 38] = [
     "encender",
     "apagar",
     "estado",
@@ -207,6 +229,9 @@ const WORDS: [&str; 35] = [
     "fórmula",
     "variable",
     "costos",
+    "oee",
+    "mantenimiento",
+    "envasado",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -262,6 +287,9 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
         "historial" => history::parse(&rest, project),
         "variable" => formula::parse_variable(&rest, project),
         "costos" | "costo" => cost::parse(&rest, project),
+        "oee" => manufacturing::parse_oee(&rest, project),
+        "mantenimiento" => manufacturing::parse_maintenance(&rest, project),
+        "envasado" => packaging::parse(&rest),
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),

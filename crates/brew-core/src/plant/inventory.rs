@@ -130,6 +130,7 @@ impl Plant {
                     received_by: self.user_or_plant(),
                     received_at: self.wall_time,
                     unit_cost: *unit_cost,
+                    batch_id: None,
                 };
                 let kind = MaterialEvent::Received {
                     material: material.name.clone(),

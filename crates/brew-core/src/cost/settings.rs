@@ -238,6 +238,9 @@ pub struct CostSettings {
     pub wait_per_h: Rate,
     /// Costo por hora de una entidad en el sistema, para dar dinero a VA y NVA.
     pub entity_per_h: Rate,
+    /// Hora de técnico en reparaciones y mantenimiento, y refacciones por falla (ADR 0012).
+    pub technician_per_h: Rate,
+    pub per_failure: Rate,
     /// Aviso visible, por ejemplo «valores de ejemplo, no verificados».
     pub note: String,
 }

@@ -31,7 +31,7 @@ pub fn side_from_id(id: &str) -> Option<Side> {
         .map(|(s, ..)| *s)
 }
 
-const SECTIONS: [(Side, &str, IconName, &str); 18] = [
+const SECTIONS: [(Side, &str, IconName, &str); 20] = [
     (
         Side::Projects,
         "proyectos",
@@ -68,6 +68,18 @@ const SECTIONS: [(Side, &str, IconName, &str); 18] = [
     ),
     (Side::Costs, "costos", IconName::DollarSign, "Costos"),
     (
+        Side::Maintenance,
+        "mantenimiento",
+        IconName::Wrench,
+        "Mantenimiento y turnos",
+    ),
+    (
+        Side::Packaging,
+        "envasado",
+        IconName::Package,
+        "Línea de envasado",
+    ),
+    (
         Side::Interlocks,
         "interbloqueos",
         IconName::Shield,
@@ -98,6 +110,8 @@ pub fn page_of(side: Side) -> Option<Sheet> {
         Side::Formulas => Some(Sheet::Formulas),
         Side::Sheets => Some(Sheet::Sheets),
         Side::Costs => Some(Sheet::Costs),
+        Side::Maintenance => Some(Sheet::Maintenance),
+        Side::Packaging => Some(Sheet::Packaging),
         Side::Experiments => Some(Sheet::Experiments),
         _ => None,
     }
@@ -217,6 +231,8 @@ pub fn side_panel(
         | Side::Formulas
         | Side::Sheets
         | Side::Costs
+        | Side::Maintenance
+        | Side::Packaging
         | Side::Materials
         | Side::Batches
         | Side::Users => board(plant, this.clone(), cx).into_any_element(),

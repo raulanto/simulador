@@ -2,12 +2,16 @@
 
 mod access;
 mod describe;
+mod manufacturing;
 mod material;
+mod packaging;
 mod piping;
 mod safety;
 
 pub use access::AccessEvent;
+pub use manufacturing::ManufacturingEvent;
 pub use material::{BatchEvent, MaterialEvent};
+pub use packaging::PackagingEvent;
 pub use piping::PipingEvent;
 pub use safety::SafetyEvent;
 
@@ -276,6 +280,10 @@ pub enum EventKind {
     Access(AccessEvent),
     Safety(SafetyEvent),
     Piping(PipingEvent),
+    /// Fallas, mantenimiento y turnos (ADR 0012).
+    Manufacturing(ManufacturingEvent),
+    /// Línea de envasado (ADR 0013).
+    Packaging(PackagingEvent),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

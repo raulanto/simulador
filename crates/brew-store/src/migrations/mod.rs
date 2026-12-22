@@ -19,6 +19,8 @@ mod v19_a_v20;
 mod v1_a_v2;
 mod v20_a_v21;
 mod v21_a_v22;
+mod v22_a_v23;
+mod v23_a_v24;
 mod v2_a_v3;
 mod v3_a_v4;
 mod v4_a_v5;
@@ -53,6 +55,8 @@ const MIGRATIONS: &[Migration] = &[
     v19_a_v20::migrate,
     v20_a_v21::migrate,
     v21_a_v22::migrate,
+    v22_a_v23::migrate,
+    v23_a_v24::migrate,
 ];
 
 const _: () = assert!(MIGRATIONS.len() + 1 == SCHEMA_VERSION as usize);

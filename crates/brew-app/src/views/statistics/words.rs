@@ -111,5 +111,8 @@ pub fn empty(c: Category) -> &'static str {
             "Aún no hay pasos que medir: inicia una secuencia desde la barra de simulación."
         }
         Category::Inventory => "El almacén no tiene materiales dados de alta.",
+        Category::Oee => {
+            "Ningún equipo tiene fallas, turnos, mantenimiento ni ciclo ideal: configúralos en «Mantenimiento y turnos»."
+        }
     }
 }

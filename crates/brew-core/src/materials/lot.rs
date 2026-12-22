@@ -67,4 +67,7 @@ pub struct Lot {
     /// lo que se consume de este lote.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_cost: Option<f64>,
+    /// Lote de producción del que salió un lote de producto terminado (esquema 24, ADR 0013).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_id: Option<ElementId>,
 }

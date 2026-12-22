@@ -87,6 +87,12 @@ pub enum Command {
         offset: f64,
         gain: f64,
     },
+    /// Hacer ya el mantenimiento de un plan (orden manual, ADR 0012).
+    RunMaintenance {
+        plan_id: ElementId,
+    },
+    /// Empezar o parar la línea de envasado (ADR 0013).
+    Packaging(crate::packaging::PackagingCommand),
 }
 
 /// Edición del plano. Posiciones y tamaños en mm; se ajustan a la cuadrícula.
@@ -344,6 +350,14 @@ pub enum EditCommand {
     SetCosts {
         costs: Box<crate::cost::CostSettings>,
     },
+    /// Fallas, mantenimiento, turnos y ciclos ideales completos (ADR 0012).
+    SetManufacturing {
+        manufacturing: Box<crate::manufacturing::Manufacturing>,
+    },
+    /// La línea de envasado completa (ADR 0013).
+    SetPackaging {
+        packaging: Box<crate::packaging::Packaging>,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -464,7 +478,9 @@ impl EditCommand {
             Self::RemoveSpreadsheet { sheet_id }
             | Self::SetCells { sheet_id, .. }
             | Self::ShiftSheet { sheet_id, .. } => Some(sheet_id),
-            Self::SetCosts { .. } => None,
+            Self::SetCosts { .. } | Self::SetManufacturing { .. } | Self::SetPackaging { .. } => {
+                None
+            }
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

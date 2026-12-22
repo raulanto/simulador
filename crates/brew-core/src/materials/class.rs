@@ -72,7 +72,9 @@ impl MaterialClass {
             MaterialKind::Yeast
             | MaterialKind::Bottle
             | MaterialKind::Cap
-            | MaterialKind::Label => MaterialUnit::Piece,
+            | MaterialKind::Label
+            | MaterialKind::Case
+            | MaterialKind::Packaged => MaterialUnit::Piece,
             _ => MaterialUnit::Kilogram,
         }
     }

@@ -50,6 +50,16 @@ fn lines(r: &CostReport) -> Vec<String> {
             None => "sin litros todavía".into(),
         }
     )];
+    if let Some(b) = r.per_bottle() {
+        let case = r.per_case().map_or(String::new(), |c| {
+            format!(" · {} por caja ({} cajas)", money(c), r.cases)
+        });
+        out.push(format!(
+            "  {} por botella ({} botellas){case}",
+            money(b),
+            r.bottles
+        ));
+    }
     for (c, v) in r.by_concept() {
         out.push(format!("  {}: {}", c.label(), money(v)));
     }

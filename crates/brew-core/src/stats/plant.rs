@@ -12,7 +12,7 @@ use crate::project::Project;
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct EquipmentStats {
     /// s en cada estado, en el orden de `EquipmentState::ALL`.
-    pub state_s: [f64; 5],
+    pub state_s: [f64; 7],
     /// Veces que pasó a encendido.
     pub starts: u32,
     last: Option<EquipmentState>,

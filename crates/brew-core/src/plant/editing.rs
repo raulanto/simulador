@@ -32,6 +32,8 @@ impl Plant {
                 | EditCommand::SetCells { .. }
                 | EditCommand::ShiftSheet { .. }
                 | EditCommand::SetCosts { .. }
+                | EditCommand::SetManufacturing { .. }
+                | EditCommand::SetPackaging { .. }
         ) {
             self.ensure_idle()?;
         }

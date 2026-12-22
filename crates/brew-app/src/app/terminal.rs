@@ -102,6 +102,24 @@ impl PlantWindow {
                     .map(Said::Answer)
                     .collect(),
             ),
+            Request::Oee(id) => Some(
+                brew_core::console::oee_answer(plant, id.as_deref())
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
+            Request::Maintenance => Some(
+                brew_core::console::maintenance_answer(plant)
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
+            Request::Packaging => Some(
+                brew_core::console::packaging_answer(plant)
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
             Request::Stats(tag) => Some(
                 brew_core::console::stats_answer(plant, tag.as_deref())
                     .into_iter()

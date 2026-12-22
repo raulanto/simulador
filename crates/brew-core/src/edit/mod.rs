@@ -189,6 +189,16 @@ pub enum Edit {
         from: Box<crate::cost::CostSettings>,
         to: Box<crate::cost::CostSettings>,
     },
+    /// Fallas, mantenimiento y turnos antes y después.
+    Manufacturing {
+        from: Box<crate::manufacturing::Manufacturing>,
+        to: Box<crate::manufacturing::Manufacturing>,
+    },
+    /// Línea de envasado antes y después.
+    Packaging {
+        from: Box<crate::packaging::Packaging>,
+        to: Box<crate::packaging::Packaging>,
+    },
     /// Variables y hojas antes y después.
     Formulas {
         label: String,
@@ -348,6 +358,8 @@ impl Edit {
                 to: from,
             },
             Self::Costs { from, to } => Self::Costs { from: to, to: from },
+            Self::Manufacturing { from, to } => Self::Manufacturing { from: to, to: from },
+            Self::Packaging { from, to } => Self::Packaging { from: to, to: from },
             Self::Formulas { label, from, to } => Self::Formulas {
                 label: format!("Deshacer: {label}"),
                 from: to,

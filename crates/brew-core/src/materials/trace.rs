@@ -44,6 +44,14 @@ impl Inventory {
         out
     }
 
+    /// Lotes de producto terminado que salieron de un lote de producción.
+    pub fn produced_from(&self, batch: &ElementId) -> Vec<&super::Lot> {
+        self.lots
+            .iter()
+            .filter(|l| l.batch_id.as_ref() == Some(batch))
+            .collect()
+    }
+
     /// Hacia adelante: en qué lotes de cerveza se usó un lote del proveedor, por su código
     /// de proveedor o por el lote interno.
     pub fn trace_forward(&self, lot: &str) -> Vec<Trace> {

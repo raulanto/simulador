@@ -110,6 +110,10 @@ pub enum Sheet {
     Sheets,
     /// Costos de la corrida y de los lotes, escenarios y tarifas (ADR 0011).
     Costs,
+    /// Fallas, mantenimiento, turnos y OEE (ADR 0012).
+    Maintenance,
+    /// Línea de envasado (ADR 0013).
+    Packaging,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).

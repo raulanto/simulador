@@ -65,7 +65,18 @@ fn tiles(r: &CostReport, cx: &App) -> AnyElement {
             "Costo por litro",
             r.per_liter().map_or("—".into(), money),
             format!("{:.1} L", r.liters),
-            "Total entre los litros medidos en el tanque de servicio, o los esperados de la receta si aún no hay medida. Con envasado será por botella.",
+            "Total entre los litros medidos en el tanque de servicio, o los esperados de la receta si aún no hay medida.",
+            cx,
+        ))
+        .child(tile(
+            "cos-t-botella",
+            "Costo por botella",
+            r.per_bottle().map_or("—".into(), money),
+            match r.per_case() {
+                Some(c) => format!("{} botellas · {} por caja", r.bottles, money(c)),
+                None => format!("{} botellas", r.bottles),
+            },
+            "Total entre las botellas buenas que entraron como producto terminado (línea de envasado, ADR 0013).",
             cx,
         ))
         .child(tile(

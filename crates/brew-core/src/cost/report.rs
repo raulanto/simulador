@@ -18,10 +18,12 @@ pub enum Concept {
     Overhead,
     Waiting,
     EntityTime,
+    /// Reparaciones y mantenimiento (ADR 0012).
+    Maintenance,
 }
 
 impl Concept {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Materials,
         Self::Scrap,
         Self::Energy,
@@ -33,6 +35,7 @@ impl Concept {
         Self::Overhead,
         Self::Waiting,
         Self::EntityTime,
+        Self::Maintenance,
     ];
 
     pub fn label(self) -> &'static str {
@@ -48,6 +51,7 @@ impl Concept {
             Self::Overhead => "Indirectos",
             Self::Waiting => "Espera de entidades",
             Self::EntityTime => "Tiempo de entidades",
+            Self::Maintenance => "Mantenimiento y reparaciones",
         }
     }
 
@@ -65,6 +69,7 @@ impl Concept {
             Self::Overhead => "indirectos",
             Self::Waiting => "espera",
             Self::EntityTime => "entidades",
+            Self::Maintenance => "mantenimiento",
         }
     }
 
@@ -94,6 +99,11 @@ pub struct CostReport {
     /// Litros producidos (o esperados si aún no hay medida).
     pub liters: f64,
     pub batches: usize,
+    /// Botellas buenas y cajas envasadas (ADR 0013).
+    #[serde(default)]
+    pub bottles: f64,
+    #[serde(default)]
+    pub cases: f64,
     /// Dinero del tiempo de entidades que agrega valor y del que no.
     pub value_added: f64,
     pub non_value_added: f64,
@@ -116,6 +126,15 @@ impl CostReport {
 
     pub fn per_liter(&self) -> Option<f64> {
         (self.liters > 0.0).then(|| self.total() / self.liters)
+    }
+
+    /// Todo el costo entre las botellas buenas (la cerveza ya va dentro).
+    pub fn per_bottle(&self) -> Option<f64> {
+        (self.bottles > 0.0).then(|| self.total() / self.bottles)
+    }
+
+    pub fn per_case(&self) -> Option<f64> {
+        (self.cases > 0.0).then(|| self.total() / self.cases)
     }
 
     /// Parte del total que es recurso ocioso, en %.

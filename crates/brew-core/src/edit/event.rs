@@ -204,6 +204,14 @@ impl Edit {
                 EventKind::MaterialClassAssigned { class: to.clone() },
             ),
             Self::Costs { .. } => (ElementId::new("costos"), EventKind::CostsChanged),
+            Self::Manufacturing { .. } => (
+                ElementId::new("mantenimiento"),
+                EventKind::Manufacturing(crate::event::ManufacturingEvent::Saved),
+            ),
+            Self::Packaging { .. } => (
+                ElementId::new("envasado"),
+                EventKind::Packaging(crate::event::PackagingEvent::Saved),
+            ),
             Self::Formulas { label, .. } => (
                 ElementId::new("formulas"),
                 EventKind::FormulasChanged {

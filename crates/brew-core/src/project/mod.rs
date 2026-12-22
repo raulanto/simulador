@@ -24,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 22;
+pub const SCHEMA_VERSION: u32 = 24;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -103,6 +103,15 @@ pub struct Project {
     /// Moneda y tarifas para costear corridas y lotes (esquema 22, ADR 0011).
     #[serde(default, skip_serializing_if = "crate::cost::CostSettings::is_empty")]
     pub costs: crate::cost::CostSettings,
+    /// Fallas, mantenimiento, turnos y ciclos ideales (esquema 23, ADR 0012).
+    #[serde(
+        default,
+        skip_serializing_if = "crate::manufacturing::Manufacturing::is_empty"
+    )]
+    pub manufacturing: crate::manufacturing::Manufacturing,
+    /// Línea de envasado (esquema 24, ADR 0013).
+    #[serde(default, skip_serializing_if = "crate::packaging::Packaging::is_empty")]
+    pub packaging: crate::packaging::Packaging,
 }
 
 impl Project {
@@ -132,6 +141,8 @@ impl Project {
             experiments: Default::default(),
             formulas: Default::default(),
             costs: Default::default(),
+            manufacturing: Default::default(),
+            packaging: Default::default(),
         }
     }
 
