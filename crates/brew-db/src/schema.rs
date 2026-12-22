@@ -141,6 +141,79 @@ const MIGRATIONS: &[&str] = &[
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
     );",
+    // 4 → 5 (ADR 0009): historial. Corridas interactivas y réplicas de experimentos, lecturas
+    // reducidas por tag con sus agregados por minuto y hora, cambios de estado, eventos y
+    // alarmas, y las corridas de experimentos completas. Las marcas son ms UTC desde 1970.
+    "CREATE TABLE runs (
+        id                TEXT PRIMARY KEY,
+        project_id        TEXT NOT NULL,
+        kind              TEXT NOT NULL,
+        scenario          TEXT NOT NULL DEFAULT '',
+        experiment_id     TEXT,
+        experiment_run_id TEXT,
+        replica           INTEGER,
+        seed              INTEGER NOT NULL,
+        started_ms        INTEGER NOT NULL,
+        ended_ms          INTEGER,
+        sim_s             REAL NOT NULL DEFAULT 0,
+        engine            TEXT NOT NULL,
+        schema            INTEGER NOT NULL,
+        report            TEXT,
+        vals              TEXT
+    );
+    CREATE INDEX runs_project ON runs(project_id, started_ms);
+    CREATE TABLE samples (
+        run_id     TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        tag        TEXT NOT NULL,
+        t_s        REAL NOT NULL,
+        ts_ms      INTEGER NOT NULL,
+        value      REAL,
+        quality    TEXT NOT NULL
+    );
+    CREATE INDEX samples_run ON samples(run_id, tag, t_s);
+    CREATE INDEX samples_time ON samples(project_id, tag, ts_ms);
+    CREATE TABLE samples_minute (
+        run_id TEXT NOT NULL, project_id TEXT NOT NULL, tag TEXT NOT NULL,
+        t_s REAL NOT NULL, ts_ms INTEGER NOT NULL,
+        min REAL NOT NULL, max REAL NOT NULL, avg REAL NOT NULL, last REAL NOT NULL, n INTEGER NOT NULL
+    );
+    CREATE INDEX samples_minute_run ON samples_minute(run_id, tag, t_s);
+    CREATE INDEX samples_minute_time ON samples_minute(project_id, tag, ts_ms);
+    CREATE TABLE samples_hour (
+        run_id TEXT NOT NULL, project_id TEXT NOT NULL, tag TEXT NOT NULL,
+        t_s REAL NOT NULL, ts_ms INTEGER NOT NULL,
+        min REAL NOT NULL, max REAL NOT NULL, avg REAL NOT NULL, last REAL NOT NULL, n INTEGER NOT NULL
+    );
+    CREATE INDEX samples_hour_run ON samples_hour(run_id, tag, t_s);
+    CREATE INDEX samples_hour_time ON samples_hour(project_id, tag, ts_ms);
+    CREATE TABLE state_changes (
+        run_id TEXT NOT NULL, t_s REAL NOT NULL, ts_ms INTEGER NOT NULL,
+        source TEXT NOT NULL, state TEXT NOT NULL
+    );
+    CREATE INDEX state_changes_run ON state_changes(run_id, t_s);
+    CREATE TABLE run_events (
+        run_id TEXT NOT NULL, seq INTEGER NOT NULL, t_s REAL NOT NULL, ts_ms INTEGER NOT NULL,
+        source TEXT NOT NULL, severity TEXT NOT NULL, message TEXT NOT NULL, alarm INTEGER NOT NULL
+    );
+    CREATE INDEX run_events_run ON run_events(run_id, t_s);
+    CREATE TABLE experiment_runs (
+        project_id    TEXT NOT NULL,
+        id            TEXT NOT NULL,
+        experiment_id TEXT NOT NULL,
+        at_ms         INTEGER NOT NULL,
+        document      TEXT NOT NULL,
+        PRIMARY KEY (project_id, id)
+    );
+    CREATE TRIGGER samples_no_update BEFORE UPDATE ON samples
+        BEGIN SELECT RAISE(ABORT, 'las lecturas guardadas no se editan'); END;
+    CREATE TRIGGER run_events_no_update BEFORE UPDATE ON run_events
+        BEGIN SELECT RAISE(ABORT, 'los eventos guardados no se editan'); END;
+    CREATE TRIGGER experiment_runs_no_update BEFORE UPDATE ON experiment_runs
+        BEGIN SELECT RAISE(ABORT, 'las corridas de experimentos no se editan'); END;
+    CREATE TRIGGER experiment_runs_no_delete BEFORE DELETE ON experiment_runs
+        WHEN EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)
+        BEGIN SELECT RAISE(ABORT, 'las corridas de experimentos no se borran'); END;",
 ];
 
 /// Aplica lo que falte y devuelve la versión con la que estaba la base.
@@ -160,6 +233,9 @@ pub(crate) fn migrate(conn: &mut Connection) -> Result<i64, DbError> {
 
 /// Versión desde la que existen las tablas propias (`tables.rs`).
 pub(crate) const TABLES_SINCE: i64 = 3;
+
+/// Versión desde la que existe el historial (ADR 0009).
+pub(crate) const HISTORY_SINCE: i64 = 5;
 
 #[cfg(test)]
 mod tests {

@@ -121,8 +121,11 @@ impl PlantWindow {
         if let Some(editor) = self.editor.take() {
             let _ = editor.update(cx, |_, window, _| window.remove_window());
         }
+        self.close_run();
         self.sim = SimSession::new(&project);
         self.plant = Plant::new(project, Timestamp::now()).map_err(|e| e.to_string());
+        self.history.project_id = id.into();
+        self.history_ui = Default::default();
         self.selected = None;
         self.picked.clear();
         self.sequence = None;
@@ -280,6 +283,10 @@ impl PlantWindow {
     pub fn attach(&mut self, db: Option<Db>) {
         if db.is_some() {
             self.screen = super::Screen::Welcome;
+        }
+        if let Some(db) = &db {
+            self.history =
+                super::history::Recorder::with_base(db.ws.borrow().path(), &db.project_id);
         }
         self.db = db;
         self.restore_app_ui();

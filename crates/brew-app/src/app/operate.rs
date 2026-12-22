@@ -13,7 +13,11 @@ impl PlantWindow {
         let Ok(plant) = &mut self.plant else {
             return polled;
         };
-        self.sim.advance(plant, real_s) || polled
+        let ran = self.sim.advance(plant, real_s, &mut self.history);
+        if let Some(e) = self.history.take_error() {
+            self.status = Some(format!("El historial no se pudo escribir: {e}"));
+        }
+        ran || polled
     }
 
     pub fn toggle_running(&mut self) {
@@ -26,6 +30,7 @@ impl PlantWindow {
 
     /// Recipientes vacíos, tiempo en cero y la planta en E0; el plano y la bitácora quedan.
     pub fn reset_simulation(&mut self) {
+        self.close_run();
         self.run(Command::ResetSimulation);
         if let Ok(plant) = &self.plant {
             self.sim = SimSession::new(&plant.project);
@@ -52,7 +57,26 @@ impl PlantWindow {
         if let Ok(plant) = &mut self.plant
             && plant.project.mode != brew_core::Mode::Real
         {
-            self.sim.step(plant);
+            self.sim.step(plant, &mut self.history);
+            self.history.flush();
+        }
+    }
+}
+
+impl PlantWindow {
+    /// Cierra la corrida del historial con su reporte, y purga lo vencido (ADR 0009).
+    pub fn close_run(&mut self) {
+        let Ok(plant) = &self.plant else { return };
+        if self.history.recording().is_none() {
+            return;
+        }
+        self.history.close(plant, self.sim.time_s());
+        if let Some(db) = &self.db {
+            let now = jiff::Timestamp::now().as_millisecond();
+            let s = &plant.project.settings.history;
+            if let Err(e) = db.ws.borrow_mut().purge(&db.project_id, s, now) {
+                self.status = Some(format!("No se pudo purgar el historial: {e}"));
+            }
         }
     }
 }

@@ -5,6 +5,7 @@
 
 mod fields;
 mod general;
+mod history;
 mod people;
 mod pick;
 mod store;
@@ -30,7 +31,13 @@ fn page(step: Step, w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> An
     match step {
         Step::General => general::general(w, this, cx).into_any_element(),
         Step::Template => pick::template(w, this, cx).into_any_element(),
-        Step::Simulation => general::simulation(w, this, cx).into_any_element(),
+        Step::Simulation => div()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .child(general::simulation(w, this, cx))
+            .child(history::history(w, this, cx))
+            .into_any_element(),
         Step::Plan => general::plan(w, this).into_any_element(),
         Step::Catalog => pick::catalog(w, this, cx).into_any_element(),
         Step::Store => store::store(w, this).into_any_element(),

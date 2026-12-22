@@ -65,7 +65,7 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
   - Una cola M/M/1 con semilla fija da el largo y la espera de la teoría, dentro del intervalo.
   - La utilización de un recurso con servicio fijo es exacta.
 
-## Fase C: historial que se guarda
+## Fase C: historial que se guarda *(hecha, ADR 0009, esquema 20, base versión 5)*
 
 - **Base de datos** (`brew-db`, versión 5): tablas `runs` (experimento, réplica, semilla, versión del proyecto, fecha y duración), `run_stats` (variable, valor e intervalo) y `samples`.
   - `samples` guarda las lecturas de sensores y variables con **reducción de datos** (cada N s, o solo cuando el cambio pasa de una banda).

@@ -129,7 +129,7 @@ pub(crate) fn drop_project(tx: &Transaction, id: &str) -> Result<(), DbError> {
     for t in REBUILT.iter().chain(&["movements"]) {
         tx.execute(&format!("DELETE FROM {t} WHERE project_id = ?1"), [id])?;
     }
-    Ok(())
+    crate::history::drop_project(tx, id)
 }
 
 /// Un lote como queda en su tabla.

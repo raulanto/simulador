@@ -14,6 +14,9 @@ mod drag;
 pub mod experiment;
 mod experiment_report;
 mod export;
+pub mod history;
+mod history_console;
+mod history_ui;
 pub mod home;
 mod instrument_edit;
 pub mod interlock_edit;
@@ -139,6 +142,7 @@ pub enum Side {
     Board,
     Experiments,
     Statistics,
+    History,
     Catalog,
     Layers,
     Materials,
@@ -226,6 +230,10 @@ pub struct PlantWindow {
     pub open_editor: Option<ElementId>,
     /// Base del espacio de trabajo y proyecto abierto; `None` si se abrió un archivo suelto.
     pub db: Option<workspace::Db>,
+    /// Graba la corrida interactiva en el historial (ADR 0009).
+    pub history: history::Recorder,
+    /// Pestaña Historial: filtros, corridas elegidas y tendencia.
+    pub history_ui: history_ui::HistoryUi,
     pub screen: Screen,
     pub home: home::Home,
     pub setup: setup::Setup,
@@ -320,6 +328,8 @@ impl PlantWindow {
             editor: None,
             open_editor: None,
             db: None,
+            history: Default::default(),
+            history_ui: Default::default(),
             screen: Screen::Editor,
             home: Default::default(),
             setup: Default::default(),

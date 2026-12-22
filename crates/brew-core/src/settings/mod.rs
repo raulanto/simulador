@@ -168,6 +168,8 @@ pub struct Settings {
     pub alerts: Alerts,
     /// Unidades de visualización (esquema 10).
     pub units: Units,
+    /// Historial: reducción de datos y retención (esquema 20, ADR 0009).
+    pub history: crate::history::HistorySettings,
 }
 
 impl Settings {

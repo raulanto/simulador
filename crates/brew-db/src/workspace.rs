@@ -8,6 +8,8 @@ use crate::error::DbError;
 
 pub struct Workspace {
     pub(crate) conn: Connection,
+    /// Archivo de la base; `None` en memoria (sin escritor del historial).
+    path: Option<PathBuf>,
 }
 
 /// `BREW_DB` si está definida; si no, `%APPDATA%\brew-sim\workspace.db` (o `~/.local/share`).
@@ -27,19 +29,32 @@ impl Workspace {
         if let Some(dir) = path.as_ref().parent() {
             std::fs::create_dir_all(dir).map_err(brew_store::StoreError::from)?;
         }
-        Self::ready(Connection::open(path)?)
+        let mut ws = Self::ready(Connection::open(&path)?)?;
+        ws.path = Some(path.as_ref().to_path_buf());
+        Ok(ws)
     }
 
     pub fn in_memory() -> Result<Self, DbError> {
         Self::ready(Connection::open_in_memory()?)
     }
 
+    /// Archivo de la base, para abrir el escritor del historial.
+    pub fn path(&self) -> Option<&Path> {
+        self.path.as_deref()
+    }
+
     fn ready(mut conn: Connection) -> Result<Self, DbError> {
         conn.pragma_update(None, "foreign_keys", true)?;
+        // WAL: el escritor del historial y la ventana usan la base a la vez (ADR 0009).
+        let _: String = conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         let was = crate::schema::migrate(&mut conn)?;
-        let mut ws = Self { conn };
+        let mut ws = Self { conn, path: None };
         if was < crate::schema::TABLES_SINCE {
             ws.resync_all()?;
+        }
+        if was > 0 && was < crate::schema::HISTORY_SINCE {
+            ws.link_experiment_runs()?;
         }
         ws.seed()?;
         Ok(ws)

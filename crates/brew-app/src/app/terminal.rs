@@ -159,6 +159,10 @@ impl PlantWindow {
                 Ok(text) => Said::Answer(text),
                 Err(e) => Said::Error(e),
             }]),
+            Request::History(r) => Some(match self.history_answer(r) {
+                Ok(lines) => lines.into_iter().map(Said::Answer).collect(),
+                Err(e) => vec![Said::Error(e)],
+            }),
             Request::ExperimentStatus => Some(
                 self.experiment_status()
                     .into_iter()

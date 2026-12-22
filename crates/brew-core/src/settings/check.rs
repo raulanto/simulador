@@ -112,6 +112,13 @@ impl Settings {
                 "la histéresis va de 0 en adelante",
             ));
         }
+        for (field, text) in self.history.problems() {
+            out.push(Problem {
+                section: "simulacion",
+                field,
+                text,
+            });
+        }
         out
     }
 }

@@ -101,6 +101,8 @@ pub enum Sheet {
     Experiments,
     /// Reporte de estadísticas de la corrida (ADR 0008).
     Statistics,
+    /// Corridas guardadas, comparación y tendencias (ADR 0009).
+    History,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).

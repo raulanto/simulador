@@ -92,6 +92,9 @@ impl PlantWindow {
             // Lo descartado vuelve a como está en la base.
             let id = db.project_id.clone();
             if let Ok(p) = db.ws.borrow().load(&id) {
+                if let Ok(plant) = &self.plant {
+                    self.history.close(plant, self.sim.time_s());
+                }
                 self.sim = super::session::SimSession::new(&p);
                 self.plant =
                     brew_core::Plant::new(p, jiff::Timestamp::now()).map_err(|e| e.to_string());

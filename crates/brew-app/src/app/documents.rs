@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 26] = [
+    pub const ALL: [Sheet; 27] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -27,6 +27,7 @@ impl Sheet {
         Sheet::LoadList,
         Sheet::Experiments,
         Sheet::Statistics,
+        Sheet::History,
         Sheet::Settings,
         Sheet::Stages,
         Sheet::Warehouses,
@@ -57,6 +58,7 @@ impl Sheet {
             Sheet::LoadList => "doc-lista-cargas",
             Sheet::Experiments => "doc-experimentos",
             Sheet::Statistics => "doc-estadisticas",
+            Sheet::History => "doc-historial",
             Sheet::Settings => "doc-configuracion",
             Sheet::Stages => "doc-etapas",
             Sheet::Warehouses => "doc-almacenes",
@@ -90,6 +92,7 @@ impl Sheet {
             Sheet::LoadList => IconName::Zap,
             Sheet::Experiments => IconName::Dices,
             Sheet::Statistics => IconName::ChartColumn,
+            Sheet::History => IconName::History,
             Sheet::Settings => IconName::Settings,
             Sheet::Stages => IconName::ListChecks,
             Sheet::Warehouses => IconName::Package,
@@ -157,6 +160,7 @@ impl PlantWindow {
             Sheet::LoadList => "Lista de cargas eléctricas".into(),
             Sheet::Experiments => "Experimentos".into(),
             Sheet::Statistics => "Estadísticas".into(),
+            Sheet::History => "Historial".into(),
             Sheet::Settings => format!("Configuración de «{}»", self.setup.np.name),
             Sheet::Stages => "Etapas del proceso".into(),
             Sheet::Warehouses => "Almacenes y ubicaciones".into(),

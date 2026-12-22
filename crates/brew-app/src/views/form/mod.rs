@@ -261,6 +261,7 @@ pub fn open(
         Sheet::LoadList => crate::views::electrical::load_list(w, plant, &this, cx),
         Sheet::Experiments => crate::views::experiments::experiments_page(w, plant, &this, cx),
         Sheet::Statistics => crate::views::statistics::statistics_page(w, plant, &this, cx),
+        Sheet::History => crate::views::history::history_page(w, plant, &this, cx),
         Sheet::Settings => crate::views::setup::settings_sheet(w, &this, cx),
         Sheet::Stages => crate::views::stages::stages_form(w, plant, &this, cx),
         Sheet::Warehouses => crate::views::warehouses::warehouses_form(w, plant, &this, cx),

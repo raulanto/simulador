@@ -4,6 +4,7 @@
 
 mod error;
 mod events;
+pub mod history;
 mod projects;
 mod schema;
 mod summary;

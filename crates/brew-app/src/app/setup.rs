@@ -224,6 +224,7 @@ impl PlantWindow {
         }
         let Ok(plant) = &self.plant else { return };
         if before.simulation != plant.project.settings.simulation {
+            self.history.close(plant, self.sim.time_s());
             self.sim = SimSession::new(&plant.project);
         }
         self.status = Some("Configuración guardada (Ctrl+S la escribe en la base)".into());

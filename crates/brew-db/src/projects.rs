@@ -65,6 +65,7 @@ impl Workspace {
             return Err(DbError::UnknownProject(id.into()));
         }
         crate::tables::sync(&tx, id, project)?;
+        crate::history::record_all(&tx, id, project)?;
         tx.commit()?;
         Ok(())
     }

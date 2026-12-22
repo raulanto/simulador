@@ -24,6 +24,8 @@ pub struct SimSession {
     pub pushed: u64,
     /// Entidades en el sistema y en cola por paso, para la pestaña Estadísticas.
     pub flow: VecDeque<(f64, f64)>,
+    /// Inicio de la sesión en ms UTC: las marcas del historial parten de aquí.
+    pub start_ms: i64,
 }
 
 impl SimSession {
@@ -32,7 +34,8 @@ impl SimSession {
         let speed = Speed::ALL.into_iter().find(|s| s.factor() == sim.speed);
         let mut driver = SimDriver::new(project, sim.seed, sim.dt_s);
         // Las marcas de las muestras parten de la hora UTC en que se abre la simulación.
-        driver.set_epoch(jiff::Timestamp::now());
+        let now = jiff::Timestamp::now();
+        driver.set_epoch(now);
         Self {
             driver,
             running: false,
@@ -43,6 +46,7 @@ impl SimSession {
             trends: BTreeMap::new(),
             pushed: 0,
             flow: VecDeque::new(),
+            start_ms: now.as_millisecond(),
         }
     }
 
@@ -51,7 +55,12 @@ impl SimSession {
     }
 
     /// Corre los pasos que tocan en `real_s` segundos de reloj. Devuelve si corrió alguno.
-    pub fn advance(&mut self, plant: &mut Plant, real_s: f64) -> bool {
+    pub fn advance(
+        &mut self,
+        plant: &mut Plant,
+        real_s: f64,
+        history: &mut super::history::Recorder,
+    ) -> bool {
         if !self.running || plant.project.mode == Mode::Real {
             return false;
         }
@@ -59,13 +68,16 @@ impl SimSession {
         let steps = self.credit.floor();
         self.credit -= steps;
         for _ in 0..steps as u32 {
-            self.step(plant);
+            self.step(plant, history);
+        }
+        if steps > 0.0 {
+            history.flush();
         }
         steps > 0.0
     }
 
     /// Un paso de simulación, aunque esté detenida (botón «Un paso»).
-    pub fn step(&mut self, plant: &mut Plant) {
+    pub fn step(&mut self, plant: &mut Plant, history: &mut super::history::Recorder) {
         self.driver.mirror(&plant.project);
         self.driver.absorb(plant.log().all());
         let readings = self.driver.step();
@@ -79,6 +91,7 @@ impl SimSession {
         self.pushed += 1;
         plant.tick(self.dt_s, readings, Timestamp::now());
         plant.observe_piping(self.driver.simulation().observations());
+        history.observe(plant, self.time_s(), self.seed, self.start_ms);
         if let Some(r) = plant.run() {
             let queued: u32 = (0..r.stats.len()).map(|i| r.at(i).1).sum();
             if self.flow.len() == TREND_LEN {

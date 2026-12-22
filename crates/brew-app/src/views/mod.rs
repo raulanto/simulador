@@ -15,6 +15,7 @@ pub mod experiments;
 pub mod flow;
 pub(crate) mod form;
 mod help;
+pub mod history;
 mod home;
 mod inspector;
 mod interlocks;

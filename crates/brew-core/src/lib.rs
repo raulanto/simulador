@@ -14,6 +14,7 @@ pub mod equipment;
 pub mod error;
 pub mod event;
 pub mod experiment;
+pub mod history;
 pub mod id;
 pub mod interlock;
 pub mod kpi;

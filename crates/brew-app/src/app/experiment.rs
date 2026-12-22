@@ -294,6 +294,15 @@ impl PlantWindow {
             job.replicas,
             cancelled,
         );
+        // Al historial de la base de una vez (ADR 0009); el documento guarda las últimas 20.
+        if let (Some(db), Ok(plant)) = (&self.db, &self.plant)
+            && let Err(e) =
+                db.ws
+                    .borrow_mut()
+                    .record_experiment_run(&db.project_id, &plant.project, &run)
+        {
+            self.status = Some(format!("La corrida no pasó al historial: {e}"));
+        }
         self.run(Command::Edit(EditCommand::RecordExperimentRun {
             run: Box::new(run),
         }));
