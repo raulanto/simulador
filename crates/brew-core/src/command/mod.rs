@@ -311,6 +311,35 @@ pub enum EditCommand {
     RecordExperimentRun {
         run: Box<crate::experiment::ExperimentRun>,
     },
+    /// Alta o cambio de una variable con nombre (ADR 0010).
+    SetFormula {
+        formula: Box<crate::formula::Formula>,
+    },
+    /// Quita una variable que ninguna otra fórmula usa.
+    RemoveFormula {
+        formula_id: ElementId,
+    },
+    /// Alta de una hoja, o cambio de nombre, tamaño o congelado (sus celdas van con
+    /// `SetCells`); al renombrar se reescriben las referencias a ella.
+    SetSpreadsheet {
+        sheet: Box<crate::formula::Spreadsheet>,
+    },
+    RemoveSpreadsheet {
+        sheet_id: ElementId,
+    },
+    /// Escribe celdas («A1», texto); un texto vacío borra la celda.
+    SetCells {
+        sheet_id: ElementId,
+        cells: Vec<(String, String)>,
+    },
+    /// Inserta (`count > 0`) o quita filas o columnas desde `at` (desde 0), y reescribe las
+    /// referencias del libro.
+    ShiftSheet {
+        sheet_id: ElementId,
+        axis: crate::formula::Axis,
+        at: u32,
+        count: i64,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -425,6 +454,12 @@ impl EditCommand {
             Self::SetExperiment { experiment } => Some(&experiment.id),
             Self::RemoveExperiment { experiment_id } => Some(experiment_id),
             Self::RecordExperimentRun { run } => Some(&run.id),
+            Self::SetFormula { formula } => Some(&formula.id),
+            Self::RemoveFormula { formula_id } => Some(formula_id),
+            Self::SetSpreadsheet { sheet } => Some(&sheet.id),
+            Self::RemoveSpreadsheet { sheet_id }
+            | Self::SetCells { sheet_id, .. }
+            | Self::ShiftSheet { sheet_id, .. } => Some(sheet_id),
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

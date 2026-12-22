@@ -89,6 +89,13 @@ impl PlantWindow {
                 };
                 ok(format!("{} = {}", s.tag, readout::reading(plant, s)))
             }
+            Request::Formula(expr) => ok(brew_core::console::formula_answer(plant, &expr)),
+            Request::Variable(name) => Some(
+                brew_core::console::variable_answer(plant, name.as_deref())
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
             Request::Stats(tag) => Some(
                 brew_core::console::stats_answer(plant, tag.as_deref())
                     .into_iter()

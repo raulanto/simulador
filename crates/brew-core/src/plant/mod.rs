@@ -46,6 +46,8 @@ mod edit_tests;
 #[cfg(test)]
 mod experiment_tests;
 #[cfg(test)]
+mod formula_tests;
+#[cfg(test)]
 mod graph_tests;
 #[cfg(test)]
 mod instrument_tests;
@@ -277,6 +279,7 @@ impl Plant {
             readings: &self.readings,
             elapsed_s,
             sequence_running: self.run.as_ref().is_some_and(|r| !r.status.is_over()),
+            plant: Some(self),
         }
     }
 

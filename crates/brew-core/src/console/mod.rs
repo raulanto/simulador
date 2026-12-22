@@ -5,10 +5,12 @@
 use thiserror::Error;
 
 mod experiment;
+mod formula;
 mod history;
 mod sensor;
 mod stats;
 
+pub use formula::{formula_answer, variable_answer};
 pub use history::HistoryRequest;
 pub use stats::answer as stats_answer;
 mod store;
@@ -57,6 +59,10 @@ pub enum Request {
     Stats(Option<String>),
     /// Historial guardado en la base (ADR 0009).
     History(HistoryRequest),
+    /// Evalúa una fórmula (ADR 0010).
+    Formula(String),
+    /// Una variable del proyecto, o todas.
+    Variable(Option<String>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +90,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 29] = [
+pub const HELP: [(&str, &str); 31] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -145,11 +151,19 @@ pub const HELP: [(&str, &str); 29] = [
         "historial",
         "«historial corridas», «historial exportar CORRIDA», «historial tag TT-101 2026-12-22 2026-12-23»",
     ),
+    (
+        "formula =PROMEDIO(TAG(\"TT-101\";\"promedio\");70)",
+        "evalúa una fórmula con la planta como está (también una línea que empieza con «=»)",
+    ),
+    (
+        "variable NOMBRE",
+        "una variable del proyecto con su valor y quién la usa",
+    ),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 31] = [
+const WORDS: [&str; 34] = [
     "encender",
     "apagar",
     "estado",
@@ -181,9 +195,15 @@ const WORDS: [&str; 31] = [
     "estadisticas",
     "estadísticas",
     "historial",
+    "formula",
+    "fórmula",
+    "variable",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
+    if let Some(r) = formula::parse_line(line) {
+        return r;
+    }
     let mut words = line.split_whitespace();
     let Some(verb) = words.next() else {
         return Err(ConsoleError::Missing("una orden"));
@@ -231,6 +251,7 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
         "experimento" => experiment::parse(&rest, project),
         "estadisticas" | "estadísticas" => stats::parse(&rest, project),
         "historial" => history::parse(&rest, project),
+        "variable" => formula::parse_variable(&rest, project),
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),

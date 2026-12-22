@@ -176,6 +176,7 @@ impl Edit {
             Self::Drawing { to, .. } => project.drawing = (**to).clone(),
             Self::Electrical { to, .. } => project.electrical = (**to).clone(),
             Self::Experiments { to, .. } => project.experiments = (**to).clone(),
+            Self::Formulas { to, .. } => project.formulas = (**to).clone(),
             Self::Stages { to, .. } => {
                 project.stage_defs = to.0.clone();
                 project.stages = to.1.clone();

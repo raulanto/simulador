@@ -45,6 +45,7 @@ fn group(k: &ResponseKind) -> (IconName, &'static str) {
         }
         ResponseKind::Stock { .. } => (IconName::Box, "Existencias"),
         ResponseKind::Statistic { .. } => (IconName::ChartBar, "Estadística"),
+        ResponseKind::Formula { .. } => (IconName::SquareFunction, "Fórmula"),
         _ => (IconName::Activity, "Indicador del proceso"),
     }
 }
@@ -202,6 +203,23 @@ pub(super) fn responses(
                                 label,
                             )
                         }),
+                    can,
+                    this,
+                    add,
+                ))
+                .child(menu(
+                    "exp-agregar-formula",
+                    "+ Fórmula",
+                    // Las variables con nombre de la pestaña Fórmulas, medidas al final de la réplica.
+                    p.formulas.variables.iter().map(|f| {
+                        (
+                            ResponseKind::Formula {
+                                expr: f.name.clone(),
+                                label: f.name.clone(),
+                            },
+                            f.name.clone(),
+                        )
+                    }),
                     can,
                     this,
                     add,

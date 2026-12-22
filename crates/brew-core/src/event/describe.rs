@@ -101,7 +101,8 @@ impl EventKind {
             Self::SimulationReset => "Simulación reiniciada: todo apagado, primera etapa".into(),
             Self::DrawingChanged { label }
             | Self::ElectricalChanged { label }
-            | Self::ExperimentsChanged { label } => label.clone(),
+            | Self::ExperimentsChanged { label }
+            | Self::FormulasChanged { label } => label.clone(),
             Self::CircuitTripped { reason, loads } => format!(
                 "{source}: disparó la protección ({reason}); sin tensión: {}",
                 if loads.is_empty() {

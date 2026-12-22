@@ -83,6 +83,8 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
 
 ## Fase D: motor de fórmulas y hojas de cálculo
 
+*Hecha (ADR 0010, esquema 21).* La hoja usa una cuadrícula propia y no el `DataGrid` de Ely, que calcula con su propio motor; .xlsx sigue pendiente.
+
 - **Motor en el dominio** (`brew-core/src/formula/`, propio y sin dependencias nuevas, como pide la regla del crate)
   - Analizador y evaluador con errores tipados, sin `unwrap`, y detección de ciclos.
   - Variables con nombre:

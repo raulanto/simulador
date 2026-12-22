@@ -124,3 +124,35 @@ fn parses_store_batch_and_user_orders() {
         Err(ConsoleError::UnknownTag("L-9".into()))
     );
 }
+
+#[test]
+fn formulas_evaluate_with_the_plant() {
+    let mut p = crate::test_support::project();
+    p.formulas.variables.push(crate::formula::Formula::new(
+        ElementId::new("v-1"),
+        "doble",
+        "=2*21",
+    ));
+    assert!(matches!(
+        parse("formula =PROMEDIO(1; 2)", &p),
+        Ok(Request::Formula(e)) if e == "=PROMEDIO(1; 2)"
+    ));
+    assert!(matches!(parse(" =1+1", &p), Ok(Request::Formula(e)) if e == "=1+1"));
+    assert!(matches!(
+        parse("fórmula", &p),
+        Err(ConsoleError::Missing(_))
+    ));
+    assert!(matches!(parse("variable DOBLE", &p), Ok(Request::Variable(Some(n))) if n == "doble"));
+    assert!(matches!(
+        parse("variable nada", &p),
+        Err(ConsoleError::Invalid(_))
+    ));
+    let Ok(plant) = crate::plant::Plant::new(p, jiff::Timestamp::UNIX_EPOCH) else {
+        panic!("planta")
+    };
+    assert_eq!(super::formula_answer(&plant, "=doble/2"), "=doble/2 → 21");
+    assert!(super::formula_answer(&plant, "=1/0").contains("#DIV/0!: división entre cero"));
+    let v = super::variable_answer(&plant, Some("doble"));
+    assert_eq!(v[0], "doble = 42");
+    assert_eq!(v.last().map(String::as_str), Some("Nadie la usa"));
+}

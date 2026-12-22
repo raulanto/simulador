@@ -1,5 +1,5 @@
 {
-  "schema": 20,
+  "schema": 21,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -4434,6 +4434,27 @@
         "cable": { "section_mm2": 1.5, "length_m": 10.0 },
         "loads": ["ch-200"],
         "tripped": false
+      }
+    ]
+  },
+  "formulas": {
+    "variables": [
+      { "id": "var-001", "name": "diferencia_herms", "expr": "TAG(\"TT-101\")-TAG(\"TT-102\")", "unit": "°C", "description": "Cuánto más caliente está el agua del HLT que el macerado" },
+      { "id": "var-002", "name": "energia_lote", "expr": "SI.ERROR(KPI(\"energia\");0)", "unit": "kWh", "description": "Energía del lote abierto o del último", "kpi": true }
+    ],
+    "sheets": [
+      {
+        "id": "hoja-001",
+        "name": "Resumen",
+        "rows": 30,
+        "cols": 8,
+        "cells": {
+          "A1": "Concepto", "B1": "Valor", "C1": "Unidad",
+          "A2": "Macerado", "B2": "=TAG(\"TT-102\")", "C2": "°C",
+          "A3": "HLT", "B3": "=TAG(\"TT-101\")", "C3": "°C",
+          "A4": "Diferencia", "B4": "=B3-B2", "C4": "°C",
+          "A5": "Energía del lote", "B5": "=energia_lote", "C5": "kWh"
+        }
       }
     ]
   }

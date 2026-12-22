@@ -44,6 +44,9 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
     if let Some(edit) = super::experiment::plan_experiments(command, p) {
         return edit;
     }
+    if let Some(edit) = super::formula::plan_formulas(command, p) {
+        return edit;
+    }
     match command {
         EditCommand::AddEquipment {
             component_id,

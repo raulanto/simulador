@@ -31,7 +31,7 @@ pub fn side_from_id(id: &str) -> Option<Side> {
         .map(|(s, ..)| *s)
 }
 
-const SECTIONS: [(Side, &str, IconName, &str); 15] = [
+const SECTIONS: [(Side, &str, IconName, &str); 17] = [
     (
         Side::Projects,
         "proyectos",
@@ -54,6 +54,18 @@ const SECTIONS: [(Side, &str, IconName, &str); 15] = [
         "Estadísticas",
     ),
     (Side::History, "historial", IconName::History, "Historial"),
+    (
+        Side::Formulas,
+        "formulas",
+        IconName::SquareFunction,
+        "Fórmulas",
+    ),
+    (
+        Side::Sheets,
+        "hojas",
+        IconName::FileSpreadsheet,
+        "Hojas de cálculo",
+    ),
     (
         Side::Interlocks,
         "interbloqueos",
@@ -82,6 +94,8 @@ pub fn page_of(side: Side) -> Option<Sheet> {
         Side::Users => Some(Sheet::UsersPage),
         Side::Statistics => Some(Sheet::Statistics),
         Side::History => Some(Sheet::History),
+        Side::Formulas => Some(Sheet::Formulas),
+        Side::Sheets => Some(Sheet::Sheets),
         Side::Experiments => Some(Sheet::Experiments),
         _ => None,
     }
@@ -150,6 +164,18 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                     if side == Side::History {
                         w.history_reload();
                     }
+                    // La primera hoja queda elegida al abrir.
+                    if side == Side::Sheets
+                        && w.formulas.sheet.is_none()
+                        && let Some(id) = w
+                            .plant
+                            .as_ref()
+                            .ok()
+                            .and_then(|p| p.project.formulas.sheets.first())
+                            .map(|s| s.id.clone())
+                    {
+                        w.sheet_pick(id, cx);
+                    }
                     if let Some(page) = page_of(side) {
                         w.open_page(page);
                     }
@@ -186,6 +212,8 @@ pub fn side_panel(
         Side::Experiments
         | Side::Statistics
         | Side::History
+        | Side::Formulas
+        | Side::Sheets
         | Side::Materials
         | Side::Batches
         | Side::Users => board(plant, this.clone(), cx).into_any_element(),

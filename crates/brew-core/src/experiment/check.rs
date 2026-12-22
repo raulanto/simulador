@@ -50,6 +50,11 @@ pub fn field_problems(p: &Project, e: &Experiment) -> Vec<(&'static str, String)
         {
             out.push(("responses", format!("no hay material {material_id}")));
         }
+        if let Some(src) = r.formula()
+            && let Err(e) = crate::formula::parse(src)
+        {
+            out.push(("responses", format!("fórmula: {e}")));
+        }
     }
     for o in &e.overrides {
         if let super::Override::Power {

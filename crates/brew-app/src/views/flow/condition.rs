@@ -1,10 +1,10 @@
 //! Fila de una condición del nodo: sensor, comparador y valor en su unidad y dentro de su rango
-//! (con la lectura actual), tiempo en el paso, o equipo y estado.
+//! (con la lectura actual), tiempo en el paso, equipo y estado, o una fórmula (ADR 0010).
 
 use brew_core::{Condition, ElementId, EquipmentState, Plant};
 use ely_gpui_component::{
     buttons::IconButton,
-    forms::{Choice, NumberInput, Select},
+    forms::{Choice, InlineEdit, NumberInput, Select},
     primitives::IconName,
     theme::ActiveTheme,
 };
@@ -235,6 +235,34 @@ pub fn condition_row(
                             };
                         }
                     })),
+                )
+                .into_any_element()
+        }
+        Condition::Formula { expr } => {
+            let commit = change(this, id, k, |c, v| {
+                if let Condition::Formula { expr } = c {
+                    *expr = v;
+                }
+            });
+            // El motivo del error sale bajo el campo; se guarda igual, como las demás.
+            let error = brew_core::formula::parse(expr).err().map(|e| e.to_string());
+            row()
+                .flex_1()
+                .items_start()
+                .child(div().text_sm().child("Fórmula"))
+                .child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            InlineEdit::new(("formula", k), expr.clone())
+                                .placeholder("TAG(\"TT-101\")>=65")
+                                .on_commit(move |v, w, cx| commit(v.to_string(), w, cx)),
+                        )
+                        .children(
+                            error.map(|e| div().text_xs().text_color(colors.danger).child(e)),
+                        ),
                 )
                 .into_any_element()
         }

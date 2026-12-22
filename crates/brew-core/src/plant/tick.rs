@@ -20,5 +20,6 @@ impl Plant {
         self.advance_sequence(dt_s);
         self.advance_stage();
         self.stats.observe(&self.project, dt_s);
+        self.stats.observe_readings(&self.readings, dt_s);
     }
 }

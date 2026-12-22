@@ -14,6 +14,7 @@ mod drag;
 pub mod experiment;
 mod experiment_report;
 mod export;
+pub mod formulas;
 pub mod history;
 mod history_console;
 mod history_ui;
@@ -38,6 +39,7 @@ mod sequence_edit;
 pub mod sequence_window;
 pub mod session;
 pub mod setup;
+pub mod sheets;
 mod snap;
 pub mod stage_edit;
 pub mod store_form;
@@ -143,6 +145,8 @@ pub enum Side {
     Experiments,
     Statistics,
     History,
+    Formulas,
+    Sheets,
     Catalog,
     Layers,
     Materials,
@@ -194,6 +198,8 @@ pub struct PlantWindow {
     pub pid: pid::PidState,
     /// Experimentos: borrador y corrida en marcha.
     pub experiments: experiment::ExperimentUi,
+    /// Variable en edición y hoja abierta (ADR 0010).
+    pub formulas: formulas::FormulaUi,
     /// Categoría elegida en la pestaña Estadísticas (`stats::Category::ALL`).
     pub stats_tab: usize,
     /// Vista del panel derecho, elegida en su barra de iconos.
@@ -312,6 +318,7 @@ impl PlantWindow {
             pid: Default::default(),
             right: Default::default(),
             experiments: Default::default(),
+            formulas: Default::default(),
             stats_tab: 0,
             force_confirm: None,
             step_confirm: false,

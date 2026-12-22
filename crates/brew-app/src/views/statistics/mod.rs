@@ -25,8 +25,8 @@ use crate::views::{form, format};
 
 /// Una tarjeta de cifra: etiqueta, valor ya formateado, contexto y ayuda al pasar el mouse.
 /// shortcut: propia y no `KpiCard` porque el número animado de Ely sale con punto decimal.
-fn tile(
-    id: &'static str,
+pub(crate) fn tile(
+    id: impl Into<gpui::ElementId>,
     label: &str,
     value: String,
     caption: String,

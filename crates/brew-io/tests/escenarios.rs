@@ -169,3 +169,28 @@ fn same_seed_same_events_and_other_seed_other_readings() {
     assert_eq!(da.simulation().readings(), db.simulation().readings());
     assert_ne!(da.simulation().readings(), dc.simulation().readings());
 }
+
+#[test]
+fn template_formulas_read_the_plant() {
+    let (mut plant, mut driver) = start(7);
+    for _ in 0..5 {
+        step(&mut plant, &mut driver);
+    }
+    let f = &plant.project.formulas;
+    for v in &f.variables {
+        assert!(
+            brew_core::formula::problems(f, v).is_empty(),
+            "{} tiene problemas",
+            v.name
+        );
+    }
+    let Some(sheet) = f.sheet("Resumen") else {
+        panic!("falta la hoja Resumen")
+    };
+    let env = plant.formula_env();
+    let mut ev = brew_core::formula::Evaluator::new(&env);
+    // B4 = HLT − macerado; con agua a temperatura ambiente es un número, no un error.
+    let b4 = ev.cell(&sheet.name, 1, 3);
+    assert!(b4.as_num().is_ok(), "B4 = {b4:?}");
+    assert!(plant.evaluate("diferencia_herms").as_num().is_ok());
+}

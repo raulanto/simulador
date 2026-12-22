@@ -97,6 +97,7 @@ impl Collector {
                     run.map(|r| r.stats.get(*step).map_or(0.0, |s| s.busy_s))
                 }
                 ResponseKind::Statistic { key, .. } => stats.as_ref().and_then(|s| s.value(key)),
+                ResponseKind::Formula { expr, .. } => plant.evaluate(expr).as_num().ok(),
                 ResponseKind::Stock { material_id } => {
                     Some(plant.project.inventory.on_hand_of(material_id))
                 }

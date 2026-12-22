@@ -54,6 +54,8 @@ pub struct MaterialStats {
 pub struct PlantStats {
     pub equipment: BTreeMap<ElementId, EquipmentStats>,
     pub materials: BTreeMap<ElementId, MaterialStats>,
+    /// Lecturas de cada sensor en el tiempo (para `TAG(…; "promedio")` en las fórmulas).
+    pub sensors: BTreeMap<ElementId, TimeStat>,
     /// s medidos desde el inicio o el último reinicio.
     pub time_s: f64,
     /// Movimientos y lotes vistos la última vez y los niveles que dieron.
@@ -96,6 +98,13 @@ impl PlantStats {
         }
     }
 
+    /// Cada lectura se mantuvo `dt_s`.
+    pub fn observe_readings(&mut self, readings: &crate::readings::Readings, dt_s: f64) {
+        for (id, v) in readings {
+            self.sensors.entry(id.clone()).or_default().add(*v, dt_s);
+        }
+    }
+
     /// Borra lo medido; recuerda el estado de cada equipo para no contar un arranque falso.
     pub fn reset(&mut self) {
         for s in self.equipment.values_mut() {
@@ -110,6 +119,7 @@ impl PlantStats {
                 ..Default::default()
             };
         }
+        self.sensors.clear();
         self.time_s = 0.0;
     }
 }

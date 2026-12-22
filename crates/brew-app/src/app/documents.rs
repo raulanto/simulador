@@ -12,7 +12,7 @@ use super::store_form::Sheet;
 pub const PLAN: &str = "doc-plano";
 
 impl Sheet {
-    pub const ALL: [Sheet; 27] = [
+    pub const ALL: [Sheet; 29] = [
         Sheet::Component,
         Sheet::Instrument,
         Sheet::Receive,
@@ -28,6 +28,8 @@ impl Sheet {
         Sheet::Experiments,
         Sheet::Statistics,
         Sheet::History,
+        Sheet::Formulas,
+        Sheet::Sheets,
         Sheet::Settings,
         Sheet::Stages,
         Sheet::Warehouses,
@@ -59,6 +61,8 @@ impl Sheet {
             Sheet::Experiments => "doc-experimentos",
             Sheet::Statistics => "doc-estadisticas",
             Sheet::History => "doc-historial",
+            Sheet::Formulas => "doc-formulas",
+            Sheet::Sheets => "doc-hojas",
             Sheet::Settings => "doc-configuracion",
             Sheet::Stages => "doc-etapas",
             Sheet::Warehouses => "doc-almacenes",
@@ -93,6 +97,8 @@ impl Sheet {
             Sheet::Experiments => IconName::Dices,
             Sheet::Statistics => IconName::ChartColumn,
             Sheet::History => IconName::History,
+            Sheet::Formulas => IconName::SquareFunction,
+            Sheet::Sheets => IconName::FileSpreadsheet,
             Sheet::Settings => IconName::Settings,
             Sheet::Stages => IconName::ListChecks,
             Sheet::Warehouses => IconName::Package,
@@ -161,6 +167,8 @@ impl PlantWindow {
             Sheet::Experiments => "Experimentos".into(),
             Sheet::Statistics => "Estadísticas".into(),
             Sheet::History => "Historial".into(),
+            Sheet::Formulas => "Fórmulas".into(),
+            Sheet::Sheets => "Hojas de cálculo".into(),
             Sheet::Settings => format!("Configuración de «{}»", self.setup.np.name),
             Sheet::Stages => "Etapas del proceso".into(),
             Sheet::Warehouses => "Almacenes y ubicaciones".into(),

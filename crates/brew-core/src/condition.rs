@@ -27,6 +27,10 @@ pub enum Condition {
     },
     NoEquipmentFault,
     SequenceRunning,
+    /// Fórmula que debe dar VERDADERO (o un número distinto de cero), ADR 0010.
+    Formula {
+        expr: String,
+    },
 }
 
 /// Con qué se evalúa una condición.
@@ -35,6 +39,8 @@ pub struct Context<'a> {
     pub readings: &'a Readings,
     pub elapsed_s: f64,
     pub sequence_running: bool,
+    /// Con la planta, una fórmula lee también estadísticas, KPI y el tiempo de la corrida.
+    pub plant: Option<&'a crate::plant::Plant>,
 }
 
 impl Condition {
@@ -51,6 +57,14 @@ impl Condition {
     pub fn value(&self) -> Option<f64> {
         match self {
             Self::SensorAtLeast { value, .. } | Self::SensorAtMost { value, .. } => Some(*value),
+            _ => None,
+        }
+    }
+
+    /// El texto de la fórmula, si es una.
+    pub fn formula(&self) -> Option<&str> {
+        match self {
+            Self::Formula { expr } => Some(expr),
             _ => None,
         }
     }
@@ -101,6 +115,18 @@ impl Condition {
             },
             Self::SequenceRunning if ctx.sequence_running => Ok(()),
             Self::SequenceRunning => Err("no hay una secuencia en marcha".into()),
+            Self::Formula { expr } => {
+                use crate::formula::{Evaluator, PlantEnv};
+                let env = match ctx.plant {
+                    Some(p) => p.formula_env(),
+                    None => PlantEnv::of_project(ctx.project, ctx.readings),
+                };
+                match Evaluator::new(&env).formula(expr, None).as_bool() {
+                    Ok(true) => Ok(()),
+                    Ok(false) => Err(format!("{} es FALSO", expr.trim_start_matches('='))),
+                    Err(e) => Err(format!("{}: {e}", expr.trim_start_matches('='))),
+                }
+            }
         }
     }
 }
@@ -164,6 +190,7 @@ impl Condition {
             Self::ElapsedAtLeast { seconds } => format!("{seconds:.0} s transcurridos"),
             Self::NoEquipmentFault => "ningún equipo en falla".into(),
             Self::SequenceRunning => "secuencia en marcha".into(),
+            Self::Formula { expr } => format!("fórmula {}", expr.trim_start_matches('=')),
         }
     }
 }

@@ -188,6 +188,10 @@ pub enum EventKind {
     ExperimentsChanged {
         label: String,
     },
+    /// Se guardó o quitó una variable, una hoja o celdas.
+    FormulasChanged {
+        label: String,
+    },
     /// La protección de un circuito disparó (a mano o por sobrecarga) y sus cargas se apagaron.
     CircuitTripped {
         reason: String,

@@ -103,6 +103,10 @@ pub enum Sheet {
     Statistics,
     /// Corridas guardadas, comparación y tendencias (ADR 0009).
     History,
+    /// Variables con nombre, KPIs propios y catálogo de funciones (ADR 0010).
+    Formulas,
+    /// Hojas de cálculo del proyecto (ADR 0010).
+    Sheets,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).
@@ -198,6 +202,7 @@ impl PlantWindow {
         if !self.form.fields.is_empty() {
             return;
         }
+        self.formulas.grid_focus = Some(cx.focus_handle());
         for (key, hint) in RECEIVE
             .iter()
             .chain(&ADJUST)
@@ -218,9 +223,20 @@ impl PlantWindow {
             .chain(super::pid_form::pid_form_fields())
             .chain(super::bank::bank_fields())
             .chain(super::experiment::experiment_fields())
+            .chain(super::formulas::formula_fields())
         {
             let f = cx.new(|cx| {
                 let f = TextInput::new(window, cx).placeholder(hint);
+                // Las fórmulas se colorean mientras se escriben.
+                let f = match key {
+                    super::formulas::FX_EXPR => {
+                        f.highlighter(crate::views::formulas::highlight::formula)
+                    }
+                    super::formulas::SHEET_BAR => {
+                        f.highlighter(crate::views::formulas::highlight::cell)
+                    }
+                    _ => f,
+                };
                 // El texto de una anotación puede tener varias líneas (Mayús+Intro).
                 if key == super::pid_form::MARK_TEXT {
                     f.multi_line(1, 6)
@@ -243,8 +259,31 @@ impl PlantWindow {
                 )
                 .detach();
             }
-            // El banco filtra mientras se escribe.
-            if key == super::bank::SEARCH {
+            // Intro en la barra de la hoja guarda la celda.
+            if key == super::formulas::SHEET_BAR {
+                cx.subscribe(
+                    &f,
+                    |w, _, ev: &ely_gpui_component::forms::InputEvent, cx| match ev {
+                        ely_gpui_component::forms::InputEvent::Submit => {
+                            w.sheet_commit(cx);
+                            cx.notify();
+                        }
+                        ely_gpui_component::forms::InputEvent::Changed => cx.notify(),
+                        _ => {}
+                    },
+                )
+                .detach();
+            }
+            // El banco filtra mientras se escribe; las fórmulas muestran su vista previa.
+            if key == super::bank::SEARCH
+                || matches!(
+                    key,
+                    super::formulas::FX_NAME
+                        | super::formulas::FX_EXPR
+                        | super::formulas::FX_UNIT
+                        | super::formulas::FX_SEARCH
+                )
+            {
                 cx.subscribe(
                     &f,
                     |_, _, ev: &ely_gpui_component::forms::InputEvent, cx| {

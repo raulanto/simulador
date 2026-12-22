@@ -46,6 +46,11 @@ pub enum ResponseKind {
         key: String,
         label: String,
     },
+    /// Fórmula evaluada al terminar la réplica (ADR 0010), con su etiqueta.
+    Formula {
+        expr: String,
+        label: String,
+    },
 }
 
 impl ResponseKind {
@@ -80,12 +85,21 @@ impl ResponseKind {
             Self::NodeEntered { step } => format!("Entradas al paso {}", step + 1),
             Self::NodeBusy { step } => format!("Ocupado en el paso {} (s)", step + 1),
             Self::Statistic { label, .. } => label.clone(),
+            Self::Formula { label, expr } if label.trim().is_empty() => expr.clone(),
+            Self::Formula { label, .. } => label.clone(),
             Self::Stock { material_id } => format!(
                 "Existencias de {}",
                 p.inventory
                     .material(material_id)
                     .map_or(material_id.0.clone(), |m| m.name.clone())
             ),
+        }
+    }
+
+    pub fn formula(&self) -> Option<&str> {
+        match self {
+            Self::Formula { expr, .. } => Some(expr),
+            _ => None,
         }
     }
 

@@ -24,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 20;
+pub const SCHEMA_VERSION: u32 = 21;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -97,6 +97,9 @@ pub struct Project {
         skip_serializing_if = "crate::experiment::Experiments::is_empty"
     )]
     pub experiments: crate::experiment::Experiments,
+    /// Variables con nombre y hojas de cálculo (esquema 21, ADR 0010).
+    #[serde(default, skip_serializing_if = "crate::formula::Formulas::is_empty")]
+    pub formulas: crate::formula::Formulas,
 }
 
 impl Project {
@@ -124,6 +127,7 @@ impl Project {
             drawing: Default::default(),
             electrical: Default::default(),
             experiments: Default::default(),
+            formulas: Default::default(),
         }
     }
 

@@ -25,9 +25,16 @@ pub fn required(command: &Command) -> Option<Permission> {
         Command::Edit(EditCommand::SetAlarms { .. }) => EditAlarms,
         // Correr réplicas es simular, como operar en modo prueba.
         Command::Edit(EditCommand::RecordExperimentRun { .. }) => OperateEquipment,
-        Command::Edit(EditCommand::SetExperiment { .. } | EditCommand::RemoveExperiment { .. }) => {
-            EditRules
-        }
+        Command::Edit(
+            EditCommand::SetExperiment { .. }
+            | EditCommand::RemoveExperiment { .. }
+            | EditCommand::SetFormula { .. }
+            | EditCommand::RemoveFormula { .. }
+            | EditCommand::SetSpreadsheet { .. }
+            | EditCommand::RemoveSpreadsheet { .. }
+            | EditCommand::SetCells { .. }
+            | EditCommand::ShiftSheet { .. },
+        ) => EditRules,
         Command::Edit(
             EditCommand::SetWarehouse { .. }
             | EditCommand::RemoveWarehouse { .. }

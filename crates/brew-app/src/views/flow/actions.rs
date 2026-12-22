@@ -188,6 +188,11 @@ pub fn conditions(
             }))
             .child(add("mas-fallas", "+ Sin fallas", |_, _, _, _| {
                 vec![Condition::NoEquipmentFault]
+            }))
+            .child(add("mas-formula", "+ Fórmula", |_, _, _, _| {
+                vec![Condition::Formula {
+                    expr: "PARAM(\"tiempo_etapa\")>=60".into(),
+                }]
             })),
     )
 }
