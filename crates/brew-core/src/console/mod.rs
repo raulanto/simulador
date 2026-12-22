@@ -4,6 +4,7 @@
 
 use thiserror::Error;
 
+mod experiment;
 mod sensor;
 mod store;
 
@@ -43,6 +44,10 @@ pub enum Request {
     User(Option<UserId>),
     /// Solicitudes de autorización pendientes.
     Requests,
+    /// Corre las réplicas de un experimento (lo hace la interfaz, en hilos aparte).
+    RunExperiment(ElementId),
+    /// Avance de la corrida en marcha y la última corrida de cada experimento.
+    ExperimentStatus,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +75,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 26] = [
+pub const HELP: [(&str, &str); 27] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -119,11 +124,15 @@ pub const HELP: [(&str, &str); 26] = [
     ("traza LOTE", "de dónde vino o a dónde fue un lote"),
     ("usuario", "usuario activo; «usuario supervisor» cambia"),
     ("autorizar", "solicitudes; «autorizar S-001» o «… rechazar»"),
+    (
+        "experimento ejecutar NOMBRE",
+        "corre sus réplicas sin ventana; «experimento estado» muestra el avance",
+    ),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 27] = [
+const WORDS: [&str; 28] = [
     "encender",
     "apagar",
     "estado",
@@ -151,6 +160,7 @@ const WORDS: [&str; 27] = [
     "usuario",
     "autorizar",
     "sensor",
+    "experimento",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -198,6 +208,7 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
                 .ok_or_else(|| ConsoleError::UnknownTag(tag.into()))
         }
         "secuencia" => sequence(&rest, project),
+        "experimento" => experiment::parse(&rest, project),
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),

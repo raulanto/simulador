@@ -299,6 +299,18 @@ pub enum EditCommand {
     RemoveElectrical {
         id: ElementId,
     },
+    /// Alta o cambio de un experimento (ADR 0007).
+    SetExperiment {
+        experiment: Box<crate::experiment::Experiment>,
+    },
+    /// Quita la definición; sus corridas guardadas quedan.
+    RemoveExperiment {
+        experiment_id: ElementId,
+    },
+    /// Guarda una corrida con sus réplicas y su resumen.
+    RecordExperimentRun {
+        run: Box<crate::experiment::ExperimentRun>,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -410,6 +422,9 @@ impl EditCommand {
             Self::SetBoard { board } => Some(&board.id),
             Self::SetCircuit { circuit } => Some(&circuit.id),
             Self::RemoveElectrical { id } => Some(id),
+            Self::SetExperiment { experiment } => Some(&experiment.id),
+            Self::RemoveExperiment { experiment_id } => Some(experiment_id),
+            Self::RecordExperimentRun { run } => Some(&run.id),
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

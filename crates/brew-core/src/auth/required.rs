@@ -23,6 +23,11 @@ pub fn required(command: &Command) -> Option<Permission> {
         | Command::Interlock(InterlockCommand::Reset { .. }) => OperateEquipment,
         Command::Interlock(_) => BypassInterlocks,
         Command::Edit(EditCommand::SetAlarms { .. }) => EditAlarms,
+        // Correr réplicas es simular, como operar en modo prueba.
+        Command::Edit(EditCommand::RecordExperimentRun { .. }) => OperateEquipment,
+        Command::Edit(EditCommand::SetExperiment { .. } | EditCommand::RemoveExperiment { .. }) => {
+            EditRules
+        }
         Command::Edit(
             EditCommand::SetWarehouse { .. }
             | EditCommand::RemoveWarehouse { .. }

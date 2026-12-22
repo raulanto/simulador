@@ -149,6 +149,16 @@ impl PlantWindow {
                     .collect(),
             ),
             Request::Clear => None,
+            Request::RunExperiment(id) => Some(vec![match self.start_experiment(&id) {
+                Ok(text) => Said::Answer(text),
+                Err(e) => Said::Error(e),
+            }]),
+            Request::ExperimentStatus => Some(
+                self.experiment_status()
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
             Request::EditSequence(id) => {
                 self.open_editor = Some(id);
                 ok("Abriendo el editor de secuencias.".into())

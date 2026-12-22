@@ -11,6 +11,8 @@ mod dirty;
 pub mod dock;
 pub mod documents;
 mod drag;
+pub mod experiment;
+mod experiment_report;
 mod export;
 pub mod home;
 mod instrument_edit;
@@ -135,6 +137,7 @@ pub enum Screen {
 pub enum Side {
     Projects,
     Board,
+    Experiments,
     Catalog,
     Layers,
     Materials,
@@ -184,6 +187,8 @@ pub struct PlantWindow {
     pub show_pipe_labels: bool,
     /// Herramientas, capas y estado del dibujo P&ID.
     pub pid: pid::PidState,
+    /// Experimentos: borrador y corrida en marcha.
+    pub experiments: experiment::ExperimentUi,
     /// Vista del panel derecho, elegida en su barra de iconos.
     pub right: right::RightView,
     /// Etapa a la que se pidió forzar en la vista Proceso; el segundo clic confirma.
@@ -289,6 +294,7 @@ impl PlantWindow {
             show_pipe_labels: true,
             pid: Default::default(),
             right: Default::default(),
+            experiments: Default::default(),
             force_confirm: None,
             step_confirm: false,
             show_symbols: true,

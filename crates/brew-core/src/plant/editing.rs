@@ -19,7 +19,15 @@ impl Plant {
         &mut self,
         command: &EditCommand,
     ) -> Result<(ElementId, EventKind), CommandError> {
-        self.ensure_idle()?;
+        // Los experimentos no tocan el plano: se guardan aunque corra una secuencia.
+        if !matches!(
+            command,
+            EditCommand::SetExperiment { .. }
+                | EditCommand::RemoveExperiment { .. }
+                | EditCommand::RecordExperimentRun { .. }
+        ) {
+            self.ensure_idle()?;
+        }
         if let EditCommand::SetStages { defs, .. } = command
             && !defs.iter().any(|d| d.id == self.stage)
         {

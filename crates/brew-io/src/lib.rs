@@ -1,6 +1,7 @@
 //! Una sola interfaz para el modo Prueba y el modo Real.
 
 mod error;
+pub mod experiment;
 mod link;
 mod real;
 mod receiver;

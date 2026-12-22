@@ -11,6 +11,7 @@ mod design;
 mod dock;
 mod documents;
 mod electrical;
+pub mod experiments;
 pub mod flow;
 pub(crate) mod form;
 mod help;

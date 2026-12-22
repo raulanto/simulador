@@ -121,7 +121,7 @@ pub(crate) struct Arrival {
 }
 
 impl SequenceRun {
-    pub(crate) fn new(sequence_id: ElementId, start: usize) -> Self {
+    pub(crate) fn new(sequence_id: ElementId, start: usize, seed: u64) -> Self {
         Self {
             sequence_id: sequence_id.clone(),
             step: start,
@@ -139,7 +139,8 @@ impl SequenceRun {
             others: Vec::new(),
             stats: Vec::new(),
             time_s: 0.0,
-            rng: Rng::seeded(&sequence_id.0),
+            // Una fuente por secuencia y semilla: réplicas distintas, misma réplica igual.
+            rng: Rng::seeded(&format!("{seed}:{}", sequence_id.0)),
             arrivals: Vec::new(),
             stack: Vec::new(),
             next_entity: 2,

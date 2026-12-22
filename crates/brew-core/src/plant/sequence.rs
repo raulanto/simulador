@@ -29,7 +29,11 @@ impl Plant {
             .sequence(id)
             .and_then(|s| s.start_index())
             .unwrap_or(usize::MAX);
-        self.run = Some(SequenceRun::new(id.clone(), start));
+        self.run = Some(SequenceRun::new(
+            id.clone(),
+            start,
+            self.project.settings.simulation.seed,
+        ));
         Ok((id.clone(), EventKind::SequenceStarted { name }))
     }
 

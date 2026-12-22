@@ -98,6 +98,7 @@ pub enum Sheet {
     LineList,
     /// Capa eléctrica: acometida, tableros, circuitos con su carga y validaciones.
     LoadList,
+    Experiments,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).
@@ -212,6 +213,7 @@ impl PlantWindow {
             .chain(super::pid::pid_fields())
             .chain(super::pid_form::pid_form_fields())
             .chain(super::bank::bank_fields())
+            .chain(super::experiment::experiment_fields())
         {
             let f = cx.new(|cx| {
                 let f = TextInput::new(window, cx).placeholder(hint);

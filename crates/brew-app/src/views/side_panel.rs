@@ -32,7 +32,7 @@ pub fn side_from_id(id: &str) -> Option<Side> {
         .map(|(s, ..)| *s)
 }
 
-const SECTIONS: [(Side, &str, IconName, &str); 12] = [
+const SECTIONS: [(Side, &str, IconName, &str); 13] = [
     (
         Side::Projects,
         "proyectos",
@@ -42,6 +42,12 @@ const SECTIONS: [(Side, &str, IconName, &str); 12] = [
     (Side::Board, "tablero", IconName::LayoutDashboard, "Tablero"),
     (Side::Bank, "banco", IconName::Shapes, "Banco de símbolos"),
     (Side::Catalog, "catalogo", IconName::Package, "Catálogo"),
+    (
+        Side::Experiments,
+        "experimentos",
+        IconName::Dices,
+        "Experimentos",
+    ),
     (
         Side::Interlocks,
         "interbloqueos",
@@ -115,6 +121,9 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                     if let Some(page) = page {
                         w.open_page(page);
                     }
+                    if side == Side::Experiments {
+                        w.open_experiments(cx);
+                    }
                 }
                 None => {}
             }
@@ -141,6 +150,9 @@ pub fn side_panel(
         Side::Interlocks => interlocks(w, plant, this.clone(), cx).into_any_element(),
         Side::Help => crate::views::help::help(w, this.clone(), cx).into_any_element(),
         Side::Bank => super::bank::bank(w, this.clone(), cx).into_any_element(),
+        Side::Experiments => {
+            super::experiments::experiments_side(w, plant, this.clone(), cx).into_any_element()
+        }
         Side::Drawing => {
             crate::views::pid::drawing_panel(w, plant, this.clone(), cx).into_any_element()
         }

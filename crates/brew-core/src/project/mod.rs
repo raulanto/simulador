@@ -24,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 17;
+pub const SCHEMA_VERSION: u32 = 18;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -91,6 +91,12 @@ pub struct Project {
         skip_serializing_if = "crate::electrical::Electrical::is_empty"
     )]
     pub electrical: crate::electrical::Electrical,
+    /// Experimentos y sus corridas (esquema 18, ADR 0007).
+    #[serde(
+        default,
+        skip_serializing_if = "crate::experiment::Experiments::is_empty"
+    )]
+    pub experiments: crate::experiment::Experiments,
 }
 
 impl Project {
@@ -117,6 +123,7 @@ impl Project {
             pipe_classes: crate::piping::base_pipe_classes(),
             drawing: Default::default(),
             electrical: Default::default(),
+            experiments: Default::default(),
         }
     }
 

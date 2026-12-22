@@ -203,6 +203,12 @@ impl Edit {
                 material.clone(),
                 EventKind::MaterialClassAssigned { class: to.clone() },
             ),
+            Self::Experiments { label, .. } => (
+                ElementId::new("experimentos"),
+                EventKind::ExperimentsChanged {
+                    label: label.clone(),
+                },
+            ),
             Self::Electrical { label, .. } => (
                 ElementId::new("electrico"),
                 EventKind::ElectricalChanged {

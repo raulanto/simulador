@@ -184,6 +184,10 @@ pub enum EventKind {
     ElectricalChanged {
         label: String,
     },
+    /// Se guardó o quitó un experimento, o se registró una corrida.
+    ExperimentsChanged {
+        label: String,
+    },
     /// La protección de un circuito disparó (a mano o por sobrecarga) y sus cargas se apagaron.
     CircuitTripped {
         reason: String,

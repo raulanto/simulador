@@ -9,10 +9,11 @@ use super::session::SimSession;
 impl PlantWindow {
     /// Lo llama el temporizador de la ventana. Devuelve si hay que repintar.
     pub fn advance(&mut self, real_s: f64) -> bool {
+        let polled = self.poll_experiment();
         let Ok(plant) = &mut self.plant else {
-            return false;
+            return polled;
         };
-        self.sim.advance(plant, real_s)
+        self.sim.advance(plant, real_s) || polled
     }
 
     pub fn toggle_running(&mut self) {

@@ -28,6 +28,7 @@ Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta
 | **Materiales** | Recepción, inspección, almacenes y ubicaciones con traspasos y cuarentena, consumo FIFO o FEFO, clases de material y ajustes, con trazabilidad completa (ver §4). |
 | **Interfaz** | <ul><li>Barra de título propia con el ícono de la app.</li><li>Barra de actividad con un panel por sección.</li><li>Barra de iconos a la derecha con inspector, proceso (etapas paso a paso con sus condiciones y forzar con confirmación en línea), secuencia en marcha y alertas; la etapa actual a la vista en la barra de título.</li><li>Secuencias paso a paso: cada paso hecho, en curso (lo que espera, su tiempo y su límite), falló o pendiente, y en modo prueba «Forzar paso» y «Saltar aquí» con confirmación en línea, también en el panel «Paso a paso» del editor.</li><li>Inspector por secciones.</li><li>Altas y ediciones en pestañas de documento, con punto de «sin guardar».</li><li>Panel inferior tipo terminal: bitácora, alertas, sensores, instrumentos, problemas de diseño, movimientos, KPIs y consola de órdenes.</li><li>Pantalla de inicio con fondo animado de medusas.</li><li>Tema claro y oscuro.</li></ul>Entre sesiones se guardan los paneles, la sección lateral, las pestañas, las capas y el encuadre del plano. |
 | **Secuencias** | Editor en su propia ventana: diagrama de flujo ISO 5807 y módulos de simulación estilo Arena (entidades, colas, recursos y distribuciones sembradas), conectados al almacén y a los lotes. |
+| **Experimentos** | Correr el proyecto muchas veces con semillas distintas, sin ventana y en hilos aparte (ADR 0007): <ul><li>réplicas, semilla base comunes o independientes, duración y calentamiento;</li><li>escenario: secuencia al inicio, temperatura ambiente y potencia de equipos;</li><li>variables: sensores (promedio, mínimo, máximo, final), energía, etapa, secuencia y su tiempo, pasos y existencias;</li><li>resumen con media, desviación, mínimo, máximo e IC 95 % con t de Student, aviso si el intervalo es ancho y cuántas réplicas harían falta;</li><li>tabla por réplica con su semilla, corridas guardadas y exportación a CSV.</li></ul> |
 
 ### Fuera de alcance por ahora
 
@@ -60,7 +61,7 @@ cerveceria/
 ```
 
 **Versiones de datos:**
-- El `.brew.json` va en el **esquema 17**. `brew-store` migra cualquier versión anterior, desde la 1.
+- El `.brew.json` va en el **esquema 18**. `brew-store` migra cualquier versión anterior, desde la 1.
 - La base del espacio de trabajo va en la **versión 4** (tablas por `PRAGMA user_version`).
 - La base está en `%APPDATA%\brew-sim\workspace.db`, o en la ruta de la variable `BREW_DB`.
 - Sin argumento, la app abre la base; con la ruta de un `.brew.json`, abre ese archivo suelto.
@@ -188,6 +189,7 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 | **1e** | Plataforma genérica: base de datos SQLite del espacio de trabajo, catálogo de componentes por proyecto, plantillas (vacío, cervecería, agua) y «Guardar como plantilla», pantalla de inicio, asistente y configuración por proyecto; segunda ronda con etapas, almacenes, reglas de lote y clases de material configurables (ADR 0001 y 0005) *(hecha)* |
 | **1f** | Normalización: catálogo de equipos e instrumentos (ADR 0002), alarmas ISA-18.2 e interbloqueos completos, tuberías (ADR 0003), sensores realistas (ADR 0004), plano P&ID (ADR 0006) y pulido del plano y la interfaz *(hecha, versión 0.2.0)* |
 | **1g** | Banco de símbolos, anclaje de lo montado, panel «Dibujo P&ID» compacto y capa eléctrica normalizada (esquema 17) *(hecha)* |
+| **1h** | Experimentos con réplicas y semillas e intervalo de confianza (fase A del plan de estadísticas y costos, esquema 18) *(hecha)* |
 | **2** | Módulo de envasado |
 | **3** | Driver real (MQTT o Modbus) con hardware de prueba |
 
@@ -271,6 +273,7 @@ La consola del panel inferior acepta órdenes en español. `ayuda` las lista tod
 | `stock` / `recibir …` / `transferir …` | Almacén |
 | `traza LOTE` | Trazabilidad de un lote |
 | `usuario supervisor` | Cambiar el usuario activo |
+| `experimento ejecutar NOMBRE` / `experimento estado` | Correr las réplicas de un experimento y ver el avance |
 
 ### Normas de referencia
 

@@ -6,6 +6,7 @@ mod apply;
 mod drawing;
 mod electrical;
 mod event;
+mod experiment;
 mod history;
 mod join;
 mod material_class;
@@ -176,6 +177,12 @@ pub enum Edit {
         from: Box<crate::drawing::Drawing>,
         to: Box<crate::drawing::Drawing>,
     },
+    /// Experimentos y corridas antes y después.
+    Experiments {
+        label: String,
+        from: Box<crate::experiment::Experiments>,
+        to: Box<crate::experiment::Experiments>,
+    },
     /// La capa eléctrica antes y después.
     Electrical {
         label: String,
@@ -319,6 +326,11 @@ impl Edit {
             },
             Self::Stages { from, to } => Self::Stages { from: to, to: from },
             Self::Drawing { label, from, to } => Self::Drawing {
+                label: format!("Deshacer: {label}"),
+                from: to,
+                to: from,
+            },
+            Self::Experiments { label, from, to } => Self::Experiments {
                 label: format!("Deshacer: {label}"),
                 from: to,
                 to: from,
