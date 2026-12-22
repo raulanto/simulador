@@ -1,30 +1,34 @@
 # Cervecería · Simulador y tablero de proceso
 
-Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta cervecera casera: equipos, sensores y materiales sobre un canvas 2D a escala, con un tablero que enciende, apaga y arranca equipos en cadena, alertas, bitácoras por elemento y trazabilidad de materiales.
+Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta de proceso; la cervecería casera es la referencia. Equipos, instrumentos, tuberías y materiales van sobre un plano P&ID a escala, con un tablero que enciende, apaga y arranca equipos en cadena, alarmas, interbloqueos, bitácoras por elemento y trazabilidad de materiales.
 
-> **Estado: fase 1c terminada** (simulación determinista, tablero, secuencias, interbloqueos, alertas y etapas sobre el plano a escala de la 1b). Este documento fija el alcance de la fase 1 y las decisiones técnicas. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
+> **Estado: fase 1 terminada (versión 0.2.0, esquema de proyecto 16).** Están hechas las fases 1a a 1e y las rondas de normalización: catálogo, sensores, tuberías y plano P&ID (ADR 0001 a 0006). Las notas de versión están en [`docs/releases/v0.2.0.md`](docs/releases/v0.2.0.md) y [`v0.1.0.md`](docs/releases/v0.1.0.md). Lo que falta está en §8. No existe hardware físico: todo se ejecuta en **modo prueba**, y el modo real queda preparado para cuando haya sensores conectados.
 
 ---
 
-## 1. Alcance de la fase 1
+## 1. Alcance
 
 ### Incluido
 
 | Área | Qué entrega |
 |---|---|
-| **Proyecto de proceso** | Se crea, guarda y carga un archivo de proceso (`.brew.json`, versionado) con equipos, sensores, tuberías, materiales, reglas, secuencias y roles. Se incluye una plantilla base: planta eléctrica de 3 ollas (HERMS) con fermentador y tanque de madurado. |
-| **Canvas 2D a escala** | Plano infinito con reglas, cuadrícula y guías en **milímetros reales**. Se arrastran equipos desde un catálogo, se conectan por puertos (tuberías y señales), se miden distancias y se ajustan a la cuadrícula. Al seleccionar cualquier elemento se abre su panel: parámetros, estado en vivo y su bitácora. |
-| **Sensores y equipos** | Cada sensor tiene parámetros editables: tipo, unidad, rango, resolución, calibración (offset y ganancia), periodo de muestreo, ruido simulado y umbrales de alerta. Cada equipo tiene su estado, potencia y condiciones de arranque. El catálogo separa **equipos** (lo que se monta: recipientes, válvulas, equipos rotativos, eléctricos y de transferencia de calor, por clase ISO 14224, con ficha de diseño) de **instrumentos** (lo que mide: variable y función ISA-5.1, magnitud ISO 80000 con unidad SI y código UCUM, y la ficha IEC 61987 con principio, norma de producto, LRV–URV, exactitud, resolución, T90, señal, IP, partes mojadas y conexión). Cada sensor montado apunta a su instrumento y su tag sigue ISA-5.1 (ADR 0002). |
+| **Proyecto de proceso** | Los proyectos viven en una base SQLite del espacio de trabajo. El archivo `.brew.json` (versionado, con migraciones desde el esquema 1) sirve para importar y exportar. Cada proyecto lleva equipos, sensores, tuberías, materiales, reglas, secuencias, etapas, roles y su configuración. Hay tres plantillas de fábrica: cervecería HERMS de 3 ollas con fermentador y tanque de madurado, planta de agua simple y proyecto vacío. Cualquier proyecto se guarda como plantilla. Al abrir sin argumento aparecen la pantalla de inicio y el asistente «Nuevo proyecto» (nueve pasos). |
+| **Plano P&ID a escala** | Plano infinito con reglas, cuadrícula y guías en **milímetros reales**. Se arrastran equipos desde el catálogo y se conectan por puertos. Las tuberías se trazan con clics y quiebres, o se reenrutan solas esquivando equipos. También se mide, se alinea, se duplica en serie y se gira o espeja con R y F. Dibujo normalizado (ADR 0006): <ul><li>símbolos ISO 10628 y burbujas ISA-5.1;</li><li>áreas ISA-88 en polígono;</li><li>hoja y rótulo ISO 5457/7200;</li><li>líneas de señal y anotaciones;</li><li>leyenda y guía de nomenclatura;</li><li>capas con bloqueo;</li><li>exportación a SVG.</li></ul>Al seleccionar cualquier elemento se abre su inspector: parámetros, estado en vivo y su bitácora. |
+| **Tuberías** | Normalizadas (ADR 0003): <ul><li>servicio y color ISO 20560-1;</li><li>material, DN por norma y DN por boquilla;</li><li>accesorios con K y clases de tubería;</li><li>designación de línea y lista de líneas en CSV.</li></ul>El motor calcula el caudal contra la curva de la bomba, con pérdida de calor, NPSH requerido, golpe de ariete y congelamiento. Las fallas de línea se programan en modo prueba: fuga, obstrucción, válvula trabada y otras. |
+| **Sensores y equipos** | Cada sensor tiene parámetros editables, sobre la base del ADR 0004: <ul><li>tipo y rango;</li><li>unidad: SI en el dominio y una unidad de visualización por variable o por sensor;</li><li>resolución y calibración con registro;</li><li>ruido simulado, perfiles de prueba, deriva, latencia y pérdida.</li></ul>Hay sensores en tuberías y variables de análisis (pH, OD, conductividad, CO₂ y turbidez). La red de sensores se simula con muestras con marca UTC y un receptor que detecta perdidas, fuera de orden y viejas. La salida se escribe en JSON, CSV o Modbus a un archivo o en proceso, sin puertos de red. Cada equipo tiene su estado, potencia y condiciones de arranque. El catálogo separa **equipos** (lo que se monta: recipientes, válvulas, equipos rotativos, eléctricos y de transferencia de calor, por clase ISO 14224, con ficha de diseño) de **instrumentos** (lo que mide: variable y función ISA-5.1, magnitud ISO 80000 con unidad SI y código UCUM, y la ficha IEC 61987 con principio, norma de producto, LRV–URV, exactitud, resolución, T90, señal, IP, partes mojadas y conexión). Cada sensor montado apunta a su instrumento y su tag sigue ISA-5.1 (ADR 0002). |
 | **Modo prueba y modo real** | Un selector por proyecto. **Prueba**: los valores salen del motor de simulación. **Real**: los valores salen de un driver de hardware. En la fase 1 el driver real es solo una interfaz (`trait`) con una implementación vacía que avisa "sin hardware". Ambos modos usan el mismo tablero y las mismas reglas. |
 | **Tablero de control** | Encender, apagar y **activación en cadena**: secuencias configurables (paso, condición para avanzar, tiempo máximo, acción si falla) que se guardan en el proyecto. Interbloqueos que impiden arranques inseguros y disparan paros. Paro de emergencia global. |
 | **Etapas del proceso** | Máquina de estados del lote con etapas definidas (ver §3). Cada etapa tiene condiciones de entrada y salida y su propio registro. |
-| **Alertas** | Tres severidades (información, advertencia, crítica), con origen, valor medido, umbral, hora y estado (activa, reconocida, resuelta). Una crítica detiene los equipos que dependen de ella. |
+| **Etapas configurables** | Las etapas se definen por proyecto (ADR 0005). La cervecería usa E0 a E9 (§3). |
+| **Alarmas e interbloqueos** | Alarmas por sensor según ISA-18.2 / IEC 62682: <ul><li>HH, H, L y LL;</li><li>prioridad, banda muerta, retardos y supresión.</li></ul>Diagnóstico NAMUR NE 107 y NE 43. Interbloqueos con: <ul><li>Y/O;</li><li>bloquear o avisar;</li><li>ruta segura, retardo y enclavamiento;</li><li>bypass con motivo y duración.</li></ul>Una alerta crítica detiene los equipos que dependen de ella. |
 | **Bitácoras** | Una **bitácora por elemento** (cada sensor, equipo, etapa y material) y una **bitácora general** que las une. Filtros por elemento, severidad y rango de tiempo. Exportación a CSV. |
-| **Roles y permisos** | Roles configurables (base: Operador, Supervisor, Administrador) con permisos finos: encender equipo, autorizar equipo crítico, editar canvas, editar reglas, recibir material, ajustar inventario, reconocer alertas. Cada acción queda en bitácora con su usuario. |
+| **Roles y permisos** | Roles configurables (base: Operador, Supervisor, Administrador) con 14 permisos finos, entre ellos: <ul><li>encender equipo y autorizar equipo crítico;</li><li>forzar etapa;</li><li>editar el plano, las reglas y las alarmas;</li><li>hacer bypass de interbloqueos;</li><li>recibir material y ajustar inventario;</li><li>reconocer alertas.</li></ul> Cada acción queda en bitácora con su usuario. |
 | **KPIs** | Tiempo por etapa, rendimiento del lote (L obtenidos contra L esperados), eficiencia de macerado, consumo de energía estimado, consumo de materia prima por lote, alertas por lote y disponibilidad de equipos. |
-| **Materiales** | Recepción, inspección, almacén, consumo y ajustes con trazabilidad completa (ver §4). |
+| **Materiales** | Recepción, inspección, almacenes y ubicaciones con traspasos y cuarentena, consumo FIFO o FEFO, clases de material y ajustes, con trazabilidad completa (ver §4). |
+| **Interfaz** | <ul><li>Barra de título propia con el ícono de la app.</li><li>Barra de actividad con un panel por sección.</li><li>Franja de etapas del proceso.</li><li>Inspector por secciones.</li><li>Altas y ediciones en pestañas de documento, con punto de «sin guardar».</li><li>Panel inferior tipo terminal: bitácora, alertas, sensores, instrumentos, problemas de diseño, movimientos, KPIs y consola de órdenes.</li><li>Pantalla de inicio con fondo animado de medusas.</li><li>Tema claro y oscuro.</li></ul>Entre sesiones se guardan los paneles, la sección lateral, las pestañas, las capas y el encuadre del plano. |
+| **Secuencias** | Editor en su propia ventana: diagrama de flujo ISO 5807 y módulos de simulación estilo Arena (entidades, colas, recursos y distribuciones sembradas), conectados al almacén y a los lotes. |
 
-### Fuera de alcance en la fase 1
+### Fuera de alcance por ahora
 
 - **Simulación del envasado** (enjuagadora, llenadora, tapadora, etiquetadora). Queda un punto de extensión definido para integrarla en la fase 2 (ver §6).
 - Drivers de hardware reales (Modbus, MQTT, GPIO). Solo existe la interfaz.
@@ -32,9 +36,9 @@ Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta
 
 ---
 
-## 2. Arquitectura propuesta
+## 2. Arquitectura
 
-Workspace de Cargo con el dominio separado de la interfaz, para que la lógica se pruebe sin abrir ventanas:
+Workspace de Cargo (seis crates) con el dominio separado de la interfaz, para que la lógica se pruebe sin abrir ventanas:
 
 ```
 cerveceria/
@@ -45,7 +49,7 @@ cerveceria/
 │  ├─ brew-sim/               # motor de simulación determinista (paso fijo, semilla)
 │  ├─ brew-io/                # trait SignalSource / ActuatorSink; driver Sim y driver Real (vacío)
 │  ├─ brew-store/             # guardar y cargar proyectos, bitácoras y movimientos (JSON + migraciones)
-│  ├─ brew-db/                # espacio de trabajo en SQLite: proyectos, plantillas y bitácora (ADR 0001)
+│  ├─ brew-db/                # espacio de trabajo en SQLite: proyectos, plantillas, bitácora y estado de la interfaz (ADR 0001)
 │  └─ brew-app/               # aplicación GPUI con Ely: canvas, tablero, paneles
 ├─ projects/
 │  ├─ plantilla-herms.brew.json   # cervecería casera (plantilla base)
@@ -53,6 +57,12 @@ cerveceria/
 │  └─ plantilla-vacia.brew.json   # proyecto vacío
 └─ docs/adr/                  # decisiones de arquitectura
 ```
+
+**Versiones de datos:**
+- El `.brew.json` va en el **esquema 16**. `brew-store` migra cualquier versión anterior, desde la 1.
+- La base del espacio de trabajo va en la **versión 4** (tablas por `PRAGMA user_version`).
+- La base está en `%APPDATA%\brew-sim\workspace.db`, o en la ruta de la variable `BREW_DB`.
+- Sin argumento, la app abre la base; con la ruta de un `.brew.json`, abre ese archivo suelto.
 
 **Flujo de datos:** `brew-io` (Sim o Real) entrega lecturas → `brew-core` evalúa reglas, interbloqueos, etapas y alertas → emite **eventos** → los eventos alimentan las bitácoras, los KPIs y la interfaz. Toda acción del usuario entra como **comando** que `brew-core` valida contra los permisos antes de aplicarlo.
 
@@ -118,7 +128,7 @@ Cada movimiento es un registro **inmutable** (entrada, salida, reserva, ajuste) 
 - **Dónde vive**: almacén, recetas, lotes de producción, roles y usuarios van dentro del mismo `.brew.json` (esquema 4; el 5 pasa las secuencias a grafo y el 6 les da formas ISO y módulos estilo Arena), no en un `.brewdata.json` aparte. Un solo archivo se guarda de una vez y no puede quedar con un plano de una versión y un almacén de otra; la trazabilidad apunta a ids del plano (la olla donde entra la malta) y viaja con él. Si el historial crece mucho, separarlo es una migración más.
 - **Movimientos**: `Receipt`, `Reservation`, `Release`, `Consumption`, `Adjustment` (con signo) y `Return`. Las existencias, lo reservado y lo disponible se calculan de ellos; no hay un saldo guardado que pueda desviarse. Un ajuste no puede dejar el lote bajo cero ni bajo lo reservado.
 - **Lote de producción**: se crea en E0 y reserva toda la receta por FEFO (todo o nada; los lotes caducados o sin aprobar no cuentan). Sin lote, la planta no sale de E0 cuando el proyecto tiene recetas. Al entrar a cada etapa se consume lo que la receta pide ahí; la malta consumida entra como grano a la olla indicada y el macerado solo convierte si hay grano. Se cierra en E9 con sus KPIs y lo no usado se libera.
-- **Permisos**: Operador, Supervisor y Administrador, con 12 permisos editables por rol. Todo `Command` se valida en `brew-core`. Encender un equipo marcado `requires_authorization` (EH-101 y EH-103 en la plantilla) sin «Autorizar equipo crítico» lo deja *esperando autorización* con una solicitud que un supervisor aprueba o rechaza. Arrancar una secuencia que enciende equipo crítico pide ese permiso, porque la secuencia lo enciende sin preguntar. Seguir más allá de un nodo «Autorización» de una secuencia también lo pide.
+- **Permisos**: Operador, Supervisor y Administrador, con permisos editables por rol (12 en la 1d; hoy 14, con «Editar alarmas» y «Bypass de interbloqueos»). Todo `Command` se valida en `brew-core`. Encender un equipo marcado `requires_authorization` (EH-101 y EH-103 en la plantilla) sin «Autorizar equipo crítico» lo deja *esperando autorización* con una solicitud que un supervisor aprueba o rechaza. Arrancar una secuencia que enciende equipo crítico pide ese permiso, porque la secuencia lo enciende sin preguntar. Seguir más allá de un nodo «Autorización» de una secuencia también lo pide.
 - **KPIs** (`brew-core/src/kpi`), calculados de los eventos del lote: tiempo por etapa, rendimiento (litros de LT-301 contra los de la receta), eficiencia aproximada del macerado (densidad de DT-201 al entrar a E6 contra el potencial de la malta consumida), energía en kWh, consumo contra receta, alertas y disponibilidad de cada equipo.
 
 ---
@@ -168,12 +178,108 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 
 | Fase | Contenido |
 |---|---|
-| **0** | Definición: este README y `CLAUDE.md` *(actual)* |
-| **1a** | Workspace, compilación base con Ely, `brew-core` con equipos, sensores, eventos y bitácoras, archivo de proyecto |
-| **1b** | Canvas 2D a escala: catálogo, arrastrar, conectar, medir, panel del elemento con su bitácora |
-| **1c** | Motor de simulación, tablero (encender, apagar, secuencias en cadena), interbloqueos, alertas y etapas |
+| **0** | Definición: este README y `CLAUDE.md` *(hecha)* |
+| **1a** | Workspace, compilación base con Ely, `brew-core` con equipos, sensores, eventos y bitácoras, archivo de proyecto *(hecha)* |
+| **1b** | Canvas 2D a escala: catálogo, arrastrar, conectar, medir, panel del elemento con su bitácora *(hecha)* |
+| **1c** | Motor de simulación, tablero (encender, apagar, secuencias en cadena), interbloqueos, alertas y etapas *(hecha)* |
 | **1d** | Materiales: recepción, inspección, almacén, consumo y trazabilidad; roles y permisos; KPIs *(hecha)* |
 | **1d+** | Diagrama de flujo con formas ISO 5807 y módulos de simulación estilo Arena (entidades, colas, recursos, distribuciones sembradas) conectados al almacén y a los lotes; plantillas «Recepción de materiales» y «Proceso completo» *(hecha)* |
-| **1e** | Plataforma genérica: base de datos SQLite del espacio de trabajo, catálogo de componentes por proyecto, plantillas (vacío, cervecería, agua) y «Guardar como plantilla» *(primera ronda hecha, más pantalla de inicio, asistente y configuración por proyecto; faltan etapas, almacenes y reglas de lote configurables)* |
+| **1e** | Plataforma genérica: base de datos SQLite del espacio de trabajo, catálogo de componentes por proyecto, plantillas (vacío, cervecería, agua) y «Guardar como plantilla», pantalla de inicio, asistente y configuración por proyecto; segunda ronda con etapas, almacenes, reglas de lote y clases de material configurables (ADR 0001 y 0005) *(hecha)* |
+| **1f** | Normalización: catálogo de equipos e instrumentos (ADR 0002), alarmas ISA-18.2 e interbloqueos completos, tuberías (ADR 0003), sensores realistas (ADR 0004), plano P&ID (ADR 0006) y pulido del plano y la interfaz *(hecha, versión 0.2.0)* |
 | **2** | Módulo de envasado |
 | **3** | Driver real (MQTT o Modbus) con hardware de prueba |
+
+---
+
+## 8. Pendiente
+
+**Cabos sueltos de la fase 1**
+
+- **Plano:**
+  - tees, que necesitan un nodo de unión en el motor;
+  - exportar a PDF;
+  - SVG con los símbolos ISO (hoy lleva cajas).
+- **Almacén y etapas:**
+  - traspasos parciales de un lote;
+  - capacidad de las ubicaciones con unidades;
+  - editor visual de las condiciones de entrada y salida de cada etapa.
+- **Sensores:**
+  - descarga de batería en los inalámbricos;
+  - simular en un hilo aparte.
+- **Alarmas:**
+  - alarmas de diagnóstico configurables (hoy las fija NE 107);
+  - banda muerta sombreada en la tendencia.
+- **Ejecutable de Windows:** abre una consola junto a la ventana.
+
+**Fases siguientes**
+
+- Fase 2, envasado: el punto de extensión `ProcessModule` ya está.
+- Fase 3, driver real: Modbus TCP o MQTT, detrás de una feature apagada y solo en localhost.
+- Fuera de alcance mientras no se defina una fase:
+  - ventas, compras y contabilidad;
+  - registro y baja de activos;
+  - multiusuario en red.
+
+  Ventas (salida de cerveza terminada con trazabilidad hasta el cliente) y la salida de activos pueden ser una fase futura.
+
+---
+
+## 9. Compilar, correr y verificar
+
+```sh
+cargo run -p brew-app                                       # abre la base del espacio de trabajo
+cargo run -p brew-app -- projects/plantilla-herms.brew.json # abre un archivo suelto
+cargo build -p brew-app --release                           # ejecutable en target/release/brew-app.exe
+
+cargo build --workspace
+cargo test --workspace                                      # el dominio se prueba sin ventana
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all -- --check
+```
+
+Para trabajar rápido, prueba primero los crates de dominio con `-p`, por ejemplo `cargo test -p brew-core`. `brew-app` arrastra GPUI y Ely y compila mucho más lento.
+
+### Atajos y consola
+
+El panel **Ayuda** de la barra de actividad tiene la lista completa. Los atajos principales son:
+
+| Atajo | Qué hace |
+|---|---|
+| Ctrl+Z / Ctrl+Y | Deshacer y rehacer |
+| Ctrl+C / Ctrl+V / Ctrl+D | Copiar, pegar y duplicar equipos |
+| Supr | Quitar la selección |
+| R / Mayús+R / F | Girar 90° y espejar la selección |
+| Flechas | Mover 1 mm (10 mm con Mayús) |
+| Retroceso / Esc | Al trazar una tubería: quitar el último quiebre / cancelar |
+| Ctrl+J | Mostrar u ocultar el panel inferior |
+| Ctrl+W / Ctrl+Tab | Cerrar la pestaña / pasar a la siguiente |
+
+La consola del panel inferior acepta órdenes en español. `ayuda` las lista todas. Las más útiles:
+
+| Orden | Qué hace |
+|---|---|
+| `encender TAG` / `apagar TAG` / `estado TAG` | Operar un equipo |
+| `leer TAG` | Lectura de un sensor |
+| `sensor TAG forzar 78` / `sensor TAG perfil seno 60 5 600` | Forzar valores y perfiles de prueba |
+| `secuencia iniciar NOMBRE` | Arrancar una secuencia |
+| `etapa forzar E3` | Forzar una etapa |
+| `sim iniciar` / `sim velocidad 10` | Controlar la simulación |
+| `paro` | Paro de emergencia |
+| `stock` / `recibir …` / `transferir …` | Almacén |
+| `traza LOTE` | Trazabilidad de un lote |
+| `usuario supervisor` | Cambiar el usuario activo |
+
+### Normas de referencia
+
+El modelo sigue estas normas como guía de nomenclatura, símbolos y comportamiento. **No es una certificación** ni sustituye la ingeniería de una planta real.
+
+| Tema | Normas |
+|---|---|
+| Instrumentación y burbujas | ISA-5.1, IEC 61987, ISO 80000 y UCUM |
+| Sensores | IEC 60751, IEC 60584-1, IEC 60770-1, EN 837-1, ISO 20456, ISO 15212-2 e ISO 10790 |
+| Diagnóstico | NAMUR NE 107 y NE 43 |
+| Alarmas | ISA-18.2 / IEC 62682 |
+| Equipos | ISO 14224 |
+| Tuberías | ISO 20560-1, DIN 11850, ASME BPE, ISO 1127 y ASME B36.19M |
+| Dibujo | ISO 10628, ISO 216, ISO 5457, ISO 7200 e ISA-88 (áreas) |
+| Diagramas de flujo | ISO 5807 |
