@@ -188,6 +188,8 @@ pub enum EventKind {
     ExperimentsChanged {
         label: String,
     },
+    /// Cambió la moneda o alguna tarifa de los costos.
+    CostsChanged,
     /// Se guardó o quitó una variable, una hoja o celdas.
     FormulasChanged {
         label: String,

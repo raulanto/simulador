@@ -31,7 +31,13 @@ fn queue(n: u32, arrive: Distribution, serve: Distribution) -> Sequence {
 
 /// Una réplica: `warm_s` sin medir y luego hasta que salen todos. Devuelve el reporte.
 fn replica(seq: &Sequence, seed: u64, dt: f64, warm_s: f64) -> crate::stats::Report {
-    let mut p = store_project();
+    report(
+        &replica_plant(seq, seed, dt, warm_s, store_project()),
+        Some(&id("sq-q")),
+    )
+}
+
+fn replica_plant(seq: &Sequence, seed: u64, dt: f64, warm_s: f64, mut p: Project) -> Plant {
     p.settings.simulation.seed = seed;
     p.sequences = vec![seq.clone()];
     let mut plant = match Plant::new(p, T0) {
@@ -53,7 +59,46 @@ fn replica(seq: &Sequence, seed: u64, dt: f64, warm_s: f64) -> crate::stats::Rep
         }
         assert!(t < 1e7, "la cola no termina");
     }
-    report(&plant, Some(&id("sq-q")))
+    plant
+}
+
+#[test]
+fn mm1_idle_cost_follows_the_utilization() {
+    // ρ = 0,6: el servidor pasa ~40 % ocioso; a 10 por hora ocioso y 50 ocupado, el ocio
+    // cuesta (1 − ρ) h × 10 y lo ocupado ρ h × 50 (ADR 0011).
+    use crate::cost::{Concept, CostSettings, ResourceRate, run_cost};
+    let seq = queue(
+        400,
+        Distribution::Exponential { mean: 100.0 },
+        Distribution::Exponential { mean: 60.0 },
+    );
+    let mut p = store_project();
+    p.costs = CostSettings {
+        resources: vec![ResourceRate {
+            resource_id: id("n2"),
+            busy_per_h: 50.0.into(),
+            idle_per_h: 10.0.into(),
+            per_use: 0.5.into(),
+        }],
+        ..CostSettings::default()
+    };
+    let plant = replica_plant(&seq, 3, 2.0, 0.0, p);
+    let r = run_cost(&plant);
+    let rho = report(&plant, None).value("rec/n2/uso").unwrap_or(0.0) / 100.0;
+    assert!((0.5..0.7).contains(&rho), "ρ medida {rho}");
+    let line = |c: Concept| {
+        r.lines
+            .iter()
+            .filter(|l| l.subject == "Servidor" && l.concept == c)
+            .map(|l| l.amount)
+            .sum::<f64>()
+    };
+    assert!((line(Concept::ResourceIdle) - (1.0 - rho) * r.hours * 10.0).abs() < 1e-6);
+    assert!((line(Concept::ResourceBusy) - rho * r.hours * 50.0).abs() < 1e-6);
+    assert!(
+        (line(Concept::ResourceUse) - 400.0 * 0.5).abs() < 1e-6,
+        "400 usos"
+    );
 }
 
 fn summary(reports: &[crate::stats::Report], key: &str) -> Summary {

@@ -11,7 +11,7 @@ mod write;
 mod writer;
 
 pub use read::{RunFilter, Trend};
-pub use report::{ReportLine, report_json};
+pub use report::{ReportLine, report_json, report_with_costs_json};
 pub use retention::Purged;
 pub use writer::Historian;
 

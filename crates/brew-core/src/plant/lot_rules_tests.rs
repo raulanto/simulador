@@ -22,6 +22,7 @@ fn receive(p: &mut Plant, supplier_lot: &str, document: &str) -> Result<ElementI
             expires: None,
             location: "Bodega A".into(),
             order: None,
+            unit_cost: None,
         }),
         user("supervisor"),
         Timestamp::UNIX_EPOCH,

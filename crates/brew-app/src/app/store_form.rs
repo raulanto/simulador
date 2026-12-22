@@ -10,13 +10,14 @@ use gpui::{App, AppContext, Context, Entity, Window};
 use super::PlantWindow;
 
 /// Campos con su texto de ayuda, en el orden del formulario.
-pub const RECEIVE: [(&str, &str); 6] = [
+pub const RECEIVE: [(&str, &str); 7] = [
     ("cantidad", "Cantidad, en la unidad del material"),
     ("lote", "Lote del proveedor"),
     ("documento", "Factura o remisión"),
     ("orden", "Orden de compra (opcional)"),
     ("caduca", "Caducidad AAAA-MM-DD (opcional)"),
     ("ubicacion", "Ubicación, por ejemplo «Bodega A · R1»"),
+    ("precio", "Precio por unidad (opcional)"),
 ];
 pub const ADJUST: [(&str, &str); 3] = [
     ("ajuste-lote", "Lote interno, por ejemplo L-0002"),
@@ -107,6 +108,8 @@ pub enum Sheet {
     Formulas,
     /// Hojas de cálculo del proyecto (ADR 0010).
     Sheets,
+    /// Costos de la corrida y de los lotes, escenarios y tarifas (ADR 0011).
+    Costs,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).
@@ -326,6 +329,17 @@ impl PlantWindow {
             },
         };
         let order = Some(f.text("orden", cx)).filter(|o| !o.is_empty());
+        let price = f.text("precio", cx);
+        let unit_cost = match price.trim() {
+            "" => None,
+            t => match number(t) {
+                v if v.is_finite() && v >= 0.0 => Some(v),
+                _ => {
+                    self.status = Some(format!("Precio no válido «{t}»."));
+                    return;
+                }
+            },
+        };
         let command = Command::Inventory(InventoryCommand::Receive {
             material_id,
             supplier_id,
@@ -335,6 +349,7 @@ impl PlantWindow {
             expires,
             location: f.text("ubicacion", cx),
             order,
+            unit_cost,
         });
         self.run(command);
         if self.status.is_none() {

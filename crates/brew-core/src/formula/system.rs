@@ -16,6 +16,10 @@ pub struct PlantEnv<'a> {
     readings: &'a Readings,
     plant: Option<&'a Plant>,
     report: OnceCell<Report>,
+    /// Evalúa tarifas: COSTO y COSTO_LITRO no se permiten (darían una vuelta sin fin).
+    costing: bool,
+    /// TARIFA dentro de TARIFA: tope para no dar vueltas sin fin.
+    depth: std::cell::Cell<u8>,
 }
 
 impl<'a> PlantEnv<'a> {
@@ -27,6 +31,32 @@ impl<'a> PlantEnv<'a> {
             readings,
             plant: None,
             report: OnceCell::new(),
+            costing: false,
+            depth: Default::default(),
+        }
+    }
+
+    pub(super) fn plant_ref(&self) -> Option<&'a Plant> {
+        self.plant
+    }
+
+    pub(super) fn project_ref(&self) -> &'a Project {
+        self.project
+    }
+
+    pub(super) fn is_costing(&self) -> bool {
+        self.costing
+    }
+
+    pub(super) fn depth(&self) -> &std::cell::Cell<u8> {
+        &self.depth
+    }
+
+    /// Para las tarifas de los costos (ADR 0011).
+    pub fn for_costs(plant: &'a Plant) -> Self {
+        Self {
+            costing: true,
+            ..plant.formula_env()
         }
     }
 }
@@ -38,6 +68,8 @@ impl Plant {
             readings: self.readings(),
             plant: Some(self),
             report: OnceCell::new(),
+            costing: false,
+            depth: Default::default(),
         }
     }
 
@@ -87,6 +119,9 @@ impl Env for PlantEnv<'_> {
     fn system(&self, name: &str, args: &[Value]) -> Option<Value> {
         let a0 = text(args.first());
         let a1 = text(args.get(1));
+        if matches!(name, "COST" | "COST_PER_LITER") {
+            return Some(self.cost(name, a0.as_deref(), a1.as_deref()));
+        }
         let Some(a0) = a0 else {
             return Some(Value::err(
                 ErrorKind::Value,
@@ -115,6 +150,7 @@ impl Env for PlantEnv<'_> {
             "RUN" | "REPLICAS" => self.experiment(name, &a0, args.get(1)),
             "PARAM" => self.param(&a0),
             "ELECTRIC_LOAD" => self.circuit(&a0, a1.as_deref()),
+            "RATE" => self.rate(&a0),
             _ => return None,
         })
     }

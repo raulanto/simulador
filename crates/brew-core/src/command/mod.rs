@@ -340,6 +340,10 @@ pub enum EditCommand {
         at: u32,
         count: i64,
     },
+    /// La configuración de costos completa (moneda y tarifas; ADR 0011).
+    SetCosts {
+        costs: Box<crate::cost::CostSettings>,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -460,6 +464,7 @@ impl EditCommand {
             Self::RemoveSpreadsheet { sheet_id }
             | Self::SetCells { sheet_id, .. }
             | Self::ShiftSheet { sheet_id, .. } => Some(sheet_id),
+            Self::SetCosts { .. } => None,
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

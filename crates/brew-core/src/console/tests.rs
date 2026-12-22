@@ -156,3 +156,19 @@ fn formulas_evaluate_with_the_plant() {
     assert_eq!(v[0], "doble = 42");
     assert_eq!(v.last().map(String::as_str), Some("Nadie la usa"));
 }
+
+#[test]
+fn costs_orders() {
+    let p = crate::test_support::store_project();
+    assert!(matches!(parse("costos", &p), Ok(Request::Costs(None))));
+    assert!(matches!(parse("costos lote", &p), Ok(Request::Costs(Some(l))) if l == "lote"));
+    assert!(parse("costos lote B-9999", &p).is_err());
+    let plant =
+        crate::plant::Plant::new(p, jiff::Timestamp::UNIX_EPOCH).unwrap_or_else(|e| panic!("{e}"));
+    let lines = super::cost_answer(&plant, None);
+    assert!(lines[0].starts_with("Corrida: $0.00 MXN"), "{lines:?}");
+    assert_eq!(
+        super::cost_answer(&plant, Some("lote")),
+        vec!["No hay lotes de producción".to_string()]
+    );
+}

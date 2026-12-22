@@ -11,6 +11,7 @@
 mod assist;
 mod builtin;
 mod check;
+mod cost_fns;
 pub mod docs;
 mod engineering;
 mod error;

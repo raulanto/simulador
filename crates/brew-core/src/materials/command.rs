@@ -19,6 +19,9 @@ pub enum InventoryCommand {
         expires: Option<Date>,
         location: String,
         order: Option<String>,
+        /// Precio por unidad de la factura; sin él se usa el costo estándar del material.
+        #[serde(default)]
+        unit_cost: Option<f64>,
     },
     Inspect {
         lot_id: ElementId,

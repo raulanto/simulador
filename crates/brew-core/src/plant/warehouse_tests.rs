@@ -101,6 +101,7 @@ fn rejected_lot_goes_to_quarantine_and_cannot_leave() {
             expires: None,
             location: String::new(),
             order: None,
+            unit_cost: None,
         }),
     )
     .unwrap_or_else(|e| panic!("{e}"));

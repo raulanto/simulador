@@ -75,6 +75,7 @@ fn receive(
             expires: expires.then(|| date(2030, 1, 1)),
             location: at.into(),
             order: None,
+            unit_cost: None,
         }),
         user("supervisor"),
         Timestamp::UNIX_EPOCH,

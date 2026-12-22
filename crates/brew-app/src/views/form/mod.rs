@@ -264,6 +264,7 @@ pub fn open(
         Sheet::History => crate::views::history::history_page(w, plant, &this, cx),
         Sheet::Formulas => crate::views::formulas::formulas_page(w, plant, &this, cx),
         Sheet::Sheets => crate::views::sheets::sheets_page(w, plant, &this, cx),
+        Sheet::Costs => crate::views::costs::costs_page(w, plant, &this, cx),
         Sheet::Settings => crate::views::setup::settings_sheet(w, &this, cx),
         Sheet::Stages => crate::views::stages::stages_form(w, plant, &this, cx),
         Sheet::Warehouses => crate::views::warehouses::warehouses_form(w, plant, &this, cx),

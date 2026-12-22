@@ -45,8 +45,11 @@ pub fn lot_line(p: &Project, id: &ElementId) -> String {
     let expires = l
         .expires
         .map_or("sin caducidad".into(), |d| format!("caduca {d}"));
+    let price = l.unit_cost.map_or(String::new(), |c| {
+        format!(" · {} por {u}", p.costs.currency.format(c))
+    });
     format!(
-        "{} · {} · {} · {} {u} ({} libre) · {expires} · {} · en {}",
+        "{} · {} · {} · {} {u} ({} libre) · {expires} · {} · en {}{price}",
         l.id,
         material_name(p, &l.material_id),
         l.supplier_lot,

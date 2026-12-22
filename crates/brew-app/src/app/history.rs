@@ -9,7 +9,8 @@ use std::collections::HashMap;
 use brew_core::history::{Aggregator, HOUR_S, MINUTE_S, Reducer, band_for};
 use brew_core::{ElementId, Plant, event::EventKind};
 use brew_db::history::{
-    Aggregate, Batch, Historian, RunEvent, RunInfo, RunKind, Sample, StateChange, report_json,
+    Aggregate, Batch, Historian, RunEvent, RunInfo, RunKind, Sample, StateChange,
+    report_with_costs_json,
 };
 
 /// Lotes que se guardan en memoria sin base; lo que pase de aquí se descarta y se avisa.
@@ -231,7 +232,10 @@ impl Recorder {
             run_id: o.id,
             ended_ms: o.start_ms + (t_s * 1000.0) as i64,
             sim_s: t_s,
-            report: Some(report_json(&brew_core::stats::report(plant, None))),
+            report: Some(report_with_costs_json(
+                &brew_core::stats::report(plant, None),
+                &brew_core::cost::run_cost(plant),
+            )),
         });
         if let Some(h) = &self.historian {
             h.flush();

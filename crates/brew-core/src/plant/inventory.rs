@@ -81,7 +81,13 @@ impl Plant {
                 expires,
                 location,
                 order,
+                unit_cost,
             } => {
+                if unit_cost.is_some_and(|c| !c.is_finite() || c < 0.0) {
+                    return Err(
+                        MaterialError::Rule("el precio no puede ser negativo".into()).into(),
+                    );
+                }
                 let material = inv
                     .material(material_id)
                     .ok_or_else(|| MaterialError::UnknownMaterial(material_id.clone()))?;
@@ -123,6 +129,7 @@ impl Plant {
                     notes: String::new(),
                     received_by: self.user_or_plant(),
                     received_at: self.wall_time,
+                    unit_cost: *unit_cost,
                 };
                 let kind = MaterialEvent::Received {
                     material: material.name.clone(),

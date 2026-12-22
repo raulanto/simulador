@@ -7,6 +7,7 @@ pub mod command;
 pub mod condition;
 pub mod connection;
 pub mod console;
+pub mod cost;
 pub mod drawing;
 pub mod edit;
 pub mod electrical;

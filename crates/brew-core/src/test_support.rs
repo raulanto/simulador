@@ -204,6 +204,7 @@ pub fn stock(
             expires,
             location: "Bodega A".into(),
             order: None,
+            unit_cost: None,
         }),
         user("operador"),
         at,

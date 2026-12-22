@@ -58,6 +58,12 @@ pub struct PlantStats {
     pub sensors: BTreeMap<ElementId, TimeStat>,
     /// s medidos desde el inicio o el último reinicio.
     pub time_s: f64,
+    /// Energía de los equipos encendidos en Wh, por periodo de tarifa (base, intermedia,
+    /// punta; ADR 0011) y la potencia máxima a la vez en W.
+    pub energy_wh: [f64; 3],
+    pub peak_w: f64,
+    /// s desde el arranque, sin reinicios: da la hora del día del periodo.
+    clock_s: f64,
     /// Movimientos y lotes vistos la última vez y los niveles que dieron.
     seen: (usize, usize),
     levels: Vec<(ElementId, f64, f64)>,
@@ -65,7 +71,17 @@ pub struct PlantStats {
 
 impl PlantStats {
     pub fn observe(&mut self, p: &Project, dt_s: f64) {
+        let period = p.costs.energy.period_at(self.clock_s);
+        self.clock_s += dt_s;
         self.time_s += dt_s;
+        let watts: f64 = p
+            .equipment
+            .iter()
+            .filter(|e| e.state == EquipmentState::On)
+            .filter_map(|e| e.power_w)
+            .sum();
+        self.energy_wh[period as usize] += watts * dt_s / 3600.0;
+        self.peak_w = self.peak_w.max(watts);
         for e in &p.equipment {
             let s = self.equipment.entry(e.id.clone()).or_default();
             s.state_s[index(e.state)] += dt_s;
@@ -121,6 +137,8 @@ impl PlantStats {
         }
         self.sensors.clear();
         self.time_s = 0.0;
+        self.energy_wh = [0.0; 3];
+        self.peak_w = 0.0;
     }
 }
 

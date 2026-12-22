@@ -4,12 +4,14 @@
 
 use thiserror::Error;
 
+mod cost;
 mod experiment;
 mod formula;
 mod history;
 mod sensor;
 mod stats;
 
+pub use cost::cost_answer;
 pub use formula::{formula_answer, variable_answer};
 pub use history::HistoryRequest;
 pub use stats::answer as stats_answer;
@@ -63,6 +65,8 @@ pub enum Request {
     Formula(String),
     /// Una variable del proyecto, o todas.
     Variable(Option<String>),
+    /// Costo de la corrida, o de un lote por su código («lote» es el abierto o el último).
+    Costs(Option<String>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,7 +94,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 31] = [
+pub const HELP: [(&str, &str); 32] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -159,11 +163,15 @@ pub const HELP: [(&str, &str); 31] = [
         "variable NOMBRE",
         "una variable del proyecto con su valor y quién la usa",
     ),
+    (
+        "costos [lote B-0001]",
+        "costo de la corrida, o de un lote, con su desglose y su costo por litro",
+    ),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 34] = [
+const WORDS: [&str; 35] = [
     "encender",
     "apagar",
     "estado",
@@ -198,6 +206,7 @@ const WORDS: [&str; 34] = [
     "formula",
     "fórmula",
     "variable",
+    "costos",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -252,6 +261,7 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
         "estadisticas" | "estadísticas" => stats::parse(&rest, project),
         "historial" => history::parse(&rest, project),
         "variable" => formula::parse_variable(&rest, project),
+        "costos" | "costo" => cost::parse(&rest, project),
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),

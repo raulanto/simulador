@@ -47,6 +47,16 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
     if let Some(edit) = super::formula::plan_formulas(command, p) {
         return edit;
     }
+    if let EditCommand::SetCosts { costs } = command {
+        // Lo que no se puede leer no se guarda; una fórmula que falla al correr vale cero.
+        if let Some(why) = crate::cost::problems(p, costs).into_iter().next() {
+            return Err(CommandError::InvalidParameter(why));
+        }
+        return Ok(Edit::Costs {
+            from: Box::new(p.costs.clone()),
+            to: costs.clone(),
+        });
+    }
     match command {
         EditCommand::AddEquipment {
             component_id,

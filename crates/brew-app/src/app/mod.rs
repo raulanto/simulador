@@ -6,6 +6,7 @@ mod anchor;
 pub mod bank;
 mod catalog_edit;
 pub mod class_edit;
+pub mod costs;
 mod design;
 mod dirty;
 pub mod dock;
@@ -147,6 +148,7 @@ pub enum Side {
     History,
     Formulas,
     Sheets,
+    Costs,
     Catalog,
     Layers,
     Materials,
@@ -200,6 +202,8 @@ pub struct PlantWindow {
     pub experiments: experiment::ExperimentUi,
     /// Variable en edición y hoja abierta (ADR 0010).
     pub formulas: formulas::FormulaUi,
+    /// Qué se costea y el escenario A (ADR 0011).
+    pub costs: costs::CostUi,
     /// Categoría elegida en la pestaña Estadísticas (`stats::Category::ALL`).
     pub stats_tab: usize,
     /// Vista del panel derecho, elegida en su barra de iconos.
@@ -319,6 +323,7 @@ impl PlantWindow {
             right: Default::default(),
             experiments: Default::default(),
             formulas: Default::default(),
+            costs: Default::default(),
             stats_tab: 0,
             force_confirm: None,
             step_confirm: false,

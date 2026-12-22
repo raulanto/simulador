@@ -21,10 +21,12 @@ const DOCUMENT: [Field; 3] = [
         .help("Se guarda para la trazabilidad hacia el proveedor"),
     Field::new("orden", "", "Orden de compra"),
 ];
-const AMOUNT: [Field; 2] = [
+const AMOUNT: [Field; 3] = [
     Field::new("cantidad", "", "Cantidad").required(),
     Field::new("caduca", "", "Caducidad")
         .help("AAAA-MM-DD; el consumo sigue FEFO: primero lo que caduca antes"),
+    Field::new("precio", "", "Precio por unidad")
+        .help("De la factura, en la moneda de Costos; valoriza lo que se consuma de este lote. Vacío: el costo estándar del material"),
 ];
 const PLACE: Field = Field::new("ubicacion", "", "Ubicación")
     .help("Código o nombre de una ubicación; vacío: la primera del almacén de la configuración");
@@ -104,11 +106,12 @@ pub fn receive_form(
                     .children(DOCUMENT.iter().map(|f| field(w, f, None, &[], cx))),
             )
             .into_any_element(),
-        form::section("3. Cantidad y caducidad", "", cx)
+        form::section("3. Cantidad, caducidad y precio", "", cx)
             .child(
                 form::grid("recibir-cantidad")
                     .child(field(w, &AMOUNT[0], unit, &[], cx))
-                    .child(field(w, &AMOUNT[1], None, &[], cx)),
+                    .child(field(w, &AMOUNT[1], None, &[], cx))
+                    .child(field(w, &AMOUNT[2], None, &[], cx)),
             )
             .into_any_element(),
         form::section("4. Ubicación", "", cx)

@@ -7,6 +7,7 @@ mod board;
 mod canvas;
 mod catalog;
 mod console;
+mod costs;
 mod design;
 mod dock;
 mod documents;

@@ -130,6 +130,7 @@ fn yield_and_mash_efficiency_use_what_was_consumed() {
         notes: String::new(),
         received_by: crate::event::UserId("ana".into()),
         received_at: Timestamp::UNIX_EPOCH,
+        unit_cost: None,
     });
     inv.record(Movement {
         seq: 0,

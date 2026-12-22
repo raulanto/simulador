@@ -185,6 +185,7 @@ fn receive(rest: &[&str], project: &Project) -> Result<Request, ConsoleError> {
         expires,
         location,
         order: None,
+        unit_cost: None,
     }))
 }
 

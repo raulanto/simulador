@@ -208,6 +208,34 @@ pub(super) fn responses(
                     add,
                 ))
                 .child(menu(
+                    "exp-agregar-costo",
+                    "+ Costo",
+                    // Costeo de la réplica (ADR 0011), con su IC como cualquier variable.
+                    [
+                        ("COSTO()".to_string(), "Costo total".to_string()),
+                        ("COSTO_LITRO()".to_string(), "Costo por litro".to_string()),
+                    ]
+                    .into_iter()
+                    .chain(brew_core::cost::Concept::ALL.into_iter().map(|c| {
+                        (
+                            format!("COSTO(\"{}\")", c.key()),
+                            format!("Costo: {}", c.label()),
+                        )
+                    }))
+                    .map(|(expr, label)| {
+                        (
+                            ResponseKind::Formula {
+                                expr,
+                                label: label.clone(),
+                            },
+                            label,
+                        )
+                    }),
+                    can,
+                    this,
+                    add,
+                ))
+                .child(menu(
                     "exp-agregar-formula",
                     "+ Fórmula",
                     // Las variables con nombre de la pestaña Fórmulas, medidas al final de la réplica.

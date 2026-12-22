@@ -104,6 +104,9 @@ pub const FUNCTIONS: &[FunctionDoc] = &[
     f("RUN", "CORRIDA", "id_corrida; variable", "Media de una variable en una corrida de experimento (por nombre o número de variable desde 1).", "=CORRIDA(\"exp-001-r03\"; 1)", System),
     f("REPLICAS", "REPLICAS", "experimento; variable", "Valores por réplica de la última corrida de un experimento, como lista.", "=PROMEDIO(REPLICAS(\"Base\"; \"Energía (kWh)\"))", System),
     f("PARAM", "PARAM", "nombre", "Parámetro de la simulación: ambiente (°C), paso (s), semilla, velocidad, tiempo (s), etapa (n.º), tiempo_etapa (s).", "=PARAM(\"ambiente\")", System),
+    f("COST", "COSTO", "[concepto]; [lote]", "Costo de la corrida (o de un lote: \"lote\" es el abierto o el último, o su código B-0001). Conceptos: total, materiales, merma, energia, mano_obra, ocupado, ocioso, uso, servicios, indirectos, espera, entidades.", "=COSTO(\"energia\"; \"lote\")", System),
+    f("COST_PER_LITER", "COSTO_LITRO", "[lote]", "Costo por litro de la corrida, o de un lote (\"lote\" o su código).", "=COSTO_LITRO(\"lote\")", System),
+    f("RATE", "TARIFA", "nombre", "Una tarifa de la configuración de costos: energia, punta, intermedia, demanda, merma, espera, entidad, o el nombre de un rol, servicio o indirecto, o el tag de un recurso (su costo ocupado por hora).", "=TARIFA(\"energia\")*2", System),
     f("ELECTRIC_LOAD", "CARGA_ELECTRICA", "circuito; [\"corriente\" | \"potencia\" | \"caida\" | \"uso\"]", "Carga de un circuito con lo encendido ahora: A, W, % de caída o % de la protección.", "=CARGA_ELECTRICA(\"-Q1\")", System),
 ];
 

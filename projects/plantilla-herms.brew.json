@@ -1,5 +1,5 @@
 {
-  "schema": 21,
+  "schema": 22,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -2982,7 +2982,8 @@
         "AcknowledgeAlerts",
         "ResetEmergency",
         "EditAlarms",
-        "BypassInterlocks"
+        "BypassInterlocks",
+        "EditCosts"
       ]
     },
     {
@@ -3002,7 +3003,8 @@
         "ManageUsers",
         "ResetEmergency",
         "EditAlarms",
-        "BypassInterlocks"
+        "BypassInterlocks",
+        "EditCosts"
       ]
     }
   ],
@@ -4457,5 +4459,34 @@
         }
       }
     ]
+  },
+  "costs": {
+    "note": "Valores de ejemplo, no verificados: tarifa CFE PDBT aproximada y precios de materiales estimados en MXN. Reemplázalos por los tuyos.",
+    "energy": { "per_kwh": 4.5 },
+    "labor": [
+      { "role": "Cervecero", "operators": 1.0, "per_hour": 85.0, "surcharge_pct": 35.0 }
+    ],
+    "resources": [
+      { "resource_id": "ch-200", "busy_per_h": 5.0 }
+    ],
+    "services": [
+      { "name": "Agua de limpieza", "unit": "L", "price": 0.03, "per_batch": 60.0 }
+    ],
+    "overheads": [
+      { "name": "Renta del local", "amount": 6000.0, "every": "Month" },
+      { "name": "Depreciación del equipo", "amount": 1500.0, "every": "Month" }
+    ],
+    "materials": [
+      { "material_id": "agua", "per_unit": 0.03 },
+      { "material_id": "malta-pale", "per_unit": 45.0 },
+      { "material_id": "lupulo-cascade", "per_unit": 900.0 },
+      { "material_id": "levadura-us05", "per_unit": 95.0 },
+      { "material_id": "co2", "per_unit": 40.0 },
+      { "material_id": "sanitizante", "per_unit": 120.0 },
+      { "material_id": "botella-355", "per_unit": 4.5 },
+      { "material_id": "tapa-26", "per_unit": 0.6 },
+      { "material_id": "etiqueta-pale", "per_unit": 1.5 }
+    ],
+    "scrap_pct": 3.0
   }
 }

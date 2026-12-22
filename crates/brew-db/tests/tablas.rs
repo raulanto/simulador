@@ -39,6 +39,7 @@ fn tables_follow_the_document() -> Result<(), DbError> {
                 expires: None,
                 location: String::new(),
                 order: None,
+                unit_cost: None,
             }),
             admin,
             Timestamp::UNIX_EPOCH,

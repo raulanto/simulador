@@ -184,6 +184,11 @@ pub enum Edit {
         from: Box<crate::experiment::Experiments>,
         to: Box<crate::experiment::Experiments>,
     },
+    /// Configuración de costos antes y después.
+    Costs {
+        from: Box<crate::cost::CostSettings>,
+        to: Box<crate::cost::CostSettings>,
+    },
     /// Variables y hojas antes y después.
     Formulas {
         label: String,
@@ -342,6 +347,7 @@ impl Edit {
                 from: to,
                 to: from,
             },
+            Self::Costs { from, to } => Self::Costs { from: to, to: from },
             Self::Formulas { label, from, to } => Self::Formulas {
                 label: format!("Deshacer: {label}"),
                 from: to,

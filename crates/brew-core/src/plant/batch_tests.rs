@@ -54,6 +54,7 @@ fn received_lot_waits_in_quarantine_until_inspected() {
         expires: None,
         location: "A".into(),
         order: Some("OC-7".into()),
+        unit_cost: None,
     });
     let lot = run(&mut p, receive, "operador").unwrap_or_else(|e| panic!("{e}"));
     let inv = &p.project.inventory;

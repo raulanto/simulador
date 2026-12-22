@@ -27,6 +27,7 @@ fn lot(
         notes: String::new(),
         received_by: UserId("ana".into()),
         received_at: Timestamp::UNIX_EPOCH,
+        unit_cost: None,
     });
     move_(inv, MovementKind::Receipt, &id, quantity, None);
     id

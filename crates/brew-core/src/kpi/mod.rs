@@ -52,6 +52,16 @@ pub struct Kpis {
     pub materials: Vec<MaterialUse>,
     pub alerts: usize,
     pub availability: Vec<Availability>,
+    /// Tiempo encendido y arranques de cada equipo en el lote, para costear (ADR 0011).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_time: Vec<OnTime>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OnTime {
+    pub equipment_id: ElementId,
+    pub seconds: f64,
+    pub starts: u32,
 }
 
 /// Lo que se mide del lote.
@@ -104,6 +114,7 @@ pub fn compute(i: &KpiInput) -> Kpis {
             .filter(|e| matches!(e.kind, EventKind::AlertRaised { .. }))
             .count(),
         availability: availability(i, span),
+        on_time: on_time(i),
     }
 }
 
@@ -169,6 +180,39 @@ fn energy_kwh(i: &KpiInput) -> f64 {
         .filter_map(|(id, s)| Some(i.project.equipment(id)?.power_w? * s))
         .sum::<f64>()
         / 3.6e6
+}
+
+fn on_time(i: &KpiInput) -> Vec<OnTime> {
+    let on = intervals(i, |k| match k {
+        EventKind::EquipmentStateChanged {
+            to: EquipmentState::On,
+            ..
+        } => Some(true),
+        EventKind::EquipmentStateChanged {
+            from: EquipmentState::On,
+            ..
+        } => Some(false),
+        _ => None,
+    });
+    let mut starts: BTreeMap<&ElementId, u32> = BTreeMap::new();
+    for e in i.events {
+        if matches!(
+            e.kind,
+            EventKind::EquipmentStateChanged {
+                to: EquipmentState::On,
+                ..
+            }
+        ) {
+            *starts.entry(&e.source_id).or_default() += 1;
+        }
+    }
+    on.iter()
+        .map(|(id, s)| OnTime {
+            equipment_id: id.clone(),
+            seconds: *s,
+            starts: starts.get(id).copied().unwrap_or(0),
+        })
+        .collect()
 }
 
 fn availability(i: &KpiInput, span: f64) -> Vec<Availability> {

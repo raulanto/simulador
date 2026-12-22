@@ -37,10 +37,12 @@ pub enum Permission {
     EditAlarms,
     /// Puentear un interbloqueo por un tiempo, con motivo.
     BypassInterlocks,
+    /// Cambiar la moneda y las tarifas de los costos (ADR 0011).
+    EditCosts,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 14] = [
+    pub const ALL: [Permission; 15] = [
         Self::OperateEquipment,
         Self::AuthorizeCritical,
         Self::ForceStage,
@@ -55,6 +57,7 @@ impl Permission {
         Self::ResetEmergency,
         Self::EditAlarms,
         Self::BypassInterlocks,
+        Self::EditCosts,
     ];
 
     pub fn label(self) -> &'static str {
@@ -73,6 +76,7 @@ impl Permission {
             Self::ResetEmergency => "Rearmar el paro",
             Self::EditAlarms => "Editar alarmas",
             Self::BypassInterlocks => "Puentear interbloqueos",
+            Self::EditCosts => "Ver y editar costos",
         }
     }
 }
@@ -112,6 +116,7 @@ pub fn default_roles() -> Vec<Role> {
         ResetEmergency,
         EditAlarms,
         BypassInterlocks,
+        EditCosts,
     ]);
     let role = |id: &str, name: &str, permissions| Role {
         id: ElementId::new(id),

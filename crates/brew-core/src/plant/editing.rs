@@ -19,7 +19,7 @@ impl Plant {
         &mut self,
         command: &EditCommand,
     ) -> Result<(ElementId, EventKind), CommandError> {
-        // Experimentos y fórmulas no tocan el plano: se guardan aunque corra una secuencia.
+        // Experimentos, fórmulas y costos no tocan el plano: se guardan aunque corra una secuencia.
         if !matches!(
             command,
             EditCommand::SetExperiment { .. }
@@ -31,6 +31,7 @@ impl Plant {
                 | EditCommand::RemoveSpreadsheet { .. }
                 | EditCommand::SetCells { .. }
                 | EditCommand::ShiftSheet { .. }
+                | EditCommand::SetCosts { .. }
         ) {
             self.ensure_idle()?;
         }

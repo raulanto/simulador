@@ -116,6 +116,8 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
 
 ## Fase E: costos
 
+*Hecha (ADR 0011, esquema 22).*
+
 - **Tarifas** en la configuración del proyecto:
   - costo por hora de recurso ocupado, ocioso y por uso;
   - mano de obra por turno;

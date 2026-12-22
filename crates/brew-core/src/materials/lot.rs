@@ -63,4 +63,8 @@ pub struct Lot {
     pub notes: String,
     pub received_by: UserId,
     pub received_at: Timestamp,
+    /// Precio por unidad del material según la factura (esquema 22, ADR 0011); valoriza
+    /// lo que se consume de este lote.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_cost: Option<f64>,
 }

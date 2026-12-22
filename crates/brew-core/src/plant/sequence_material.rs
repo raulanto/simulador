@@ -109,6 +109,7 @@ impl Plant {
             expires: None,
             location: p.location.clone(),
             order: None,
+            unit_cost: None,
         };
         let done = self.inventory(&receive);
         match self.by_node(done) {
