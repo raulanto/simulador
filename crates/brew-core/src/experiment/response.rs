@@ -41,6 +41,11 @@ pub enum ResponseKind {
     Stock {
         material_id: ElementId,
     },
+    /// Una fila del reporte de estadísticas (`stats::Row::key`), con su etiqueta.
+    Statistic {
+        key: String,
+        label: String,
+    },
 }
 
 impl ResponseKind {
@@ -74,6 +79,7 @@ impl ResponseKind {
             Self::SequenceTime => "Tiempo de la secuencia (s)".into(),
             Self::NodeEntered { step } => format!("Entradas al paso {}", step + 1),
             Self::NodeBusy { step } => format!("Ocupado en el paso {} (s)", step + 1),
+            Self::Statistic { label, .. } => label.clone(),
             Self::Stock { material_id } => format!(
                 "Existencias de {}",
                 p.inventory

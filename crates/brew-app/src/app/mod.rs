@@ -138,6 +138,7 @@ pub enum Side {
     Projects,
     Board,
     Experiments,
+    Statistics,
     Catalog,
     Layers,
     Materials,
@@ -189,6 +190,8 @@ pub struct PlantWindow {
     pub pid: pid::PidState,
     /// Experimentos: borrador y corrida en marcha.
     pub experiments: experiment::ExperimentUi,
+    /// Categoría elegida en la pestaña Estadísticas (`stats::Category::ALL`).
+    pub stats_tab: usize,
     /// Vista del panel derecho, elegida en su barra de iconos.
     pub right: right::RightView,
     /// Etapa a la que se pidió forzar en la vista Proceso; el segundo clic confirma.
@@ -295,6 +298,7 @@ impl PlantWindow {
             pid: Default::default(),
             right: Default::default(),
             experiments: Default::default(),
+            stats_tab: 0,
             force_confirm: None,
             step_confirm: false,
             show_symbols: true,

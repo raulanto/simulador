@@ -82,6 +82,7 @@ pub fn run_replica(
     }
     let mut collect = Collector::new(exp);
     let steps = (exp.duration_s / dt).ceil() as u64;
+    let mut warmed = false;
     for i in 1..=steps {
         if i % 256 == 0 && cancel.load(Ordering::Relaxed) {
             return Ok(None);
@@ -95,6 +96,11 @@ pub fn run_replica(
             .unwrap_or(epoch);
         plant.tick(dt, readings, wall);
         plant.observe_piping(driver.simulation().observations());
+        // Al terminar el calentamiento se borra lo medido (ADR 0008).
+        if !warmed && t > exp.warmup_s {
+            plant.reset_stats();
+            warmed = true;
+        }
         collect.observe(&plant, t, dt);
     }
     Ok(Some(collect.finish(&plant)))

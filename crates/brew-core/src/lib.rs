@@ -31,6 +31,7 @@ pub mod sequence;
 pub mod settings;
 pub mod setup;
 pub mod stage;
+pub mod stats;
 pub mod style;
 pub mod units;
 

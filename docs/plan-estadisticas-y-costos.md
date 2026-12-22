@@ -43,7 +43,7 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
 - **Interfaz**
   - Pestaña «Experimentos»: configurar, correr con barra de avance y ver la tabla de réplicas con su resumen.
 
-## Fase B: estadísticas estilo Arena
+## Fase B: estadísticas estilo Arena *(hecha, ADR 0008, esquema 19)*
 
 - **Dos tipos de estadística**
   - Por observación (*tally*): un valor por entidad.

@@ -63,6 +63,7 @@ impl Plant {
     /// Tiempo en marcha, para la utilización (el recurso ocupado se suma al avanzar).
     fn account(&mut self, dt_s: f64) {
         if let Some(r) = &mut self.run {
+            r.sample(dt_s);
             r.time_s += dt_s;
         }
     }
@@ -139,11 +140,18 @@ impl Plant {
             }
         }
         if !self.ready(&seq, i, &step) {
+            if let Some(r) = &mut self.run {
+                let e = &mut r.entity;
+                e.queue_here_s += dt_s;
+                e.queue_s += dt_s;
+                e.by_class[crate::sequence::ValueClass::Wait.index()] += dt_s;
+            }
             return;
         }
         let elapsed = run.step_elapsed_s + dt_s;
         if let Some(r) = &mut self.run {
             r.step_elapsed_s = elapsed;
+            r.entity.by_class[step.value_class().index()] += dt_s;
             if r.entity.seized {
                 r.stat(i).busy_s += dt_s;
             }

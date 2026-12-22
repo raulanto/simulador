@@ -99,6 +99,8 @@ pub enum Sheet {
     /// Capa eléctrica: acometida, tableros, circuitos con su carga y validaciones.
     LoadList,
     Experiments,
+    /// Reporte de estadísticas de la corrida (ADR 0008).
+    Statistics,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).

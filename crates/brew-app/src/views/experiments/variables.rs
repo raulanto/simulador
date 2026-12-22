@@ -44,6 +44,7 @@ fn group(k: &ResponseKind) -> (IconName, &'static str) {
             (IconName::Workflow, "Paso de la secuencia")
         }
         ResponseKind::Stock { .. } => (IconName::Box, "Existencias"),
+        ResponseKind::Statistic { .. } => (IconName::ChartBar, "Estadística"),
         _ => (IconName::Activity, "Indicador del proceso"),
     }
 }
@@ -179,6 +180,28 @@ pub(super) fn responses(
                             m.name.clone(),
                         )
                     }),
+                    can,
+                    this,
+                    add,
+                ))
+                .child(menu(
+                    "exp-agregar-estadistica",
+                    "+ Estadística",
+                    // Lo más usado de Arena; el resto sale en la pestaña Estadísticas.
+                    brew_core::stats::report(plant, d.start_sequence.as_ref())
+                        .rows
+                        .into_iter()
+                        .filter(|r| !r.key.ends_with("max") && !r.key.ends_with("/min"))
+                        .map(|r| {
+                            let label = format!("{} · {}", r.category.label(), r.label());
+                            (
+                                ResponseKind::Statistic {
+                                    key: r.key,
+                                    label: label.clone(),
+                                },
+                                label,
+                            )
+                        }),
                     can,
                     this,
                     add,

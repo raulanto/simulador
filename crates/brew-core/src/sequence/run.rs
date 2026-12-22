@@ -1,5 +1,8 @@
+use std::collections::BTreeMap;
+
 use super::Rng;
 use crate::id::ElementId;
+use crate::stats::{EntityStats, Tally, TimeStat};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunStatus {
@@ -72,6 +75,12 @@ pub struct SequenceRun {
     /// Llamadas a procesos predefinidos: secuencia, nodo que llamó, a dónde volver y sus pasos hechos.
     pub(crate) stack: Vec<(ElementId, usize, Option<usize>, Vec<usize>)>,
     pub(crate) next_entity: u32,
+    /// Entidades que salieron, por tipo (el nombre del Create; «Entidad» sin Create).
+    pub entity_stats: BTreeMap<String, EntityStats>,
+    /// Entidades en el sistema (trabajo en proceso) en el tiempo.
+    pub wip: TimeStat,
+    /// Desde cuándo se mide (`time_s` al terminar el calentamiento).
+    pub since_s: f64,
 }
 
 /// Lo que lleva una entidad: su lote, sus atributos y cómo va en el nodo actual.
@@ -89,6 +98,15 @@ pub struct Entity {
     pub seized: bool,
     /// Agrupa a otras (Batch): cuántas lleva.
     pub grouped: u32,
+    /// Tipo de entidad: el nombre del Create que la creó.
+    pub kind: String,
+    /// `time_s` de la corrida cuando nació.
+    pub born_s: f64,
+    /// Espera en la cola del nodo actual y en todas.
+    pub(crate) queue_here_s: f64,
+    pub(crate) queue_s: f64,
+    /// Tiempo por clase (`ValueClass::ALL`).
+    pub(crate) by_class: [f64; 5],
 }
 
 /// Una entidad más y dónde va.
@@ -109,6 +127,14 @@ pub struct NodeStats {
     pub busy_s: f64,
     /// Suma de Record.
     pub record: f64,
+    /// Entidades esperando el recurso en el tiempo.
+    pub queue: TimeStat,
+    /// Espera en la cola por entidad.
+    pub wait: Tally,
+    /// Tiempo en el paso (sin la cola) por entidad.
+    pub process: Tally,
+    /// Recurso en uso en el tiempo (cuántas a la vez).
+    pub busy: TimeStat,
 }
 
 /// Llegadas pendientes de un Create.
@@ -118,6 +144,10 @@ pub(crate) struct Arrival {
     pub left: u32,
     pub every_s: f64,
     pub wait_s: f64,
+    /// Tiempo entre llegadas sorteado (`StepParams::interarrival`).
+    pub every: Option<super::Distribution>,
+    /// Tipo de las entidades que llegan.
+    pub kind: String,
 }
 
 impl SequenceRun {
@@ -144,11 +174,24 @@ impl SequenceRun {
             arrivals: Vec::new(),
             stack: Vec::new(),
             next_entity: 2,
+            entity_stats: BTreeMap::new(),
+            wip: TimeStat::default(),
+            since_s: 0.0,
         }
     }
 
     /// Pasa al paso `to`; `None` (fin) deja el índice fuera de la lista.
     pub(crate) fn jump(&mut self, to: Option<usize>) {
+        let (process, wait) = (self.step_elapsed_s, self.entity.queue_here_s);
+        if self.step != usize::MAX {
+            let s = self.stat(self.step);
+            s.process.add(process);
+            s.wait.add(wait);
+        }
+        self.entity.queue_here_s = 0.0;
+        if to.is_none() {
+            self.exit();
+        }
         self.done.push(self.step);
         self.entity.from = Some(self.step);
         self.entity.seized = false;
@@ -208,7 +251,11 @@ impl SequenceRun {
             step_elapsed_s: 0.0,
             attempts: 0,
             entered: false,
-            entity: Entity { id, ..entity },
+            entity: Entity {
+                id,
+                born_s: self.time_s,
+                ..entity
+            },
         });
     }
 

@@ -7,12 +7,16 @@ mod graph;
 mod kind;
 mod params;
 mod run;
+mod run_stats;
+mod value;
 
 pub use graph::ROW;
 pub use kind::StepKind;
 pub use params::{Attribute, Disposal, Distribution, Rng, StepParams};
 pub(crate) use run::Arrival;
 pub use run::{Entity, NodeStats, RunStatus, SequenceRun, StepMark, Token};
+pub use run_stats::PLAIN_ENTITY;
+pub use value::ValueClass;
 
 use serde::{Deserialize, Serialize};
 

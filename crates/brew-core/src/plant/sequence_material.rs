@@ -81,7 +81,15 @@ impl Plant {
                 left: p.count.max(1) - 1,
                 every_s: p.interval_s.max(0.0),
                 wait_s: p.interval_s.max(0.0),
+                every: p.interarrival,
+                kind: step.label.clone(),
             });
+            r.entity.kind = step.label.clone();
+            if let Some(d) = p.interarrival
+                && let Some(a) = r.arrivals.last_mut()
+            {
+                a.wait_s = d.sample(&mut r.rng);
+            }
         }
         let Some(material_id) = p.material_id.clone() else {
             return Entry::Next;
@@ -119,16 +127,27 @@ impl Plant {
     pub(super) fn arrive(&mut self, dt_s: f64) {
         let Some(r) = &mut self.run else { return };
         let mut due = Vec::new();
+        let rng = &mut r.rng;
         for a in r.arrivals.iter_mut().filter(|a| a.left > 0) {
             a.wait_s -= dt_s;
-            if a.wait_s <= 0.0 {
+            // Con llegadas sorteadas pueden caer varias en un paso.
+            while a.left > 0 && a.wait_s <= 0.0 {
                 a.left -= 1;
-                a.wait_s += a.every_s.max(dt_s);
-                due.push(a.step);
+                a.wait_s += match a.every {
+                    Some(d) => d.sample(rng),
+                    None => a.every_s.max(dt_s),
+                };
+                due.push((a.step, a.kind.clone()));
             }
         }
-        for step in due {
-            r.spawn(step, Default::default());
+        for (step, kind) in due {
+            r.spawn(
+                step,
+                crate::sequence::Entity {
+                    kind,
+                    ..Default::default()
+                },
+            );
         }
     }
 

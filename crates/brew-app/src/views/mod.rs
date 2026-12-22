@@ -38,6 +38,7 @@ pub(crate) mod setup;
 pub mod side_panel;
 mod sim_bar;
 mod stages;
+pub mod statistics;
 pub(crate) mod step_row;
 mod store_forms;
 pub mod store_text;

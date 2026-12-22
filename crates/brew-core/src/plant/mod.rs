@@ -54,6 +54,8 @@ mod lot_rules_tests;
 #[cfg(test)]
 mod piping_tests;
 #[cfg(test)]
+mod queue_tests;
+#[cfg(test)]
 mod rules_tests;
 #[cfg(test)]
 mod run_tests;
@@ -115,6 +117,8 @@ pub struct Plant {
     /// Retardo, disparo y enclavamiento de cada interbloqueo.
     interlocks: interlocks::Runtimes,
     piping: piping::Runtime,
+    /// Equipos y materiales en el tiempo (ADR 0008).
+    stats: crate::stats::PlantStats,
 }
 
 impl Plant {
@@ -140,6 +144,7 @@ impl Plant {
             next_request: 0,
             interlocks: Default::default(),
             piping: Default::default(),
+            stats: Default::default(),
             project,
         };
         plant.emit(
@@ -173,6 +178,18 @@ impl Plant {
 
     pub fn run(&self) -> Option<&SequenceRun> {
         self.run.as_ref()
+    }
+
+    pub fn stats(&self) -> &crate::stats::PlantStats {
+        &self.stats
+    }
+
+    /// Borra lo medido (fin del calentamiento de un experimento); la planta sigue igual.
+    pub fn reset_stats(&mut self) {
+        self.stats.reset();
+        if let Some(r) = &mut self.run {
+            r.reset_stats();
+        }
     }
 
     pub fn emergency(&self) -> bool {

@@ -6,6 +6,9 @@ use thiserror::Error;
 
 mod experiment;
 mod sensor;
+mod stats;
+
+pub use stats::answer as stats_answer;
 mod store;
 
 pub use sensor::{parse_profile, profile_text};
@@ -48,6 +51,8 @@ pub enum Request {
     RunExperiment(ElementId),
     /// Avance de la corrida en marcha y la última corrida de cada experimento.
     ExperimentStatus,
+    /// Reporte de estadísticas; con tag, solo ese recurso (equipo o nodo).
+    Stats(Option<String>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,7 +80,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 27] = [
+pub const HELP: [(&str, &str); 28] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -128,11 +133,15 @@ pub const HELP: [(&str, &str); 27] = [
         "experimento ejecutar NOMBRE",
         "corre sus réplicas sin ventana; «experimento estado» muestra el avance",
     ),
+    (
+        "estadisticas",
+        "reporte de la corrida; «estadisticas recurso P-101» de un equipo o nodo",
+    ),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 28] = [
+const WORDS: [&str; 30] = [
     "encender",
     "apagar",
     "estado",
@@ -161,6 +170,8 @@ const WORDS: [&str; 28] = [
     "autorizar",
     "sensor",
     "experimento",
+    "estadisticas",
+    "estadísticas",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -209,6 +220,7 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
         }
         "secuencia" => sequence(&rest, project),
         "experimento" => experiment::parse(&rest, project),
+        "estadisticas" | "estadísticas" => stats::parse(&rest, project),
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),

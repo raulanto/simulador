@@ -175,6 +175,12 @@ pub struct StepParams {
     /// Create, Almacenamiento: ubicación.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub location: String,
+    /// Create: tiempo entre llegadas sorteado; sin él, `interval_s` fijo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interarrival: Option<Distribution>,
+    /// Clase del tiempo que pasa la entidad en el paso; sin ella, la del tipo de nodo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<super::ValueClass>,
 }
 
 #[cfg(test)]

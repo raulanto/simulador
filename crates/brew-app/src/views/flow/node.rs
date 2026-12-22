@@ -146,6 +146,7 @@ pub fn inspector(
         .child(w.label.clone())
         .children(issues(seq, i, plant, cx))
         .child(super::arena::fields(plant, seq, step, this, cx))
+        .child(super::value::value_class(step, this, cx))
         .when(step.kind.acts() || !step.actions.is_empty(), |p| {
             p.child(super::actions::actions(plant, step, this, cx))
         })

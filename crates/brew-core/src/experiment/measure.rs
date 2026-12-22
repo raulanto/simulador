@@ -68,6 +68,11 @@ impl Collector {
     /// Un valor por variable al terminar la réplica.
     pub fn finish(&self, plant: &Plant) -> Vec<Option<f64>> {
         let run = plant.run();
+        let stats = self
+            .kinds
+            .iter()
+            .any(|k| matches!(k, ResponseKind::Statistic { .. }))
+            .then(|| crate::stats::report(plant, None));
         self.kinds
             .iter()
             .zip(&self.acc)
@@ -91,6 +96,7 @@ impl Collector {
                 ResponseKind::NodeBusy { step } => {
                     run.map(|r| r.stats.get(*step).map_or(0.0, |s| s.busy_s))
                 }
+                ResponseKind::Statistic { key, .. } => stats.as_ref().and_then(|s| s.value(key)),
                 ResponseKind::Stock { material_id } => {
                     Some(plant.project.inventory.on_hand_of(material_id))
                 }

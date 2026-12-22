@@ -19,6 +19,7 @@ mod palette;
 mod params;
 pub mod shapes;
 pub mod steps;
+mod value;
 
 use brew_core::{Command, Plant, RunStatus, Sequence};
 use ely_gpui_component::{

@@ -89,6 +89,12 @@ impl PlantWindow {
                 };
                 ok(format!("{} = {}", s.tag, readout::reading(plant, s)))
             }
+            Request::Stats(tag) => Some(
+                brew_core::console::stats_answer(plant, tag.as_deref())
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
             Request::Stage => {
                 let (met, all) = plant.stage_progress();
                 let why = plant

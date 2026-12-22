@@ -104,6 +104,7 @@ pub fn fields(
                 (this, id),
                 |s, v| s.params.interval_s = v,
             ))
+            .child(super::value::arrivals(p, this, id))
             .child(hint(
                 "Cada llegada es una recepción real: lote interno en cuarentena y su movimiento.",
                 cx,

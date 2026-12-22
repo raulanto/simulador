@@ -127,6 +127,7 @@ impl Plant {
         }
         self.emergency = false;
         self.run = None;
+        self.stats = Default::default();
         self.alerts = crate::alert::AlertBook::default();
         self.readings.clear();
         self.stage = self.project.first_stage();

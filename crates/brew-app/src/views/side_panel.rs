@@ -32,7 +32,7 @@ pub fn side_from_id(id: &str) -> Option<Side> {
         .map(|(s, ..)| *s)
 }
 
-const SECTIONS: [(Side, &str, IconName, &str); 13] = [
+const SECTIONS: [(Side, &str, IconName, &str); 14] = [
     (
         Side::Projects,
         "proyectos",
@@ -47,6 +47,12 @@ const SECTIONS: [(Side, &str, IconName, &str); 13] = [
         "experimentos",
         IconName::Dices,
         "Experimentos",
+    ),
+    (
+        Side::Statistics,
+        "estadisticas",
+        IconName::ChartColumn,
+        "Estadísticas",
     ),
     (
         Side::Interlocks,
@@ -116,6 +122,7 @@ pub fn activity_bar(w: &PlantWindow, plant: &Plant, this: Entity<PlantWindow>) -
                         Side::Materials => Some(Sheet::MaterialsPage),
                         Side::Batches => Some(Sheet::LotsPage),
                         Side::Users => Some(Sheet::UsersPage),
+                        Side::Statistics => Some(Sheet::Statistics),
                         _ => None,
                     };
                     if let Some(page) = page {
@@ -152,6 +159,9 @@ pub fn side_panel(
         Side::Bank => super::bank::bank(w, this.clone(), cx).into_any_element(),
         Side::Experiments => {
             super::experiments::experiments_side(w, plant, this.clone(), cx).into_any_element()
+        }
+        Side::Statistics => {
+            super::statistics::statistics_side(plant, this.clone(), cx).into_any_element()
         }
         Side::Drawing => {
             crate::views::pid::drawing_panel(w, plant, this.clone(), cx).into_any_element()

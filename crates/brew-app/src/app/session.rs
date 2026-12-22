@@ -22,6 +22,8 @@ pub struct SimSession {
     pub trends: BTreeMap<ElementId, VecDeque<f64>>,
     /// Pasos corridos desde el último reinicio; la gráfica lo usa para deslizarse.
     pub pushed: u64,
+    /// Entidades en el sistema y en cola por paso, para la pestaña Estadísticas.
+    pub flow: VecDeque<(f64, f64)>,
 }
 
 impl SimSession {
@@ -40,6 +42,7 @@ impl SimSession {
             credit: 0.0,
             trends: BTreeMap::new(),
             pushed: 0,
+            flow: VecDeque::new(),
         }
     }
 
@@ -76,6 +79,14 @@ impl SimSession {
         self.pushed += 1;
         plant.tick(self.dt_s, readings, Timestamp::now());
         plant.observe_piping(self.driver.simulation().observations());
+        if let Some(r) = plant.run() {
+            let queued: u32 = (0..r.stats.len()).map(|i| r.at(i).1).sum();
+            if self.flow.len() == TREND_LEN {
+                self.flow.pop_front();
+            }
+            self.flow
+                .push_back((r.entities().count() as f64, f64::from(queued)));
+        }
     }
 }
 
