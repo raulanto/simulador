@@ -220,7 +220,13 @@ impl PlantWindow {
         if !why.is_empty() {
             return Err(why.join("; "));
         }
-        let n = workers(exp.replications);
+        // El ajuste de la app pone un tope; nunca más que núcleos ni réplicas.
+        let n = match self.prefs.thread_limit() {
+            Some(t) => t
+                .min(exp.replications.max(1) as usize)
+                .min(std::thread::available_parallelism().map_or(2, |n| n.get())),
+            None => workers(exp.replications),
+        };
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
         let (stop, job_exp) = (cancel.clone(), exp.clone());

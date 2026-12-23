@@ -51,6 +51,12 @@ impl RenderOnce for HomeBar {
                     .occlude()
                     .child(crate::views::theme_toggle(cx))
                     .child(
+                        IconButton::new("inicio-configuracion-app", IconName::SlidersHorizontal)
+                            .variant(ButtonVariant::Ghost)
+                            .tooltip("Configuración de la aplicación (Ctrl+,)")
+                            .on_click(act_cx(&this, |w, _| w.open_prefs())),
+                    )
+                    .child(
                         IconButton::new("inicio-abrir", IconName::FolderOpen)
                             .variant(ButtonVariant::Ghost)
                             .tooltip("Abrir .brew.json")

@@ -189,7 +189,7 @@ impl PlantWindow {
             Sheet::Packaging => "Línea de envasado".into(),
             Sheet::Supply => "Inventario y compras".into(),
             Sheet::Transport => "Logística y transporte".into(),
-            Sheet::Settings => format!("Configuración de «{}»", self.setup.np.name),
+            Sheet::Settings => format!("Configuración del proyecto «{}»", self.setup.np.name),
             Sheet::Stages => "Etapas del proceso".into(),
             Sheet::Warehouses => "Almacenes y ubicaciones".into(),
             Sheet::MaterialClasses => "Clases de material".into(),

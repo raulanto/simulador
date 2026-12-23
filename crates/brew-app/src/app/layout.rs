@@ -25,6 +25,7 @@ impl Render for PlantWindow {
         self.window_px = (f32::from(vp.width), f32::from(vp.height));
         self.ensure_fields(window, cx);
         self.ensure_store_form(window, cx);
+        self.apply_prefs(window, cx);
         if self.setup.fill {
             self.setup.fill = false;
             self.put_texts(cx);
@@ -74,6 +75,11 @@ impl PlantWindow {
                 return root
                     .child(views::home(self, this.clone(), cx))
                     .children(dialog);
+            }
+            super::Screen::Preferences => {
+                return root
+                    .child(views::app_title_bar())
+                    .child(views::prefs::prefs(self, this.clone(), cx));
             }
             super::Screen::Setup => {
                 return root.child(views::app_title_bar()).child(views::setup(

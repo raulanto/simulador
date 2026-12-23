@@ -72,6 +72,17 @@ impl PlantWindow {
             cx.notify();
             return true;
         }
+        let ctrl = k.modifiers.control || k.modifiers.platform;
+        if ctrl && k.key == "," {
+            self.open_prefs();
+            cx.notify();
+            return true;
+        }
+        if self.screen == super::Screen::Preferences && k.key == "escape" {
+            self.close_prefs();
+            cx.notify();
+            return true;
+        }
         if self.screen != super::Screen::Editor {
             return false;
         }

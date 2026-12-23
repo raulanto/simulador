@@ -36,8 +36,9 @@ pub enum Dialog {
     Leave,
 }
 
-pub const FIELDS: [(&str, &str); 2] = [
+pub const FIELDS: [(&str, &str); 3] = [
     ("inicio-buscar", "Buscar por nombre, tipo o descripción"),
+    ("prefs-buscar", "Buscar un ajuste"),
     ("inicio-dialogo", "Nombre"),
 ];
 

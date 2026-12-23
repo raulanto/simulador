@@ -42,11 +42,15 @@ pub fn menu(r: &ProjectRow, this: &Entity<PlantWindow>) -> OverflowMenu {
                 cx,
             )
         }))
-        .item(item("Configuración", IconName::Settings, |w, r, cx| {
-            w.enter_project(&r.id, cx);
-            w.screen = crate::app::Screen::Welcome;
-            w.open_settings();
-        }))
+        .item(item(
+            "Configuración del proyecto",
+            IconName::Settings,
+            |w, r, cx| {
+                w.enter_project(&r.id, cx);
+                w.screen = crate::app::Screen::Welcome;
+                w.open_settings();
+            },
+        ))
         .item(item(
             "Exportar .brew.json",
             IconName::Download,

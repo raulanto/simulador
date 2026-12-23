@@ -5,7 +5,7 @@ use rusqlite::Connection;
 
 use crate::error::DbError;
 
-const MIGRATIONS: &[&str] = &[
+pub(crate) const MIGRATIONS: &[&str] = &[
     // 0 → 1: proyectos y plantillas como documento (.brew.json actual) y bitácora aparte.
     "CREATE TABLE projects (
         id        TEXT PRIMARY KEY,
@@ -259,15 +259,7 @@ pub(crate) fn backup_before_parts(
     if version == 0 || version >= PARTS_SINCE {
         return Ok(None);
     }
-    let stamp: String =
-        conn.query_row("SELECT strftime('%Y%m%d-%H%M%S', 'now')", [], |r| r.get(0))?;
-    let stem = path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("workspace");
-    let copy = path.with_file_name(format!("{stem}-respaldo-v{version}-{stamp}.db"));
-    conn.execute("VACUUM INTO ?1", [copy.to_string_lossy()])?;
-    Ok(Some(copy))
+    crate::backup::copy_beside(conn, path, &format!("v{version}-")).map(Some)
 }
 
 /// Versión desde la que existen las tablas propias (`tables.rs`).

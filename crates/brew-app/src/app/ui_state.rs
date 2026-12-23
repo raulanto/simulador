@@ -139,7 +139,8 @@ impl PlantWindow {
                 .as_ref()
                 .map(|p| p.display().to_string())
                 .unwrap_or_default(),
-            show_splash: self.show_splash,
+            // Vive en `prefs`; se sigue escribiendo para una app anterior.
+            show_splash: self.prefs.show_splash,
         }
     }
 
@@ -180,7 +181,9 @@ impl PlantWindow {
     pub fn restore_app_ui(&mut self) {
         let Some(db) = &self.db else { return };
         let saved = db.ws.borrow().ui_state(APP_KEY).ok().flatten();
-        let Some(ui) = saved.and_then(|s| serde_json::from_str::<AppUi>(&s).ok()) else {
+        let ui = saved.and_then(|s| serde_json::from_str::<AppUi>(&s).ok());
+        self.restore_prefs(ui.as_ref().map(|u| u.show_splash));
+        let Some(ui) = ui else {
             return;
         };
         self.panels.side = ui.side_px;
@@ -191,8 +194,6 @@ impl PlantWindow {
         self.show_inspector = ui.show_inspector;
         self.show_bottom = ui.show_bottom;
         self.show_map = ui.show_map;
-        self.show_splash = ui.show_splash;
-        self.splash &= ui.show_splash;
         if !ui.export_dir.is_empty() {
             self.history_ui.export_dir = Some(ui.export_dir.clone().into());
         }

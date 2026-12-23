@@ -2,6 +2,7 @@
 //! tablas propias de almacén, lotes y usuarios (ADR 0005).
 //! El `.brew.json` sigue siendo el formato de importar y exportar.
 
+mod backup;
 mod error;
 mod events;
 pub mod history;
@@ -14,6 +15,7 @@ mod templates;
 mod ui_state;
 mod workspace;
 
+pub use backup::db_version;
 pub use error::DbError;
 pub use projects::ProjectRow;
 pub use summary::Summary;

@@ -9,7 +9,7 @@ use ely_gpui_component::{
 };
 use gpui::{
     App, Entity, InteractiveElement, IntoElement, ParentElement, RenderOnce, Styled, Window, div,
-    px, relative,
+    prelude::FluentBuilder as _, px, relative,
 };
 
 use crate::app::PlantWindow;
@@ -27,7 +27,9 @@ pub fn splash(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl Into
                 .h_full()
                 .w(relative(2.0 / 3.0))
                 .overflow_hidden()
-                .child(super::jellyfish::background(cx)),
+                .when(w.prefs.jellyfish, |d| {
+                    d.child(super::jellyfish::background(cx))
+                }),
         )
         .child(
             div()

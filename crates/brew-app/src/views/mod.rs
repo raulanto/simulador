@@ -35,6 +35,7 @@ mod pages;
 mod pid;
 mod pins;
 mod piping;
+pub mod prefs;
 mod process;
 mod projects;
 mod rail;

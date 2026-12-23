@@ -152,6 +152,11 @@ pub fn toolbar(
                 .on_click(act(&this, |w| w.open_settings())),
         )
         .child(
+            IconButton::new("configuracion-app", IconName::SlidersHorizontal)
+                .tooltip("Configuración de la aplicación (Ctrl+,)")
+                .on_click(act(&this, |w| w.open_prefs())),
+        )
+        .child(
             IconButton::new("primeros-pasos", IconName::ListChecks)
                 .tooltip("Primeros pasos del proyecto")
                 .on_click(act(&this, |w| {

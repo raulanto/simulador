@@ -75,20 +75,25 @@ const TABS: [Step; 6] = [
     Step::Alerts,
 ];
 
-/// Configuración del proyecto abierto como pestaña de documento, sin perder la barra ni los
-/// Preferencia de la app (no del proyecto): se guarda en el estado de la interfaz al cambiarla.
-fn splash_switch(w: &PlantWindow, this: &Entity<PlantWindow>) -> impl IntoElement {
-    let this = this.clone();
-    ely_gpui_component::forms::Switch::new("config-entrada", w.show_splash)
-        .label("Mostrar pantalla de bienvenida al iniciar")
-        .on_change(move |v, _, cx| {
-            this.update(cx, |w, cx| {
-                w.show_splash = v;
-                cx.notify();
-            })
-        })
+/// Lo que vale para toda la app (como la pantalla de bienvenida) se movió a su propia
+/// configuración: aquí queda el enlace.
+fn app_link(this: &Entity<PlantWindow>, cx: &App) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_2()
+        .text_sm()
+        .text_color(cx.theme().colors.fg_muted)
+        .child("Tema, pantalla de bienvenida, carpeta de exportación y respaldos valen para todos los proyectos:")
+        .child(
+            Button::new("config-ir-app", "Configuración de la aplicación")
+                .variant(ButtonVariant::Ghost)
+                .on_click(act_cx(this, |w, _| w.open_prefs())),
+        )
 }
 
+/// Configuración del proyecto abierto como pestaña de documento, sin perder la barra ni los
 /// paneles: las mismas secciones en `Tabs`, el aviso de qué reinicia la simulación y el pie
 /// con Cancelar (cierra la pestaña) y Guardar configuración.
 pub fn settings_sheet(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> AnyElement {
@@ -130,11 +135,11 @@ pub fn settings_sheet(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> 
         .child("Cambiar la semilla, el paso o la velocidad reinicia la simulación al guardar. La cuadrícula nueva aplica a lo que muevas desde ahora; lo ya colocado no se mueve.");
     crate::views::form::sheet(
         "config",
-        format!("Configuración de «{}»", s.np.name),
+        format!("Configuración del proyecto «{}»", s.np.name),
         "General, módulos, simulación, plano, almacén y lotes, y alertas del proyecto abierto",
         vec![
             warning.into_any_element(),
-            splash_switch(w, this).into_any_element(),
+            app_link(this, cx).into_any_element(),
             tabs.into_any_element(),
         ],
         crate::views::form::Submit {

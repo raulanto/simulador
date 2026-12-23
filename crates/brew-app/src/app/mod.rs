@@ -38,6 +38,8 @@ pub mod pid_form;
 mod pipe_draw;
 pub mod pipe_edit;
 mod pipe_route;
+pub mod prefs;
+pub mod prefs_ui;
 pub mod resize;
 pub mod right;
 mod routes;
@@ -147,6 +149,8 @@ pub enum Screen {
     #[default]
     Editor,
     Setup,
+    /// «Configuración de la aplicación», con o sin proyecto abierto.
+    Preferences,
 }
 
 /// Panel de la izquierda.
@@ -249,8 +253,9 @@ pub struct PlantWindow {
     pub boot_notice: Option<String>,
     /// En la pantalla de entrada (antes del inicio); al abrir, si `show_splash`.
     pub splash: bool,
-    /// Preferencia guardada: mostrar la pantalla de entrada al iniciar.
-    pub show_splash: bool,
+    /// Configuración de la aplicación (`prefs`), guardada en la base.
+    pub prefs: prefs::Prefs,
+    pub prefs_ui: prefs_ui::PrefsUi,
     /// Ya se avisó que, sin base, la bitácora pasó de su ventana y queda toda en memoria.
     pub log_warned: bool,
     /// Quien ejecuta las órdenes; se elige en la barra (sin contraseña).
@@ -373,7 +378,8 @@ impl PlantWindow {
             status: None,
             boot_notice: None,
             splash: true,
-            show_splash: true,
+            prefs: Default::default(),
+            prefs_ui: Default::default(),
             log_warned: false,
             user,
             form: Default::default(),

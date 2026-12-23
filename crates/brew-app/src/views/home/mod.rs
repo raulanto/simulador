@@ -17,7 +17,7 @@ use ely_gpui_component::{
 };
 use gpui::{
     App, Entity, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
-    Styled, div, px,
+    Styled, div, prelude::FluentBuilder as _, px,
 };
 
 use crate::app::PlantWindow;
@@ -40,7 +40,7 @@ pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
         .flex()
         .flex_col()
         .min_h_0()
-        .child(jellyfish::background(cx))
+        .when(w.prefs.jellyfish, |d| d.child(jellyfish::background(cx)))
         .child(bar::HomeBar { this: this.clone() })
         .children(boot_notice(w, &this, cx))
         .child(
