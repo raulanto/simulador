@@ -18,6 +18,7 @@ pub mod experiment;
 mod experiment_report;
 mod export;
 pub mod formulas;
+pub mod guide;
 pub mod history;
 mod history_console;
 mod history_ui;
@@ -217,6 +218,8 @@ pub struct PlantWindow {
     pub costs: costs::CostUi,
     /// Categoría elegida en la pestaña Estadísticas (`stats::Category::ALL`).
     pub stats_tab: usize,
+    /// Primeros pasos del proyecto: oculto y pestañas vistas (`app/guide.rs`).
+    pub steps: guide::StepsUi,
     /// Vista del panel derecho, elegida en su barra de iconos.
     pub right: right::RightView,
     /// Etapa a la que se pidió forzar en la vista Proceso; el segundo clic confirma.
@@ -348,6 +351,7 @@ impl PlantWindow {
             formulas: Default::default(),
             costs: Default::default(),
             stats_tab: 0,
+            steps: Default::default(),
             force_confirm: None,
             step_confirm: false,
             show_symbols: true,

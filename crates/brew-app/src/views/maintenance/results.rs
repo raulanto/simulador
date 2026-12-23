@@ -73,11 +73,9 @@ pub(super) fn oee_table(plant: &Plant, cx: &App) -> AnyElement {
     let colors = &cx.theme().colors;
     let rows = measured(plant);
     if rows.is_empty() {
-        return div()
-            .text_sm()
-            .text_color(colors.fg_muted)
-            .child("Ningún equipo tiene fallas, turnos, mantenimiento ni ciclo ideal todavía.")
-            .into_any_element();
+        return crate::views::guide::none(
+            "Ningún equipo tiene fallas, turnos, mantenimiento ni ciclo ideal todavía.",
+        );
     }
     let cell = |t: String, w: f32| div().w(px(w)).text_sm().child(t);
     let pct = |v: f64| format::percent(100.0 * v);
@@ -126,15 +124,11 @@ pub(super) fn oee_table(plant: &Plant, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-pub(super) fn pareto_chart(plant: &Plant, cx: &App) -> AnyElement {
+pub(super) fn pareto_chart(plant: &Plant, _cx: &App) -> AnyElement {
     let run = plant.manufacturing();
     let rows = pareto(&run.downtime, run.since_s, plant.sim_time_s, None);
     if rows.is_empty() {
-        return div()
-            .text_sm()
-            .text_color(cx.theme().colors.fg_muted)
-            .child("Sin paros todavía.")
-            .into_any_element();
+        return crate::views::guide::none("Sin paros todavía.");
     }
     let labels: Vec<String> = rows
         .iter()

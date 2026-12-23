@@ -151,6 +151,15 @@ pub fn toolbar(
                 .tooltip("Configuración del proyecto")
                 .on_click(act(&this, |w| w.open_settings())),
         )
+        .child(
+            IconButton::new("primeros-pasos", IconName::ListChecks)
+                .tooltip("Primeros pasos del proyecto")
+                .on_click(act(&this, |w| {
+                    w.steps.hidden = false;
+                    w.side = crate::app::Side::Projects;
+                    w.show_side = true;
+                })),
+        )
         .child(crate::views::theme_toggle(cx))
         .child(
             IconButton::new("guardar", IconName::Save)

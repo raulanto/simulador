@@ -25,7 +25,7 @@ fn finite(v: f64) -> f64 {
 }
 
 fn empty(text: &'static str) -> AnyElement {
-    div().text_sm().child(text).into_any_element()
+    crate::views::guide::none(text)
 }
 
 /// Barras horizontales apiladas: % del tiempo en cada estado por equipo, el más ocupado arriba.

@@ -167,17 +167,6 @@ pub fn statistics_page(
             })
     };
     let mut body: Vec<AnyElement> = vec![kpis(plant, &r, cx).into_any_element()];
-    if r.time_s <= 0.0 {
-        body.push(
-            EmptyState::new("est-vacio", IconName::ChartColumn, "Aún no hay nada medido")
-                .body(
-                    "Inicia la simulación o una secuencia: aquí aparecen el tiempo de las \
-                     entidades, la utilización de cada recurso, las colas, los pasos y el \
-                     inventario. Los experimentos usan estas mismas cifras como variables.",
-                )
-                .into_any_element(),
-        );
-    }
     body.push(segments.into_any_element());
     if r.of(tab).next().is_none() {
         body.push(
@@ -208,6 +197,11 @@ pub fn statistics_page(
             )
             .into_any_element(),
     );
+    if let Some(n) =
+        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Statistics, this)
+    {
+        body.insert(0, n);
+    }
     form::page(
         "doc-estadisticas",
         "Estadísticas".into(),

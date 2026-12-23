@@ -26,12 +26,8 @@ fn head(cols: &[(&str, f32)], cx: &App) -> gpui::Div {
         .children(cols.iter().map(|(t, w)| cell(*t, *w)))
 }
 
-fn empty(text: &'static str, cx: &App) -> AnyElement {
-    div()
-        .text_sm()
-        .text_color(cx.theme().colors.fg_muted)
-        .child(text)
-        .into_any_element()
+fn empty(text: &'static str, _cx: &App) -> AnyElement {
+    crate::views::guide::none(text)
 }
 
 pub(super) fn vehicles(plant: &Plant, cx: &App) -> AnyElement {

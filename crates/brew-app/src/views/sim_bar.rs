@@ -3,7 +3,7 @@
 use brew_core::{Mode, Plant};
 use brew_sim::Speed;
 use ely_gpui_component::{
-    buttons::{ButtonVariant, IconButton, ToggleGroup, ToggleItem},
+    buttons::{Button, ButtonVariant, IconButton, ToggleGroup, ToggleItem},
     data_display::{Badge, Tone},
     menus::{DropdownMenu, Menu, MenuItem},
     primitives::IconName,
@@ -27,6 +27,7 @@ pub fn sim_controls(
     } else {
         (IconName::Play, "Iniciar la simulación")
     };
+    let (label, state, tone) = run_state(w.sim.running, w.sim.time_s());
     let set_speed = this.clone();
     let speeds = Speed::ALL
         .iter()
@@ -80,13 +81,22 @@ pub fn sim_controls(
         .flex_none()
         .items_center()
         .gap_1()
-        .child(
+        .child(if compact {
             IconButton::new("correr", icon)
                 .variant(ButtonVariant::Primary)
-                .tooltip(tip)
+                .tooltip(format!("{tip} · {state}"))
                 .disabled(real)
-                .on_click(act(&this, |w| w.toggle_running())),
-        )
+                .on_click(act(&this, |w| w.toggle_running()))
+                .into_any_element()
+        } else {
+            Button::new("correr", label)
+                .icon(icon)
+                .variant(ButtonVariant::Primary)
+                .disabled(real)
+                .on_click(act(&this, |w| w.toggle_running()))
+                .into_any_element()
+        })
+        .children((!compact).then(|| Badge::new(state).tone(tone).dot()))
         .child(speed)
         .child(
             IconButton::new("reiniciar", IconName::RotateCcw)
@@ -102,4 +112,23 @@ pub fn sim_controls(
                 .emergency()
                 .then(|| Badge::new("Paro activo").tone(Tone::Danger).dot()),
         )
+}
+
+/// Texto del botón, estado y tono: detenida (en cero), corriendo o en pausa.
+fn run_state(running: bool, time_s: f64) -> (&'static str, &'static str, Tone) {
+    match (running, time_s > 0.0) {
+        (true, _) => ("Pausar", "Corriendo", Tone::Success),
+        (false, true) => ("Continuar", "En pausa", Tone::Warning),
+        (false, false) => ("Iniciar simulación", "Detenida", Tone::Neutral),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn el_boton_dice_el_estado() {
+        assert_eq!(super::run_state(false, 0.0).1, "Detenida");
+        assert_eq!(super::run_state(true, 5.0).0, "Pausar");
+        assert_eq!(super::run_state(false, 5.0).1, "En pausa");
+    }
 }

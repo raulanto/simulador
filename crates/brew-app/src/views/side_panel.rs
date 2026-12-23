@@ -278,7 +278,13 @@ pub fn side_panel(
 ) -> impl IntoElement {
     let panel: AnyElement = match w.side {
         Side::Catalog => catalog(w, plant, this.clone(), cx).into_any_element(),
-        Side::Projects => projects(w, this.clone(), cx).into_any_element(),
+        Side::Projects => gpui::div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(super::guide::first_steps(w, plant, &this, cx))
+            .child(projects(w, this.clone(), cx))
+            .into_any_element(),
         Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
         Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
         Side::Help => crate::views::help::help(w, this.clone(), cx).into_any_element(),

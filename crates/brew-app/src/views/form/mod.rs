@@ -14,6 +14,7 @@ pub use select::select;
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     layout::SimpleGrid,
+    primitives::{Icon, IconName, Tooltip},
     theme::ActiveTheme,
     typography::Heading,
 };
@@ -71,6 +72,21 @@ pub fn page(
     cx: &App,
 ) -> AnyElement {
     let colors = &cx.theme().colors;
+    let (detail, console) = split_console(detail);
+    // «Bajar a Configuración» de un aviso: la configuración es la última sección.
+    let scroll = cx.try_global::<crate::app::guide::PageScroll>();
+    if let Some(s) = scroll
+        && s.to_last.replace(false)
+    {
+        s.handle.scroll_to_top_of_item(body.len().saturating_sub(1));
+    }
+    let console = console.map(|c| {
+        div()
+            .id(format!("{id}-consola"))
+            .text_color(colors.fg_muted)
+            .child(Icon::new(IconName::Terminal))
+            .tooltip(Tooltip::text(format!("Consola: {c}")))
+    });
     div()
         .flex()
         .flex_col()
@@ -92,7 +108,16 @@ pub fn page(
                         .flex_1()
                         .min_w(px(240.0))
                         .child(Heading::h4(title))
-                        .child(div().text_sm().text_color(colors.fg_muted).child(detail)),
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .text_sm()
+                                .text_color(colors.fg_muted)
+                                .child(detail)
+                                .children(console),
+                        ),
                 )
                 .child(div().flex().flex_wrap().gap_2().children(actions)),
         )
@@ -102,9 +127,27 @@ pub fn page(
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .child(div().flex().flex_col().gap_6().px_6().py_4().children(body)),
+                .when_some(scroll, |d, s| d.track_scroll(&s.handle))
+                .flex()
+                .flex_col()
+                .gap_6()
+                .px_6()
+                .py_4()
+                // Una caja por sección: el desplazamiento las cuenta para bajar a una.
+                .children(body.into_iter().map(|b| div().flex_none().child(b))),
         )
         .into_any_element()
+}
+
+/// Separa los comandos de consola del subtítulo («… · consola: …»): van al tooltip.
+fn split_console(detail: &str) -> (&str, Option<&str>) {
+    match detail.find("consola:") {
+        Some(i) => (
+            detail[..i].trim_end_matches([' ', '·', '(', ',']),
+            Some(detail[i + "consola:".len()..].trim().trim_end_matches(')')),
+        ),
+        None => (detail, None),
+    }
 }
 
 /// La página del documento, con `body` ya armado en secciones: encabezado, cuerpo con scroll y
@@ -282,4 +325,15 @@ pub fn open(
         Sheet::Legend => crate::views::pid::legend_page(w, plant, &this, cx),
         Sheet::NamingGuide => crate::views::pid::naming_guide(w, plant, &this, cx),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn los_comandos_de_consola_salen_del_subtitulo() {
+        let (d, c) = super::split_console("Botellas del lote · consola: envasado estado | parar");
+        assert_eq!(d, "Botellas del lote");
+        assert_eq!(c, Some("envasado estado | parar"));
+        assert_eq!(super::split_console("Solo texto"), ("Solo texto", None));
+    }
 }

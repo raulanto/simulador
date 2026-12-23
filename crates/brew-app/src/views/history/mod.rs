@@ -257,6 +257,11 @@ pub fn history_page(
             ))
             .into_any_element(),
     );
+    if let Some(n) =
+        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::History, this)
+    {
+        body.insert(0, n);
+    }
     form::page(
         "doc-historial",
         "Historial".into(),

@@ -39,11 +39,9 @@ pub(super) fn materials(
     let s = &p.supply;
     let list = watched(plant);
     if list.is_empty() {
-        return div()
-            .text_sm()
-            .text_color(colors.fg_muted)
-            .child("Ningún material tiene política ni demanda: agrégalas en la configuración.")
-            .into_any_element();
+        return crate::views::guide::none(
+            "Ningún material tiene política ni demanda: agrégalas en la configuración.",
+        );
     }
     let head = div()
         .flex()
@@ -145,8 +143,7 @@ fn steps(trace: &[(f64, f64)], until: f64, n: usize) -> Vec<(f64, f64)> {
         .collect()
 }
 
-pub(super) fn saw_tooth(plant: &Plant, cx: &App) -> AnyElement {
-    let colors = &cx.theme().colors;
+pub(super) fn saw_tooth(plant: &Plant, _cx: &App) -> AnyElement {
     let s = &plant.project.supply;
     let charts: Vec<AnyElement> = s
         .policies
@@ -179,11 +176,9 @@ pub(super) fn saw_tooth(plant: &Plant, cx: &App) -> AnyElement {
         })
         .collect();
     if charts.is_empty() {
-        return div()
-            .text_sm()
-            .text_color(colors.fg_muted)
-            .child("Corre la simulación para ver el nivel de los materiales con política.")
-            .into_any_element();
+        return crate::views::guide::none(
+            "Corre la simulación para ver el nivel de los materiales con política.",
+        );
     }
     div()
         .flex()
@@ -198,11 +193,7 @@ pub(super) fn orders(plant: &Plant, cx: &App) -> AnyElement {
     let p = &plant.project;
     let orders = &plant.supply().orders;
     if orders.is_empty() {
-        return div()
-            .text_sm()
-            .text_color(colors.fg_muted)
-            .child("Todavía no hay órdenes de compra en esta corrida.")
-            .into_any_element();
+        return crate::views::guide::none("Todavía no hay órdenes de compra en esta corrida.");
     }
     // Las abiertas primero, luego las más recientes.
     let mut list: Vec<_> = orders.iter().collect();

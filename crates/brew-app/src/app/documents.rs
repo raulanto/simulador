@@ -207,6 +207,7 @@ impl PlantWindow {
     /// Abre la pestaña (o la enfoca si ya estaba) sin el aviso del intento anterior.
     pub fn open_sheet(&mut self, sheet: Sheet) {
         self.status = None;
+        self.steps.mark(sheet);
         if !self.form.open.contains(&sheet) {
             self.form.open.push(sheet);
         }

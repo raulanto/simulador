@@ -67,6 +67,9 @@ pub struct ProjectUi {
     /// Pestañas de documento abiertas (las que no dependen de algo elegido) y la activa.
     pub docs: Vec<String>,
     pub active: Option<String>,
+    /// Primeros pasos ocultos y pestañas abiertas alguna vez (marcan los pasos).
+    pub steps_hidden: bool,
+    pub seen: Vec<String>,
 }
 
 /// Pestañas que se pueden volver a abrir solas: no dependen de un sensor, una línea o un
@@ -163,6 +166,8 @@ impl PlantWindow {
             locked: self.pid.locked,
             docs,
             active,
+            steps_hidden: self.steps.hidden,
+            seen: self.steps.seen.clone(),
         }
     }
 
@@ -227,6 +232,10 @@ impl PlantWindow {
             .and_then(|s| serde_json::from_str::<ProjectUi>(&s).ok())
             .unwrap_or_default();
         self.pid.locked = ui.locked;
+        self.steps = super::guide::StepsUi {
+            hidden: ui.steps_hidden,
+            seen: ui.seen.clone(),
+        };
         let sheet = |id: &String| Sheet::from_id(id).filter(|s| REOPEN.contains(s));
         self.form.open = ui.docs.iter().filter_map(sheet).collect();
         self.form.sheet = ui.active.as_ref().and_then(sheet);

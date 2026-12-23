@@ -30,6 +30,7 @@ fn main() {
             // Textos de los componentes de Ely (tooltips, «hace 2 min») en español.
             cx.set_global(I18n::new("es-ES"));
             crate::theme::install(cx);
+            crate::app::guide::install(cx);
             let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
             let options = WindowOptions {
                 // Maximizada: el plano necesita espacio y la pantalla puede ser chica.

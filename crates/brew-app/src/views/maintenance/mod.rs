@@ -44,7 +44,7 @@ pub fn maintenance_page(
                 .map(|p| div().text_xs().text_color(colors.danger).child(p)),
         )
         .child(settings::settings(plant, can, this, cx));
-    let body = vec![
+    let mut body = vec![
         results::tiles(plant, cx),
         form::section(
             "OEE por equipo",
@@ -74,6 +74,11 @@ pub fn maintenance_page(
         .into_any_element(),
         config.into_any_element(),
     ];
+    if let Some(n) =
+        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Maintenance, this)
+    {
+        body.insert(0, n);
+    }
     form::page(
         "doc-mantenimiento",
         "Mantenimiento y turnos".into(),

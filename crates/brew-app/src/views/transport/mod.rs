@@ -69,6 +69,11 @@ pub fn transport_page(
         )
         .child(settings::settings(plant, can_edit, this, cx));
     body.push(config.into_any_element());
+    if let Some(n) =
+        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Transport, this)
+    {
+        body.insert(0, n);
+    }
     form::page(
         "doc-transporte",
         "Logística y transporte".into(),

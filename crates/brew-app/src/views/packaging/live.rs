@@ -81,11 +81,9 @@ pub(super) fn machines(plant: &Plant, cx: &App) -> AnyElement {
     let p = &plant.project;
     let k = &p.packaging;
     if k.is_empty() {
-        return div()
-            .text_sm()
-            .text_color(colors.fg_muted)
-            .child("El proyecto no tiene línea: agrega máquinas en la configuración.")
-            .into_any_element();
+        return crate::views::guide::none(
+            "El proyecto no tiene línea: agrega máquinas en la configuración.",
+        );
     }
     let r = plant.packaging();
     let n = k.stations.len();

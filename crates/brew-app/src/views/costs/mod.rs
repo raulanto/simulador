@@ -59,6 +59,11 @@ pub fn costs_page(
         )
         .child(settings::settings(plant, can, this, cx));
     body.push(config.into_any_element());
+    if let Some(n) =
+        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Costs, this)
+    {
+        body.insert(0, n);
+    }
     form::page(
         "doc-costos",
         "Costos".into(),

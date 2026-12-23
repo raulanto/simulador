@@ -218,6 +218,11 @@ pub fn experiments_page(
         run::run_section(w, plant, &d, &why, this, cx),
     ];
     body.extend(results::results(w, plant, &d, this, cx));
+    if let Some(n) =
+        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Experiments, this)
+    {
+        body.insert(0, n);
+    }
     form::page(
         "pagina-experimentos",
         title,

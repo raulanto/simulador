@@ -60,9 +60,10 @@ pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
                         .flex_col()
                         .gap_6()
                         .child(hero::hero(&this, cx))
+                        // Las plantillas arriba: son la forma rápida de empezar.
+                        .child(templates::templates(db, this.clone(), cx))
                         .child(recent::recent(&rows, &this, cx))
                         .child(list::list(w, &rows, this.clone(), cx))
-                        .child(templates::templates(db, this, cx))
                         .child(
                             div()
                                 .pt_4()

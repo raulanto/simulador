@@ -18,6 +18,7 @@ pub mod flow;
 pub(crate) mod form;
 pub mod format;
 pub mod formulas;
+pub mod guide;
 mod help;
 pub mod history;
 mod home;
