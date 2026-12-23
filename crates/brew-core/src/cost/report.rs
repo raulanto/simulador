@@ -22,10 +22,12 @@ pub enum Concept {
     Maintenance,
     /// Costo de pedir y de mantener inventario (ADR 0014).
     Inventory,
+    /// Vehículos por hora en servicio y por km (ADR 0015).
+    Transport,
 }
 
 impl Concept {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Materials,
         Self::Scrap,
         Self::Energy,
@@ -39,6 +41,7 @@ impl Concept {
         Self::EntityTime,
         Self::Maintenance,
         Self::Inventory,
+        Self::Transport,
     ];
 
     pub fn label(self) -> &'static str {
@@ -56,6 +59,7 @@ impl Concept {
             Self::EntityTime => "Tiempo de entidades",
             Self::Maintenance => "Mantenimiento y reparaciones",
             Self::Inventory => "Compras e inventario",
+            Self::Transport => "Transporte",
         }
     }
 
@@ -75,6 +79,7 @@ impl Concept {
             Self::EntityTime => "entidades",
             Self::Maintenance => "mantenimiento",
             Self::Inventory => "inventario",
+            Self::Transport => "transporte",
         }
     }
 

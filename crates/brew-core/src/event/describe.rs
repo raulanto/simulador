@@ -168,6 +168,7 @@ impl EventKind {
             Self::Manufacturing(m) => m.describe(source),
             Self::Packaging(p) => p.describe(source),
             Self::Supply(p) => p.describe(source),
+            Self::Transport(p) => p.describe(source),
         }
     }
 }

@@ -15,7 +15,7 @@ fn ws() -> Workspace {
 fn first_start_seeds_templates_and_the_brewery() -> Result<(), DbError> {
     let ws = ws();
     let ids: Vec<String> = ws.templates()?.into_iter().map(|t| t.id).collect();
-    assert_eq!(ids.len(), 3, "{ids:?}");
+    assert_eq!(ids.len(), 5, "{ids:?}");
     let projects = ws.projects(false)?;
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].template.as_deref(), Some("cerveceria-herms"));
@@ -193,6 +193,9 @@ fn the_wizard_builds_from_each_template_with_its_copy_options() -> Result<(), Db
         assert_eq!(bare.catalog.len(), template.catalog.len());
     }
     let kinds: Vec<String> = ws.projects(false)?.into_iter().map(|r| r.kind).collect();
-    assert_eq!(kinds.iter().filter(|k| *k == "Pruebas").count(), 6);
+    assert_eq!(
+        kinds.iter().filter(|k| *k == "Pruebas").count(),
+        2 * brew_db::BUILTIN.len()
+    );
     Ok(())
 }

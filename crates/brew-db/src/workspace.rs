@@ -60,12 +60,15 @@ impl Workspace {
         Ok(ws)
     }
 
-    /// Al primer arranque: las plantillas base y la cervecería como proyecto.
+    /// Al primer arranque: las plantillas base y la cervecería como proyecto. Una plantilla
+    /// de fábrica nueva (de una versión posterior) se agrega a una base que ya existía.
     fn seed(&mut self) -> Result<(), DbError> {
-        if self.templates()?.is_empty() {
-            for t in crate::BUILTIN {
-                self.put_template(t.id, t.name, t.kind, t.description, true, &t.project()?)?;
-            }
+        let have: Vec<String> = self.templates()?.into_iter().map(|t| t.id).collect();
+        for t in crate::BUILTIN
+            .iter()
+            .filter(|t| !have.iter().any(|h| h == t.id))
+        {
+            self.put_template(t.id, t.name, t.kind, t.description, true, &t.project()?)?;
         }
         if self.projects(true)?.is_empty() {
             self.create_from_template("cerveceria-herms", "Cervecería casera HERMS")?;

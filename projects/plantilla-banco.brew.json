@@ -1,0 +1,1257 @@
+{
+  "schema": 27,
+  "name": "Banco: sucursal con cajas (ejemplo)",
+  "mode": "Test",
+  "equipment": [
+    {
+      "id": "en-101",
+      "tag": "EN-101",
+      "kind": "Generic",
+      "component": "tipo-entrada",
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "size": {
+        "width": 600.0,
+        "height": 400.0
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [],
+      "mounted_on": null,
+      "style": {
+        "shape": "Auto",
+        "radius_mm": 0.0,
+        "fill": null,
+        "stroke": null,
+        "stroke_mm": 0.0,
+        "line": "Solid",
+        "opacity": 1.0,
+        "hidden": false,
+        "locked": false,
+        "rotation": 0,
+        "mirrored": false
+      }
+    },
+    {
+      "id": "cj-101",
+      "tag": "CJ-101",
+      "kind": "Generic",
+      "component": "tipo-cajas",
+      "position": {
+        "x": 1400.0,
+        "y": 0.0
+      },
+      "size": {
+        "width": 1800.0,
+        "height": 400.0
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [],
+      "mounted_on": null,
+      "style": {
+        "shape": "Auto",
+        "radius_mm": 0.0,
+        "fill": null,
+        "stroke": null,
+        "stroke_mm": 0.0,
+        "line": "Solid",
+        "opacity": 1.0,
+        "hidden": false,
+        "locked": false,
+        "rotation": 0,
+        "mirrored": false
+      }
+    },
+    {
+      "id": "sa-101",
+      "tag": "SA-101",
+      "kind": "Generic",
+      "component": "tipo-salida",
+      "position": {
+        "x": 3800.0,
+        "y": 0.0
+      },
+      "size": {
+        "width": 600.0,
+        "height": 400.0
+      },
+      "state": "Off",
+      "power_w": null,
+      "ports": [],
+      "mounted_on": null,
+      "style": {
+        "shape": "Auto",
+        "radius_mm": 0.0,
+        "fill": null,
+        "stroke": null,
+        "stroke_mm": 0.0,
+        "line": "Solid",
+        "opacity": 1.0,
+        "hidden": false,
+        "locked": false,
+        "rotation": 0,
+        "mirrored": false
+      }
+    }
+  ],
+  "sensors": [],
+  "connections": [],
+  "interlocks": [],
+  "stages": [],
+  "stage_defs": [
+    {
+      "id": 0,
+      "code": "S0",
+      "name": "Apertura",
+      "description": "Sucursal lista, cajas abiertas",
+      "can_force": true
+    },
+    {
+      "id": 1,
+      "code": "S1",
+      "name": "Atención",
+      "description": "Llegan clientes y se atienden",
+      "can_force": true,
+      "sequence": "sq-sucursal"
+    },
+    {
+      "id": 2,
+      "code": "S2",
+      "name": "Cierre",
+      "can_force": true
+    }
+  ],
+  "sequences": [
+    {
+      "id": "sq-sucursal",
+      "name": "Atención en cajas",
+      "steps": [
+        {
+          "id": "llegada",
+          "kind": "Create",
+          "label": "Clientes",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "cajas"
+          },
+          "at": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 5000,
+            "interval_s": 0.0,
+            "capacity": 0,
+            "disposal": "Consumed",
+            "interarrival": {
+              "Exponential": {
+                "mean": 60.0
+              }
+            }
+          }
+        },
+        {
+          "id": "cajas",
+          "kind": "Module",
+          "label": "Cajas",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "atendido"
+          },
+          "fail_to": "se-fueron",
+          "at": {
+            "x": 260.0,
+            "y": 0.0
+          },
+          "params": {
+            "quantity": 0.0,
+            "count": 0,
+            "interval_s": 0.0,
+            "duration": {
+              "Exponential": {
+                "mean": 150.0
+              }
+            },
+            "capacity": 3,
+            "resource": "cj-101",
+            "disposal": "Consumed",
+            "queue_limit": 15,
+            "patience": {
+              "Exponential": {
+                "mean": 900.0
+              }
+            }
+          }
+        },
+        {
+          "id": "atendido",
+          "kind": "Dispose",
+          "label": "Atendido",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 520.0,
+            "y": 0.0
+          }
+        },
+        {
+          "id": "se-fueron",
+          "kind": "Record",
+          "label": "Se fueron sin atender",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0.0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 260.0,
+            "y": 160.0
+          }
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "operador",
+      "name": "Operador",
+      "permissions": [
+        "OperateEquipment",
+        "ReceiveMaterial",
+        "AcknowledgeAlerts"
+      ]
+    },
+    {
+      "id": "supervisor",
+      "name": "Supervisor",
+      "permissions": [
+        "OperateEquipment",
+        "AuthorizeCritical",
+        "ForceStage",
+        "EditRules",
+        "ReceiveMaterial",
+        "InspectMaterial",
+        "AdjustInventory",
+        "ManageBatches",
+        "AcknowledgeAlerts",
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks",
+        "EditCosts",
+        "Maintenance"
+      ]
+    },
+    {
+      "id": "administrador",
+      "name": "Administrador",
+      "permissions": [
+        "OperateEquipment",
+        "AuthorizeCritical",
+        "ForceStage",
+        "EditPlan",
+        "EditRules",
+        "ReceiveMaterial",
+        "InspectMaterial",
+        "AdjustInventory",
+        "ManageBatches",
+        "AcknowledgeAlerts",
+        "ManageUsers",
+        "ResetEmergency",
+        "EditAlarms",
+        "BypassInterlocks",
+        "EditCosts",
+        "Maintenance"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "operador",
+      "name": "Operador",
+      "role": "operador"
+    },
+    {
+      "id": "supervisor",
+      "name": "Supervisor",
+      "role": "supervisor"
+    },
+    {
+      "id": "admin",
+      "name": "Administrador",
+      "role": "administrador"
+    }
+  ],
+  "inventory": {
+    "warehouses": [
+      {
+        "id": "alm-principal",
+        "code": "AP",
+        "name": "Almacén principal",
+        "kind": "RawMaterial",
+        "locations": [
+          {
+            "id": "Recepción",
+            "code": "Recepción",
+            "name": "Recepción"
+          }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "id": "mc-malt",
+        "code": "MAL",
+        "name": "Malta",
+        "unit": "Kilogram",
+        "model": "Malt",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-hops",
+        "code": "LÚP",
+        "name": "Lúpulo",
+        "unit": "Kilogram",
+        "model": "Hops",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-yeast",
+        "code": "LEV",
+        "name": "Levadura",
+        "unit": "Piece",
+        "model": "Yeast",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-water",
+        "code": "AGU",
+        "name": "Agua",
+        "unit": "Liter",
+        "model": "Water",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-co2",
+        "code": "CO₂",
+        "name": "CO₂",
+        "unit": "Kilogram",
+        "model": "Co2",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-sanitizer",
+        "code": "SAN",
+        "name": "Sanitizante",
+        "unit": "Liter",
+        "model": "Sanitizer",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-bottle",
+        "code": "BOT",
+        "name": "Botella",
+        "unit": "Piece",
+        "model": "Bottle",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-cap",
+        "code": "TAP",
+        "name": "Tapa",
+        "unit": "Piece",
+        "model": "Cap",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      },
+      {
+        "id": "mc-label",
+        "code": "ETI",
+        "name": "Etiqueta",
+        "unit": "Piece",
+        "model": "Label",
+        "requires_lot": true,
+        "requires_expiry": false,
+        "inspection": false
+      }
+    ],
+    "suppliers": [],
+    "materials": [],
+    "lots": [],
+    "movements": []
+  },
+  "recipes": [],
+  "batches": [],
+  "catalog": [
+    {
+      "id": "tipo-tank",
+      "name": "Olla",
+      "category": "Recipientes",
+      "model": "Tank",
+      "prefix": "TK",
+      "size": {
+        "width": 450.0,
+        "height": 550.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ],
+      "design": {
+        "nominal_l": 70.0,
+        "design_pressure_pa": 0.0,
+        "design_temp_c": 110.0,
+        "material": "Acero inoxidable 1.4301 (AISI 304)"
+      }
+    },
+    {
+      "id": "tipo-heatexchanger",
+      "name": "Intercambiador",
+      "category": "Calor y frío",
+      "model": "HeatExchanger",
+      "prefix": "HX",
+      "size": {
+        "width": 250.0,
+        "height": 300.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ],
+      "design": {
+        "design_pressure_pa": 1000000.0,
+        "material": "Acero inoxidable 1.4404 (AISI 316L)"
+      }
+    },
+    {
+      "id": "tipo-fermenter",
+      "name": "Fermentador",
+      "category": "Recipientes",
+      "model": "Fermenter",
+      "prefix": "FV",
+      "size": {
+        "width": 500.0,
+        "height": 800.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in",
+        "glycol_in"
+      ],
+      "outputs": [
+        "out",
+        "glycol_out"
+      ],
+      "design": {
+        "nominal_l": 60.0,
+        "design_pressure_pa": 100000.0,
+        "design_temp_c": 40.0,
+        "jacketed": true,
+        "material": "Acero inoxidable 1.4301 (AISI 304)"
+      }
+    },
+    {
+      "id": "tipo-brighttank",
+      "name": "Tanque de madurado",
+      "category": "Recipientes",
+      "model": "BrightTank",
+      "prefix": "BT",
+      "size": {
+        "width": 450.0,
+        "height": 700.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in",
+        "co2_in"
+      ],
+      "outputs": [
+        "out"
+      ],
+      "design": {
+        "nominal_l": 60.0,
+        "design_pressure_pa": 300000.0,
+        "design_temp_c": 40.0,
+        "material": "Acero inoxidable 1.4301 (AISI 304)"
+      }
+    },
+    {
+      "id": "tipo-pump",
+      "name": "Bomba",
+      "category": "Movimiento",
+      "model": "Pump",
+      "prefix": "P",
+      "size": {
+        "width": 200.0,
+        "height": 150.0
+      },
+      "power_w": 60.0,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ],
+      "design": {
+        "material": "Acero inoxidable 1.4301 (AISI 304)",
+        "rated_flow_lps": 0.3,
+        "rated_head_m": 4.0,
+        "voltage_v": 127.0,
+        "phases": 1,
+        "ip": "IP55"
+      }
+    },
+    {
+      "id": "tipo-heater",
+      "name": "Resistencia",
+      "category": "Calor y frío",
+      "model": "Heater",
+      "prefix": "EH",
+      "size": {
+        "width": 250.0,
+        "height": 100.0
+      },
+      "power_w": 5500.0,
+      "inputs": [],
+      "outputs": [],
+      "design": {
+        "material": "Incoloy 800",
+        "voltage_v": 220.0,
+        "phases": 1,
+        "ip": "IP65"
+      }
+    },
+    {
+      "id": "tipo-exhaustfan",
+      "name": "Extractor",
+      "category": "Accesorios",
+      "model": "ExhaustFan",
+      "prefix": "EF",
+      "size": {
+        "width": 250.0,
+        "height": 150.0
+      },
+      "power_w": 120.0,
+      "inputs": [],
+      "outputs": [],
+      "design": {
+        "voltage_v": 127.0,
+        "phases": 1,
+        "ip": "IP44"
+      }
+    },
+    {
+      "id": "tipo-sparger",
+      "name": "Difusor",
+      "category": "Accesorios",
+      "model": "Sparger",
+      "prefix": "DS",
+      "size": {
+        "width": 150.0,
+        "height": 150.0
+      },
+      "power_w": null,
+      "inputs": [],
+      "outputs": [],
+      "design": {
+        "material": "Acero inoxidable 1.4404 (AISI 316L), sinterizado 2 µm"
+      }
+    },
+    {
+      "id": "tipo-chiller",
+      "name": "Enfriador",
+      "category": "Calor y frío",
+      "model": "Chiller",
+      "prefix": "CH",
+      "size": {
+        "width": 400.0,
+        "height": 300.0
+      },
+      "power_w": 700.0,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ],
+      "design": {
+        "voltage_v": 127.0,
+        "phases": 1,
+        "ip": "IP24"
+      }
+    },
+    {
+      "id": "tipo-valve",
+      "name": "Válvula",
+      "category": "Movimiento",
+      "model": "Valve",
+      "prefix": "XV",
+      "size": {
+        "width": 120.0,
+        "height": 120.0
+      },
+      "power_w": null,
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ],
+      "design": {
+        "material": "Acero inoxidable 1.4301 (AISI 304)",
+        "valve_type": "Bola",
+        "actuator": "Eléctrico",
+        "normally_open": false,
+        "dn": 15,
+        "kv": 12.0
+      }
+    },
+    {
+      "id": "tipo-entrada",
+      "name": "Entrada de clientes",
+      "category": "Servicio",
+      "model": "Generic",
+      "prefix": "EN",
+      "size": {
+        "width": 600.0,
+        "height": 400.0
+      },
+      "power_w": null,
+      "inputs": [],
+      "outputs": [],
+      "design": {}
+    },
+    {
+      "id": "tipo-cajas",
+      "name": "Cajas",
+      "category": "Servicio",
+      "model": "Generic",
+      "prefix": "CJ",
+      "size": {
+        "width": 1800.0,
+        "height": 400.0
+      },
+      "power_w": null,
+      "inputs": [],
+      "outputs": [],
+      "design": {}
+    },
+    {
+      "id": "tipo-salida",
+      "name": "Salida",
+      "category": "Servicio",
+      "model": "Generic",
+      "prefix": "SA",
+      "size": {
+        "width": 600.0,
+        "height": 400.0
+      },
+      "power_w": null,
+      "inputs": [],
+      "outputs": [],
+      "design": {}
+    }
+  ],
+  "settings": {
+    "general": {
+      "code": "",
+      "description": "Fila única con tres cajas: llegadas de Poisson, servicio exponencial, fila máxima y paciencia. Sirve para comparar con la teoría M/M/c. Valores de ejemplo.",
+      "industry": "Servicios",
+      "owner": "",
+      "location": "",
+      "timezone": "America/Mexico_City",
+      "language": "es-ES",
+      "decimals": 1,
+      "date_format": "AAAA-MM-DD"
+    },
+    "simulation": {
+      "dt_s": 1.0,
+      "seed": 42,
+      "speed": 1,
+      "ambient_c": 18.0
+    },
+    "plan": {
+      "width_mm": 8000.0,
+      "height_mm": 4000.0,
+      "grid_mm": 50.0,
+      "snap": true
+    },
+    "store": {
+      "warehouse": "Almacén principal",
+      "lot_prefix": "L",
+      "lot_format": "{prefijo}-{n}",
+      "expiry_alert_days": 30,
+      "policy": "Fefo",
+      "inspection_required": true
+    },
+    "alerts": {
+      "delay_s": 5.0,
+      "hysteresis": 0.5
+    },
+    "units": {
+      "by_kind": {}
+    },
+    "history": {
+      "record": true,
+      "band_pct": 0.5,
+      "heartbeat_s": 60.0,
+      "detail_days": 30,
+      "minute_days": 365,
+      "hour_days": 0,
+      "log_window": 5000
+    }
+  },
+  "instruments": [
+    {
+      "id": "inst-pt100",
+      "name": "Pt100 clase A, 3 hilos, en termopozo",
+      "variable": "Temperature",
+      "function": "T",
+      "principle": "Termorresistencia de platino Pt100 (R0 = 100 Ω, α = 0,00385/°C), 3 hilos, con transmisor en cabezal",
+      "standard": "IEC 60751",
+      "range": {
+        "min": -50.0,
+        "max": 250.0
+      },
+      "accuracy": {
+        "Absolute": 0.15
+      },
+      "resolution": 0.1,
+      "response_s": 8.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Termopozo con Tri-Clamp 1,5\" (DIN 32676)",
+      "rtd_class": "A"
+    },
+    {
+      "id": "inst-tc-k",
+      "name": "Termopar tipo K, clase 1",
+      "variable": "Temperature",
+      "function": "T",
+      "principle": "Termopar tipo K (NiCr–NiAl), unión aislada, con transmisor en cabezal",
+      "standard": "IEC 60584-1",
+      "range": {
+        "min": -40.0,
+        "max": 375.0
+      },
+      "accuracy": {
+        "Absolute": 1.5
+      },
+      "resolution": 0.1,
+      "response_s": 3.0,
+      "signal": "Current4To20",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Rosca 1/2\" NPT"
+    },
+    {
+      "id": "inst-bimetalico",
+      "name": "Termómetro bimetálico de carátula",
+      "variable": "Temperature",
+      "function": "I",
+      "principle": "Espiral bimetálica, carátula de 100 mm",
+      "standard": "EN 13190",
+      "range": {
+        "min": 0.0,
+        "max": 120.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 1.0
+      },
+      "resolution": 1.0,
+      "response_s": 40.0,
+      "signal": "Local",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-nivel-hidrostatico",
+      "name": "Transmisor de nivel hidrostático",
+      "variable": "Level",
+      "function": "T",
+      "principle": "Presión hidrostática en el fondo, celda piezorresistiva; el volumen sale de la geometría del recipiente",
+      "standard": "IEC 60770-1",
+      "range": {
+        "min": 0.0,
+        "max": 60.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.25
+      },
+      "resolution": 0.1,
+      "response_s": 1.0,
+      "signal": "Current4To20",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-nivel-radar",
+      "name": "Transmisor de nivel radar 80 GHz",
+      "variable": "Level",
+      "function": "T",
+      "principle": "Radar FMCW de 80 GHz sin contacto; el volumen sale de la geometría del recipiente",
+      "standard": "ETSI EN 302 729",
+      "range": {
+        "min": 0.0,
+        "max": 60.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.1
+      },
+      "resolution": 0.05,
+      "response_s": 2.0,
+      "signal": "Current4To20Hart",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-presion",
+      "name": "Transmisor de presión manométrica 0–4 bar",
+      "variable": "Pressure",
+      "function": "T",
+      "principle": "Celda piezorresistiva con membrana aflorante; también para presión de CO₂ en tanques",
+      "standard": "IEC 60770-1",
+      "range": {
+        "min": 0.0,
+        "max": 400000.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.25
+      },
+      "resolution": 100.0,
+      "response_s": 0.1,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-bourdon",
+      "name": "Manómetro de Bourdon, clase 1,6",
+      "variable": "Pressure",
+      "function": "I",
+      "principle": "Tubo de Bourdon, carátula de 63 mm con glicerina",
+      "standard": "EN 837-1",
+      "range": {
+        "min": 0.0,
+        "max": 400000.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 1.6
+      },
+      "resolution": 5000.0,
+      "response_s": 1.0,
+      "signal": "Local",
+      "ip": "IP65",
+      "wetted": "Aleación de cobre (CuSn)",
+      "connection": "Rosca 1/4\" NPT"
+    },
+    {
+      "id": "inst-flujo-magnetico",
+      "name": "Caudalímetro electromagnético",
+      "variable": "Flow",
+      "function": "T",
+      "principle": "Inducción electromagnética (ley de Faraday); requiere líquido conductor ≥ 5 µS/cm",
+      "standard": "ISO 20456",
+      "range": {
+        "min": 0.0,
+        "max": 2.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.5
+      },
+      "resolution": 0.001,
+      "response_s": 1.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1\" (DIN 32676)"
+    },
+    {
+      "id": "inst-flujo-turbina",
+      "name": "Caudalímetro de turbina con sensor Hall",
+      "variable": "Flow",
+      "function": "T",
+      "principle": "Rotor de turbina con imán y sensor de efecto Hall; frecuencia proporcional al caudal",
+      "standard": "Sin norma de producto (dato del fabricante)",
+      "range": {
+        "min": 0.0,
+        "max": 0.5
+      },
+      "accuracy": {
+        "PercentOfSpan": 3.0
+      },
+      "resolution": 0.001,
+      "response_s": 0.5,
+      "signal": "Pulse",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Rosca 1/2\" BSP"
+    },
+    {
+      "id": "inst-densidad-horquilla",
+      "name": "Densímetro de horquilla vibrante",
+      "variable": "Density",
+      "function": "T",
+      "principle": "Frecuencia de resonancia de una horquilla sumergida, compensada en temperatura",
+      "standard": "ISO 15212-2",
+      "range": {
+        "min": 990.0,
+        "max": 1100.0
+      },
+      "accuracy": {
+        "Absolute": 0.1
+      },
+      "resolution": 0.1,
+      "response_s": 5.0,
+      "signal": "Current4To20Hart",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-densidad-coriolis",
+      "name": "Densímetro y caudalímetro Coriolis",
+      "variable": "Density",
+      "function": "T",
+      "principle": "Efecto Coriolis en tubos vibrantes; mide densidad y caudal másico",
+      "standard": "ISO 10790",
+      "range": {
+        "min": 900.0,
+        "max": 1200.0
+      },
+      "accuracy": {
+        "Absolute": 0.5
+      },
+      "resolution": 0.1,
+      "response_s": 1.0,
+      "signal": "ModbusRtu",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1\" (DIN 32676)"
+    },
+    {
+      "id": "inst-ph",
+      "name": "Electrodo de pH de vidrio, referencia Ag/AgCl, con Pt1000",
+      "variable": "Ph",
+      "function": "T",
+      "principle": "Membrana de vidrio sensible a H⁺ y referencia Ag/AgCl con electrolito gel; compensación de temperatura por Pt1000",
+      "standard": "IEC 60746-2",
+      "range": {
+        "min": 0.0,
+        "max": 14.0
+      },
+      "accuracy": {
+        "Absolute": 0.05
+      },
+      "resolution": 0.01,
+      "response_s": 30.0,
+      "signal": "Current4To20Hart",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-od-optico",
+      "name": "Oxígeno disuelto óptico (luminiscencia)",
+      "variable": "DissolvedOxygen",
+      "function": "T",
+      "principle": "Extinción de luminiscencia de un colorante por O₂; sin membrana ni electrolito (los galvánicos siguen ISO 5814)",
+      "standard": "ISO 17289",
+      "range": {
+        "min": 0.0,
+        "max": 20.0
+      },
+      "accuracy": {
+        "Absolute": 0.1
+      },
+      "resolution": 0.01,
+      "response_s": 40.0,
+      "signal": "Current4To20",
+      "ip": "IP68",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-conductividad",
+      "name": "Conductividad inductiva (toroidal), referida a 25 °C",
+      "variable": "Conductivity",
+      "function": "T",
+      "principle": "Dos bobinas toroidales inducen corriente en el líquido; compensación lineal a 25 °C",
+      "standard": "IEC 60746-3",
+      "range": {
+        "min": 0.0,
+        "max": 20000.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 0.5
+      },
+      "resolution": 1.0,
+      "response_s": 10.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Portasondas de 25 mm (Ingold) con Tri-Clamp 2\" (DIN 32676)"
+    },
+    {
+      "id": "inst-co2",
+      "name": "CO₂ disuelto por expansión de volumen (ley de Henry)",
+      "variable": "Co2",
+      "function": "T",
+      "principle": "Celda que expande la muestra y mide presión y temperatura de equilibrio; el CO₂ sale de la ley de Henry",
+      "standard": "ASBC Beer-13",
+      "range": {
+        "min": 0.0,
+        "max": 10.0
+      },
+      "accuracy": {
+        "Absolute": 0.05
+      },
+      "resolution": 0.01,
+      "response_s": 60.0,
+      "signal": "ModbusRtu",
+      "ip": "IP65",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Tri-Clamp 1,5\" (DIN 32676)"
+    },
+    {
+      "id": "inst-turbidez",
+      "name": "Turbidímetro nefelométrico 90°, 860 nm",
+      "variable": "Turbidity",
+      "function": "T",
+      "principle": "Luz infrarroja de 860 nm y detector a 90°, insensible al color de la cerveza",
+      "standard": "ISO 7027-1",
+      "range": {
+        "min": 0.0,
+        "max": 100.0
+      },
+      "accuracy": {
+        "PercentOfSpan": 2.0
+      },
+      "resolution": 0.1,
+      "response_s": 5.0,
+      "signal": "Current4To20",
+      "ip": "IP67",
+      "wetted": "Acero inoxidable 1.4404 (AISI 316L)",
+      "connection": "Mirilla en línea con Tri-Clamp 1,5\" (DIN 32676)"
+    }
+  ],
+  "pipe_classes": [
+    {
+      "id": "pc-ss316l-san",
+      "code": "SS316L",
+      "name": "Sanitaria 316L tri-clamp",
+      "material": "Ss316L",
+      "standard": "Din11850S2",
+      "joint": "TriClamp",
+      "pn": 10.0,
+      "min_temp_c": -10.0,
+      "max_temp_c": 140.0,
+      "finish": "Sf1"
+    },
+    {
+      "id": "pc-ss304-ut",
+      "code": "SS304",
+      "name": "Utilidades 304 soldada",
+      "material": "Ss304",
+      "standard": "Iso1127",
+      "joint": "Welded",
+      "pn": 16.0,
+      "min_temp_c": -20.0,
+      "max_temp_c": 180.0
+    },
+    {
+      "id": "pc-pvc-agua",
+      "code": "PVC",
+      "name": "Agua de red PVC-U",
+      "material": "Pvc",
+      "standard": "Pvc1452",
+      "joint": "Threaded",
+      "pn": 10.0,
+      "min_temp_c": 0.0,
+      "max_temp_c": 45.0
+    },
+    {
+      "id": "pc-pp-glicol",
+      "code": "PP",
+      "name": "Glicol PP-R",
+      "material": "Pp",
+      "standard": "Pvc1452",
+      "joint": "Welded",
+      "pn": 10.0,
+      "min_temp_c": -10.0,
+      "max_temp_c": 80.0
+    },
+    {
+      "id": "pc-gas-304",
+      "code": "SS304G",
+      "name": "Gases 304 roscada",
+      "material": "Ss304",
+      "standard": "AsmeB3619Sch10S",
+      "joint": "Threaded",
+      "pn": 16.0,
+      "min_temp_c": -20.0,
+      "max_temp_c": 120.0
+    }
+  ],
+  "drawing": {
+    "areas": [
+      {
+        "id": "area-100",
+        "code": "100",
+        "name": "Sucursal",
+        "level": "Area",
+        "points": [
+          {
+            "x": -200.0,
+            "y": -200.0
+          },
+          {
+            "x": 4800.0,
+            "y": -200.0
+          },
+          {
+            "x": 4800.0,
+            "y": 800.0
+          },
+          {
+            "x": -200.0,
+            "y": 800.0
+          }
+        ],
+        "series": 100
+      }
+    ],
+    "annotations": [],
+    "signals": [],
+    "guides": [],
+    "sheet": {
+      "show": false,
+      "size": "A3",
+      "orientation": "Landscape",
+      "scale": 20,
+      "origin": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "title": {
+        "title": "",
+        "subtitle": "",
+        "number": "",
+        "owner": "",
+        "drawn_by": "",
+        "checked_by": "",
+        "approved_by": "",
+        "date": "",
+        "sheet": 1,
+        "sheets": 1
+      },
+      "revisions": [],
+      "notes": []
+    }
+  },
+  "experiments": {
+    "list": [
+      {
+        "id": "exp-cajas",
+        "name": "Jornada de 8 h",
+        "replications": 5,
+        "base_seed": 1,
+        "seeds": "Independent",
+        "duration_s": 28800.0,
+        "warmup_s": 3600.0,
+        "start_sequence": "sq-sucursal",
+        "responses": [
+          {
+            "Statistic": {
+              "key": "cola/cajas/espera",
+              "label": "Espera en fila (s)"
+            }
+          },
+          {
+            "Statistic": {
+              "key": "cola/cajas/largo",
+              "label": "En fila promedio"
+            }
+          },
+          {
+            "Statistic": {
+              "key": "rec/cajas/uso",
+              "label": "Uso de las cajas (%)"
+            }
+          },
+          {
+            "Statistic": {
+              "key": "cola/cajas/perdidas",
+              "label": "Perdidos (%)"
+            }
+          }
+        ]
+      }
+    ],
+    "runs": []
+  },
+  "formulas": {
+    "variables": [
+      {
+        "id": "espera-min",
+        "name": "Espera en fila (min)",
+        "expr": "=ESTADISTICA(\"cola/cajas/espera\")/60",
+        "kpi": true
+      },
+      {
+        "id": "uso-cajas",
+        "name": "Uso de las cajas (%)",
+        "expr": "=ESTADISTICA(\"rec/cajas/uso\")",
+        "kpi": true
+      },
+      {
+        "id": "perdidos",
+        "name": "Clientes perdidos (%)",
+        "expr": "=ESTADISTICA(\"cola/cajas/perdidas\")",
+        "kpi": true
+      }
+    ]
+  }
+}

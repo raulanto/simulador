@@ -43,6 +43,20 @@ pub const BUILTIN: &[Builtin] = &[
         description: "Toma, cisterna, bomba y tanque de cloración con su propio catálogo y una secuencia.",
         json: include_str!("../../../projects/plantilla-agua.brew.json"),
     },
+    Builtin {
+        id: "banco",
+        name: "Banco: sucursal con cajas",
+        kind: "Servicios",
+        description: "Fila única con tres cajas, fila máxima y paciencia de los clientes, KPIs y un experimento de jornada; para comparar con la teoría M/M/c. Valores de ejemplo.",
+        json: include_str!("../../../projects/plantilla-banco.brew.json"),
+    },
+    Builtin {
+        id: "urgencias",
+        name: "Hospital: urgencias",
+        kind: "Servicios",
+        description: "Triage, choque y consulta con pacientes que se van sin ser atendidos, KPIs y un experimento de guardia. Valores de ejemplo.",
+        json: include_str!("../../../projects/plantilla-urgencias.brew.json"),
+    },
 ];
 
 #[derive(Debug, Clone, PartialEq)]

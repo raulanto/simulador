@@ -18,16 +18,19 @@ pub enum Category {
     Inventory,
     /// OEE, fallas y paros por equipo (ADR 0012).
     Oee,
+    /// Vehículos, bandas y flota (ADR 0015).
+    Transport,
 }
 
 impl Category {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Entities,
         Self::Resources,
         Self::Queues,
         Self::Processes,
         Self::Inventory,
         Self::Oee,
+        Self::Transport,
     ];
 
     pub fn label(self) -> &'static str {
@@ -38,6 +41,7 @@ impl Category {
             Self::Processes => "Procesos",
             Self::Inventory => "Inventario",
             Self::Oee => "OEE y paros",
+            Self::Transport => "Transporte",
         }
     }
 }
@@ -108,6 +112,7 @@ fn tag(c: Category) -> &'static str {
         Category::Processes => "paso",
         Category::Inventory => "inv",
         Category::Oee => "oee",
+        Category::Transport => "trn",
     }
 }
 
@@ -248,6 +253,19 @@ fn node(r: &mut Report, id: &str, name: &str, kind: StepKind, capacity: u32, s: 
             s.queue.mean(),
         );
         r.push(c, id, name, ("En cola máx.", "largo_max", ""), s.queue.max);
+        if s.balked + s.reneged > 0 {
+            let arrived = f64::from(s.entered.max(1));
+            let (b, n) = (f64::from(s.balked), f64::from(s.reneged));
+            r.push(c, id, name, ("No se formaron", "abandonos", ""), b);
+            r.push(c, id, name, ("Renunciaron en la fila", "renuncias", ""), n);
+            r.push(
+                c,
+                id,
+                name,
+                ("Perdidas", "perdidas", "%"),
+                100.0 * (b + n) / arrived,
+            );
+        }
     }
     let c = Category::Processes;
     r.push(
@@ -380,5 +398,6 @@ pub fn report(plant: &Plant, sequence: Option<&ElementId>) -> Report {
         );
     }
     super::supply_rows::rows(&mut out, plant);
+    super::transport_rows::rows(&mut out, plant);
     out
 }

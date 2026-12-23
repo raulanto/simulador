@@ -116,6 +116,8 @@ pub enum Sheet {
     Packaging,
     /// Inventario y compras (ADR 0014).
     Supply,
+    /// Logística y transporte (ADR 0015).
+    Transport,
     /// Configuración del proyecto abierto.
     Settings,
     /// Las etapas del proyecto (`StageForm`).

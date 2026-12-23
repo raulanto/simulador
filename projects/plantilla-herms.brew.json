@@ -1,5 +1,5 @@
 {
-  "schema": 26,
+  "schema": 27,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -3373,6 +3373,11 @@
             "id": "Andén de embarque",
             "code": "Andén de embarque",
             "name": "Andén de embarque"
+          },
+          {
+            "id": "Racks de producto terminado",
+            "code": "Racks de producto terminado",
+            "name": "Racks de producto terminado"
           }
         ]
       }
@@ -5146,6 +5151,147 @@
         "every_h": { "Exponential": { "mean": 8.0 } },
         "quantity": { "Triangular": { "min": 6.0, "mode": 12.0, "max": 24.0 } },
         "backorder": true
+      }
+    ]
+  },
+  "transport": {
+    "nodes": [
+      {
+        "id": "anden-rec",
+        "name": "Andén de recepción",
+        "x_mm": -1500.0,
+        "y_mm": 2500.0
+      },
+      {
+        "id": "almacen",
+        "name": "Almacén principal",
+        "x_mm": 0.0,
+        "y_mm": 2500.0
+      },
+      {
+        "id": "molienda",
+        "name": "Molienda",
+        "x_mm": 200.0,
+        "y_mm": 1800.0
+      },
+      {
+        "id": "cargador",
+        "name": "Cargador",
+        "x_mm": 3000.0,
+        "y_mm": 2500.0
+      },
+      {
+        "id": "envasado",
+        "name": "Salida de envasado",
+        "x_mm": 6700.0,
+        "y_mm": 2500.0
+      },
+      {
+        "id": "almacen-pt",
+        "name": "Almacén de producto terminado",
+        "x_mm": 7600.0,
+        "y_mm": 2500.0
+      },
+      {
+        "id": "embarque",
+        "name": "Andén de embarque",
+        "x_mm": 8500.0,
+        "y_mm": 2500.0
+      }
+    ],
+    "segments": [
+      {
+        "id": "s-1",
+        "from": "anden-rec",
+        "to": "almacen",
+        "one_way": false,
+        "single_lane": false
+      },
+      {
+        "id": "s-2",
+        "from": "almacen",
+        "to": "molienda",
+        "one_way": false,
+        "single_lane": true
+      },
+      {
+        "id": "s-3",
+        "from": "almacen",
+        "to": "cargador",
+        "one_way": false,
+        "single_lane": false
+      },
+      {
+        "id": "s-4",
+        "from": "cargador",
+        "to": "envasado",
+        "one_way": false,
+        "single_lane": false
+      },
+      {
+        "id": "s-5",
+        "from": "envasado",
+        "to": "almacen-pt",
+        "one_way": false,
+        "single_lane": false
+      },
+      {
+        "id": "s-6",
+        "from": "almacen-pt",
+        "to": "embarque",
+        "one_way": false,
+        "single_lane": false
+      }
+    ],
+    "vehicles": [
+      {
+        "id": "mc-1",
+        "name": "Patín eléctrico MC-1",
+        "kind": "Forklift",
+        "home": "almacen",
+        "speed_loaded": 1,
+        "speed_empty": 1.4,
+        "capacity": 1,
+        "load_s": 45,
+        "unload_s": 30,
+        "cost_per_h": 60,
+        "cost_per_km": 2
+      },
+      {
+        "id": "agv-1",
+        "name": "AGV-1",
+        "kind": "Agv",
+        "home": "cargador",
+        "speed_loaded": 0.8,
+        "speed_empty": 1,
+        "capacity": 1,
+        "load_s": 20,
+        "unload_s": 20,
+        "battery": {
+          "autonomy_min": 240,
+          "charge_min": 90,
+          "low_pct": 25,
+          "charger": "cargador"
+        },
+        "cost_per_h": 25,
+        "cost_per_km": 0.5
+      }
+    ],
+    "conveyors": [],
+    "moves": [
+      {
+        "kind": "Receipt",
+        "from": "anden-rec",
+        "to": "almacen",
+        "vehicle_kind": "Forklift",
+        "location": ""
+      },
+      {
+        "kind": "FinishedGoods",
+        "from": "envasado",
+        "to": "almacen-pt",
+        "vehicle_kind": "Agv",
+        "location": "Racks de producto terminado"
       }
     ]
   }

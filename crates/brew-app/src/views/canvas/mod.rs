@@ -14,6 +14,7 @@ mod pid_bar;
 mod pid_draw;
 mod pipe_marks;
 mod pipes;
+mod routes;
 mod sheet_frame;
 mod stroke;
 mod symbol_turn;

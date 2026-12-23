@@ -26,6 +26,8 @@ mod storage;
 mod supply;
 mod supply_demand;
 mod tick;
+mod transport;
+mod transport_move;
 
 pub use access::AuthorizationRequest;
 
@@ -35,6 +37,8 @@ mod access_tests;
 mod arena_tests;
 #[cfg(test)]
 mod arrange_tests;
+#[cfg(test)]
+mod balk_tests;
 #[cfg(test)]
 mod batch_tests;
 #[cfg(test)]
@@ -81,6 +85,8 @@ mod stages_tests;
 mod supply_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod transport_tests;
 #[cfg(test)]
 mod warehouse_tests;
 
@@ -140,6 +146,7 @@ pub struct Plant {
     /// Línea de envasado en marcha (ADR 0013).
     pack: crate::packaging::LineRun,
     supply: crate::supply::SupplyRun,
+    transport: crate::transport::TransportRun,
 }
 
 impl Plant {
@@ -169,6 +176,7 @@ impl Plant {
             mfg: Default::default(),
             pack: Default::default(),
             supply: Default::default(),
+            transport: Default::default(),
             project,
         };
         plant.emit(
@@ -228,6 +236,7 @@ impl Plant {
         self.stats.reset();
         self.mfg.reset(self.sim_time_s);
         self.supply.reset();
+        self.transport.reset(self.sim_time_s);
         if let Some(r) = &mut self.run {
             r.reset_stats();
         }
@@ -297,6 +306,7 @@ impl Plant {
             Command::RunMaintenance { plan_id } => self.run_plan_now(plan_id),
             Command::Packaging(c) => self.packaging_command(c),
             Command::Supply(c) => self.supply_command(c),
+            Command::Transport(c) => self.transport_command(c),
         };
         match result {
             Ok((source, kind)) => {

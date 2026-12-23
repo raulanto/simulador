@@ -2,6 +2,7 @@
 //! arriba, paleta de nodos a la izquierda, el diagrama al centro y el inspector del nodo a la
 //! derecha; mientras corre, el panel «Paso a paso» entre el diagrama y el inspector.
 
+mod abandon;
 mod actions;
 pub mod arena;
 mod card;

@@ -380,6 +380,7 @@ pub fn run_cost(plant: &Plant) -> CostReport {
     let (failures, repair_h, pm_h) = plant.manufacturing().totals();
     c.maintenance(failures, repair_h, pm_h);
     super::inventory::inventory(&mut c, plant, hours);
+    super::transport::transport(&mut c, plant);
     c.out
 }
 

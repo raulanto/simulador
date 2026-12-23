@@ -38,6 +38,7 @@ pub mod pipe_edit;
 mod pipe_route;
 pub mod resize;
 pub mod right;
+mod routes;
 pub mod rules_form;
 pub mod sensor_sim;
 mod sequence_diagram;
@@ -87,6 +88,8 @@ pub enum Tool {
     Signal,
     /// Símbolo del banco elegido: cada clic en el plano lo coloca.
     Place(&'static str),
+    /// Rutas de transporte: cada clic pone o elige un nodo y lo une con el anterior.
+    Route,
 }
 
 /// Lo que hace el puntero ahora mismo sobre el plano.
@@ -157,6 +160,7 @@ pub enum Side {
     Maintenance,
     Packaging,
     Supply,
+    Transport,
     Catalog,
     Layers,
     Materials,

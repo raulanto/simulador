@@ -68,7 +68,7 @@ pub struct ProjectUi {
 
 /// Pestañas que se pueden volver a abrir solas: no dependen de un sensor, una línea o un
 /// formulario a medias.
-const REOPEN: [Sheet; 13] = [
+const REOPEN: [Sheet; 14] = [
     Sheet::LineList,
     Sheet::LoadList,
     Sheet::MaterialsPage,
@@ -82,6 +82,7 @@ const REOPEN: [Sheet; 13] = [
     Sheet::Maintenance,
     Sheet::Packaging,
     Sheet::Supply,
+    Sheet::Transport,
 ];
 
 /// Un zoom dentro del rango de Ely (fuera, `Viewport::new` no lo admite).
@@ -92,7 +93,7 @@ fn view_of((x, y, zoom): (f32, f32, f32)) -> Option<Viewport> {
 }
 
 impl PlantWindow {
-    fn layer_flags(&mut self) -> [(&'static str, &mut bool); 12] {
+    fn layer_flags(&mut self) -> [(&'static str, &mut bool); 13] {
         let p = &mut self.pid;
         [
             ("instrumentos", &mut self.show_instruments),
@@ -107,6 +108,7 @@ impl PlantWindow {
             ("equipos", &mut p.show_equipment),
             ("lecturas", &mut p.show_readings),
             ("hoja", &mut p.show_sheet),
+            ("rutas", &mut p.show_routes),
         ]
     }
 

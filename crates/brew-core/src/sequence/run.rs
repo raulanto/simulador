@@ -107,6 +107,8 @@ pub struct Entity {
     pub(crate) queue_s: f64,
     /// Tiempo por clase (`ValueClass::ALL`).
     pub(crate) by_class: [f64; 5],
+    /// Paciencia en la fila de un Process, ya sorteada; 0 = espera lo que sea.
+    pub(crate) patience_s: f64,
 }
 
 /// Una entidad más y dónde va.
@@ -135,6 +137,9 @@ pub struct NodeStats {
     pub process: Tally,
     /// Recurso en uso en el tiempo (cuántas a la vez).
     pub busy: TimeStat,
+    /// Entidades que no se formaron (fila llena) y que renunciaron en la fila.
+    pub balked: u32,
+    pub reneged: u32,
 }
 
 /// Llegadas pendientes de un Create.
@@ -177,6 +182,21 @@ impl SequenceRun {
             entity_stats: BTreeMap::new(),
             wip: TimeStat::default(),
             since_s: 0.0,
+        }
+    }
+
+    /// Sale de la fila sin ser atendida (abandono o renuncia): no cuenta en la espera ni en el
+    /// tiempo del paso, que son de las atendidas.
+    pub(crate) fn drop_out(&mut self, to: Option<usize>, reneged: bool) {
+        let i = self.step;
+        let kept = *self.stat(i);
+        self.jump(to);
+        let s = self.stat(i);
+        (s.process, s.wait) = (kept.process, kept.wait);
+        if reneged {
+            s.reneged += 1;
+        } else {
+            s.balked += 1;
         }
     }
 
@@ -257,6 +277,16 @@ impl SequenceRun {
                 ..entity
             },
         });
+    }
+
+    /// Entidades ya adentro del paso `i` (sin las que llegaron y aún no entran).
+    pub(crate) fn inside(&self, i: usize) -> u32 {
+        let lead = u32::from(self.step == i && self.entered);
+        lead + self
+            .others
+            .iter()
+            .filter(|t| t.step == i && t.entered)
+            .count() as u32
     }
 
     /// Entidades en el paso `i`: (usando el recurso, en cola).

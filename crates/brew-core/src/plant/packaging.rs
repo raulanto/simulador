@@ -11,6 +11,7 @@ use crate::materials::MovementKind;
 use crate::packaging::{LineRun, LineState, PackagingCommand, Role, StationRun};
 use crate::sequence::Rng;
 use crate::stage::Stage;
+use crate::transport::{MoveKind, Payload};
 
 impl Plant {
     pub fn packaging(&self) -> &LineRun {
@@ -238,6 +239,25 @@ impl Plant {
         }
         self.draw(0.0);
         let lot = self.finished_goods(&batch_id, &code);
+        // Con red, las tarimas van al almacén o al embarque en su viaje (ADR 0015).
+        if let Some(lot_id) = lot.clone()
+            && let Some(rule) = self
+                .project
+                .transport
+                .rule(MoveKind::FinishedGoods)
+                .cloned()
+            && !rule.location.trim().is_empty()
+        {
+            let payload = Payload::Transfer {
+                lot_id: lot_id.clone(),
+                location: rule.location,
+            };
+            self.request_move(
+                MoveKind::FinishedGoods,
+                format!("producto terminado {lot_id}"),
+                payload,
+            );
+        }
         for s in &k.stations {
             self.set_down(&s.equipment_id, None);
             if self

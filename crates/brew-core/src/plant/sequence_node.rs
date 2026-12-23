@@ -102,12 +102,38 @@ impl Plant {
                 Entry::Next
             }
             StepKind::Dispose => self.dispose(step),
-            StepKind::Decision
-            | StepKind::Data
-            | StepKind::Delay
-            | StepKind::Module
-            | StepKind::Batch => Entry::Stay,
+            StepKind::Module => self.join_queue(seq, i, step),
+            StepKind::Decision | StepKind::Data | StepKind::Delay | StepKind::Batch => Entry::Stay,
         }
+    }
+
+    /// Llega a la fila de un Process: sortea su paciencia, y si la fila está llena no se forma.
+    fn join_queue(&mut self, seq: &Sequence, i: usize, step: &Step) -> Entry {
+        let p = &step.params;
+        let Some(r) = &mut self.run else {
+            return Entry::Stay;
+        };
+        r.entity.patience_s = p.patience.map_or(0.0, |d| d.sample(&mut r.rng).max(0.0));
+        // Lleno: adentro ya están las K = capacidad + fila que caben (ella misma no cuenta).
+        let ahead = r.inside(i).saturating_sub(1);
+        if let Some(limit) = p.queue_limit
+            && ahead >= p.capacity.max(1) + limit
+        {
+            r.drop_out(seq.fail_index(i), false);
+            return Entry::Moved;
+        }
+        Entry::Stay
+    }
+
+    /// ¿Se cansó de esperar en la fila? Entonces sale sin ser atendida.
+    pub(super) fn renege(&mut self, seq: &Sequence, i: usize) -> bool {
+        let Some(r) = &mut self.run else { return false };
+        let e = &r.entity;
+        if e.seized || e.patience_s <= 0.0 || e.queue_here_s < e.patience_s {
+            return false;
+        }
+        r.drop_out(seq.fail_index(i), true);
+        true
     }
 
     /// ¿Puede la entidad empezar a contar su tiempo? Process espera su turno en el recurso y

@@ -11,6 +11,7 @@ mod roi;
 mod settings;
 #[cfg(test)]
 mod tests;
+mod transport;
 
 pub use check::problems;
 pub use compute::{batch_cost, current_batch, find_batch, run_cost};

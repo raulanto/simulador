@@ -78,6 +78,15 @@ pub(crate) fn plan(command: &EditCommand, p: &Project, grid: Grid) -> Result<Edi
             to: packaging.clone(),
         });
     }
+    if let EditCommand::SetTransport { transport } = command {
+        if let Some(why) = crate::transport::problems(p, transport).into_iter().next() {
+            return Err(CommandError::InvalidParameter(why));
+        }
+        return Ok(Edit::Transport {
+            from: Box::new(p.transport.clone()),
+            to: transport.clone(),
+        });
+    }
     if let EditCommand::SetReplenishment { supply } = command {
         if let Some(why) = crate::supply::problems(p, supply).into_iter().next() {
             return Err(CommandError::InvalidParameter(why));

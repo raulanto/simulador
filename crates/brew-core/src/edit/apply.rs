@@ -181,6 +181,7 @@ impl Edit {
             Self::Manufacturing { to, .. } => project.manufacturing = (**to).clone(),
             Self::Packaging { to, .. } => project.packaging = (**to).clone(),
             Self::Supply { to, .. } => project.supply = (**to).clone(),
+            Self::Transport { to, .. } => project.transport = (**to).clone(),
             Self::Stages { to, .. } => {
                 project.stage_defs = to.0.clone();
                 project.stages = to.1.clone();

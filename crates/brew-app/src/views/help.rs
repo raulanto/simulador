@@ -57,6 +57,9 @@ fn tool_help(tool: Tool) -> &'static str {
         Tool::Place(_) => {
             "Símbolo del banco: cada clic en el plano lo coloca; un instrumento se monta en el equipo o la tubería donde lo sueltas. Esc termina."
         }
+        Tool::Route => {
+            "Rutas: cada clic pone un nodo (o elige el que está debajo) y lo une con el anterior. Esc termina; nombres, carriles y vehículos en «Logística y transporte»."
+        }
         Tool::Signal => {
             "Señal: clic en el instrumento (burbuja) o equipo de origen y clic en el destino; el tipo se elige en el panel «Dibujo P&ID»."
         }

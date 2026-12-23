@@ -39,6 +39,7 @@ pub mod stage;
 pub mod stats;
 pub mod style;
 pub mod supply;
+pub mod transport;
 pub mod units;
 
 #[cfg(test)]

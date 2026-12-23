@@ -9,6 +9,7 @@ use crate::id::ElementId;
 use crate::materials::InventoryCommand;
 use crate::sequence::Rng;
 use crate::supply::{Order, Policy, Rule, SupplyCommand, SupplyRun};
+use crate::transport::{MoveKind, Payload};
 
 /// shortcut: las políticas y la demanda se revisan cada minuto simulado, no en cada paso (el
 /// disponible se suma de los movimientos); bajar si hace falta precisión de segundos.
@@ -78,6 +79,7 @@ impl Plant {
             due_s: now + days * DAY_S,
             lot: None,
             refused: None,
+            moving: false,
         });
         self.supply
             .materials
@@ -114,11 +116,26 @@ impl Plant {
         let due: Vec<usize> = (0..self.supply.orders.len())
             .filter(|&i| {
                 let o = &self.supply.orders[i];
-                o.lot.is_none() && o.refused.is_none() && o.due_s <= now
+                o.lot.is_none() && o.refused.is_none() && !o.moving && o.due_s <= now
             })
             .collect();
         for i in due {
-            let o = self.supply.orders[i].clone();
+            // Con red de transporte, del muelle al almacén toma su viaje (ADR 0015).
+            let what = format!("orden {}", self.supply.orders[i].id);
+            if self.request_move(MoveKind::Receipt, what, Payload::Receipt { order: i }) {
+                self.supply.orders[i].moving = true;
+                continue;
+            }
+            self.receive_order(i);
+        }
+    }
+
+    /// Recibe la orden `i` como un lote nuevo (al llegar o al final de su viaje).
+    pub(super) fn receive_order(&mut self, i: usize) {
+        let Some(o) = self.supply.orders.get(i).cloned() else {
+            return;
+        };
+        {
             let shelf = self
                 .project
                 .supply

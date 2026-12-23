@@ -5,6 +5,7 @@
 use brew_core::manufacturing::Manufacturing;
 use brew_core::packaging::Packaging;
 use brew_core::supply::Supply;
+use brew_core::transport::Transport;
 use brew_core::{Command, EditCommand, Project};
 
 use super::PlantWindow;
@@ -47,6 +48,18 @@ impl Doc for Supply {
     fn command(self) -> Command {
         Command::Edit(EditCommand::SetReplenishment {
             supply: Box::new(self),
+        })
+    }
+}
+
+impl Doc for Transport {
+    fn of(p: &Project) -> &Self {
+        &p.transport
+    }
+
+    fn command(self) -> Command {
+        Command::Edit(EditCommand::SetTransport {
+            transport: Box::new(self),
         })
     }
 }

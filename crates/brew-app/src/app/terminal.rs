@@ -132,6 +132,21 @@ impl PlantWindow {
                     .map(Said::Answer)
                     .collect(),
             ),
+            Request::Fleet => Some(
+                brew_core::console::fleet_answer(plant)
+                    .into_iter()
+                    .map(Said::Answer)
+                    .collect(),
+            ),
+            Request::Routes(between) => Some(
+                brew_core::console::routes_answer(
+                    plant,
+                    between.as_ref().map(|(a, b)| (a.as_str(), b.as_str())),
+                )
+                .into_iter()
+                .map(Said::Answer)
+                .collect(),
+            ),
             Request::Purchases => Some(
                 brew_core::console::purchases_answer(plant)
                     .into_iter()

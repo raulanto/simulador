@@ -95,6 +95,8 @@ pub enum Command {
     Packaging(crate::packaging::PackagingCommand),
     /// Pedido de compra a mano (ADR 0014).
     Supply(crate::supply::SupplyCommand),
+    /// Pedir un viaje a mano (ADR 0015).
+    Transport(crate::transport::TransportCommand),
 }
 
 /// Edición del plano. Posiciones y tamaños en mm; se ajustan a la cuadrícula.
@@ -364,6 +366,10 @@ pub enum EditCommand {
     SetReplenishment {
         supply: Box<crate::supply::Supply>,
     },
+    /// Red, flota, bandas y movimientos (ADR 0015).
+    SetTransport {
+        transport: Box<crate::transport::Transport>,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -487,7 +493,8 @@ impl EditCommand {
             Self::SetCosts { .. }
             | Self::SetManufacturing { .. }
             | Self::SetPackaging { .. }
-            | Self::SetReplenishment { .. } => None,
+            | Self::SetReplenishment { .. }
+            | Self::SetTransport { .. } => None,
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

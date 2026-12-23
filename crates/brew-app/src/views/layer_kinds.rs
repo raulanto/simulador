@@ -32,7 +32,7 @@ const LOCKABLE: [usize; 6] = [
     L_GUIDES,
 ];
 
-const KINDS: [(&str, Get, Flag); 11] = [
+const KINDS: [(&str, Get, Flag); 12] = [
     (
         "Equipos",
         |w| w.pid.show_equipment,
@@ -76,6 +76,11 @@ const KINDS: [(&str, Get, Flag); 11] = [
         |w| &mut w.pid.show_sheet,
     ),
     ("Guías", |w| w.pid.show_guides, |w| &mut w.pid.show_guides),
+    (
+        "Rutas de transporte",
+        |w| w.pid.show_routes,
+        |w| &mut w.pid.show_routes,
+    ),
 ];
 
 pub fn layer_kinds(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> impl IntoElement {

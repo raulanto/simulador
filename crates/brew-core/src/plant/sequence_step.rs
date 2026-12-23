@@ -146,6 +146,9 @@ impl Plant {
                 e.queue_s += dt_s;
                 e.by_class[crate::sequence::ValueClass::Wait.index()] += dt_s;
             }
+            if step.kind == StepKind::Module {
+                self.renege(&seq, i);
+            }
             return;
         }
         let elapsed = run.step_elapsed_s + dt_s;

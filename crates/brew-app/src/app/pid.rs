@@ -68,6 +68,9 @@ pub struct PidState {
     /// Arrastre que empezó en una regla: si es vertical y dónde, en px. Solo al soltar lejos
     /// de donde empezó se pone la guía (un clic suelto en la regla no hace nada).
     pub ruler_press: Option<(bool, (f32, f32))>,
+    /// Capa «Rutas» (ADR 0015) y el nodo del que sale el próximo segmento con la herramienta.
+    pub show_routes: bool,
+    pub route_from: Option<ElementId>,
 }
 
 impl PidState {
@@ -105,6 +108,8 @@ impl Default for PidState {
             editing: None,
             locked: 0,
             ruler_press: None,
+            show_routes: true,
+            route_from: None,
         }
     }
 }
@@ -113,7 +118,7 @@ impl Default for PidState {
 pub fn draws(tool: Tool) -> bool {
     matches!(
         tool,
-        Tool::Area | Tool::Polygon | Tool::Annotate(_) | Tool::Place(_)
+        Tool::Area | Tool::Polygon | Tool::Annotate(_) | Tool::Place(_) | Tool::Route
     )
 }
 
@@ -165,6 +170,7 @@ impl PlantWindow {
             Tool::Polygon if double && n >= 3 => self.finish_area(cx),
             Tool::Annotate(kind) if n >= kind.points() => self.finish_note(kind, cx),
             Tool::Place(key) => self.place_symbol(key, cx),
+            Tool::Route => self.route_click(at, p),
             _ => {}
         }
     }

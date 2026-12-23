@@ -13,6 +13,7 @@ mod packaging;
 mod sensor;
 mod stats;
 mod supply;
+mod transport;
 
 pub use cost::cost_answer;
 pub use formula::{formula_answer, variable_answer};
@@ -21,6 +22,7 @@ pub use manufacturing::{maintenance_answer, oee_answer};
 pub use packaging::answer as packaging_answer;
 pub use stats::answer as stats_answer;
 pub use supply::{inventory_answer, purchases_answer};
+pub use transport::{fleet_answer, routes_answer};
 mod store;
 
 pub use sensor::{parse_profile, profile_text};
@@ -83,6 +85,10 @@ pub enum Request {
     Inventory(Option<String>),
     /// Órdenes de compra de la corrida.
     Purchases,
+    /// Vehículos, bandas y flota (ADR 0015).
+    Fleet,
+    /// La red, o la ruta más corta entre dos nodos.
+    Routes(Option<(String, String)>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,7 +116,7 @@ pub enum ConsoleError {
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
-pub const HELP: [(&str, &str); 37] = [
+pub const HELP: [(&str, &str); 39] = [
     ("encender TAG", "enciende un equipo"),
     ("apagar TAG", "apaga un equipo"),
     ("estado TAG", "estado del equipo y su bloqueo"),
@@ -203,11 +209,19 @@ pub const HELP: [(&str, &str); 37] = [
         "compras [pedir MATERIAL [CANTIDAD]]",
         "órdenes de compra de la corrida; «pedir» coloca una a mano",
     ),
+    (
+        "flota",
+        "vehículos y bandas: estado, viajes, distancia, utilización y espera",
+    ),
+    (
+        "rutas [A B | viaje A B [QUÉ]]",
+        "la red, la ruta más corta de A a B, o pedir un viaje a mano",
+    ),
     ("limpiar", "vacía esta consola"),
     ("ayuda", "esta lista"),
 ];
 
-const WORDS: [&str; 40] = [
+const WORDS: [&str; 42] = [
     "encender",
     "apagar",
     "estado",
@@ -248,6 +262,8 @@ const WORDS: [&str; 40] = [
     "envasado",
     "inventario",
     "compras",
+    "flota",
+    "rutas",
 ];
 
 pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
@@ -308,6 +324,8 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
         "envasado" => packaging::parse(&rest),
         "inventario" => supply::parse_inventory(&rest),
         "compras" => supply::parse_purchases(&rest),
+        "flota" => Ok(Request::Fleet),
+        "rutas" => transport::parse_routes(&rest),
         "sensor" => sensor::parse(&rest, project),
         "etapa" => match rest.as_slice() {
             [] => Ok(Request::Stage),

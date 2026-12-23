@@ -216,6 +216,10 @@ impl Edit {
                 ElementId::new("compras"),
                 EventKind::Supply(crate::event::SupplyEvent::Saved),
             ),
+            Self::Transport { .. } => (
+                ElementId::new("transporte"),
+                EventKind::Transport(crate::event::TransportEvent::Saved),
+            ),
             Self::Formulas { label, .. } => (
                 ElementId::new("formulas"),
                 EventKind::FormulasChanged {

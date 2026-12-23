@@ -19,6 +19,8 @@ pub struct Order {
     pub lot: Option<ElementId>,
     /// La recepción la rechazó (y por qué); ya no está en camino.
     pub refused: Option<String>,
+    /// Ya llegó al muelle y va en un viaje al almacén (ADR 0015).
+    pub moving: bool,
 }
 
 /// Contadores de un material.

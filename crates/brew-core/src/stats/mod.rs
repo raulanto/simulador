@@ -8,6 +8,7 @@ mod oee_rows;
 mod plant;
 mod report;
 mod supply_rows;
+mod transport_rows;
 
 pub use accum::{Tally, TimeStat};
 pub use entity::EntityStats;

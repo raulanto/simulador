@@ -135,7 +135,8 @@ pub fn fields(
                 "El equipo se enciende mientras atiende y se apaga cuando nadie lo usa.",
                 cx,
             ))
-            .child(distribution(p.duration, this, id, cx)),
+            .child(distribution(p.duration, this, id, cx))
+            .child(super::abandon::abandon(p, this, id, cx)),
         StepKind::Delay => title("Tiempo").child(distribution(p.duration, this, id, cx)),
         StepKind::Decide => {
             let chance = p.chance;

@@ -34,6 +34,7 @@ pub fn overlay(
     let (paper, paper_text) = super::sheet_frame::sheet(w, plant, cx);
     let mut marks = paper;
     marks.extend(super::pid_draw::strokes(w, plant, cx));
+    marks.extend(super::routes::strokes(w, plant, cx));
     marks.extend(pipes::draft(w, plant, cx));
     let (moving, up, out, down) = (this.clone(), this.clone(), this.clone(), this.clone());
     let focus = w.focus.clone();
@@ -104,6 +105,7 @@ pub fn overlay(
         )
         .children(paper_text)
         .children(super::pid_draw::labels(w, plant, this.clone(), cx))
+        .children(super::routes::labels(w, plant, cx))
         .children(
             plant
                 .project

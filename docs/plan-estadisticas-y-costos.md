@@ -172,6 +172,8 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
 
 ## Fase H: transporte y otros dominios (opcional, después)
 
+> Transporte hecho en el ADR 0015 (esquema 27): red de rutas, montacargas, AGV con batería y bandas; recepción y producto terminado en viaje. Colas de servicio con abandono y renuncia, y plantillas de banco y urgencias, también. Queda el paso de secuencia «Transport» y el *picking* por línea de pedido.
+
 - **Transporte de materiales**
   - Bandas transportadoras, montacargas y AGV como recursos de transporte.
   - Distancias tomadas del plano, que ya está en mm.

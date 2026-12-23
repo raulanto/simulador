@@ -178,6 +178,19 @@ pub(super) fn chart(
                 format::number,
             ),
         ),
+        Category::Transport => (
+            "Utilización de la flota",
+            "Tiempo cargando, andando o descargando entre el tiempo medido, por vehículo y              banda, y el promedio de la flota. El detalle está en «Logística y transporte».",
+            bars(
+                plant,
+                r,
+                c,
+                "/utilizacion",
+                "Utilización",
+                "est-transporte",
+                format::percent,
+            ),
+        ),
     };
     form::section(title, help, cx)
         .child(body)

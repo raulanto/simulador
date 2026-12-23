@@ -132,6 +132,7 @@ impl Plant {
         self.mfg.since_s = self.sim_time_s;
         self.pack = Default::default();
         self.supply = Default::default();
+        self.transport = Default::default();
         self.alerts = crate::alert::AlertBook::default();
         self.readings.clear();
         self.stage = self.project.first_stage();

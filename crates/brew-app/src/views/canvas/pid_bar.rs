@@ -15,7 +15,7 @@ use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Tool};
 use crate::views::rules::menu;
 
-const DRAW: [(Tool, &str, IconName, &str); 7] = [
+const DRAW: [(Tool, &str, IconName, &str); 8] = [
     (
         Tool::Signal,
         "pid-senal",
@@ -57,6 +57,12 @@ const DRAW: [(Tool, &str, IconName, &str); 7] = [
         "pid-nube",
         IconName::CircleDot,
         "Nube de revisión: dos esquinas",
+    ),
+    (
+        Tool::Route,
+        "pid-rutas",
+        IconName::MapPin,
+        "Rutas de transporte: un clic por nodo, cada uno se une con el anterior; Esc termina",
     ),
 ];
 

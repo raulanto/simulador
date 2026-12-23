@@ -204,6 +204,14 @@ pub struct StepParams {
     /// Clase del tiempo que pasa la entidad en el paso; sin ella, la del tipo de nodo.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value: Option<super::ValueClass>,
+    /// Process: si al llegar ya esperan tantas y el recurso está lleno, la entidad no se
+    /// forma (*balk*) y sale por «No» (o se va). Capacidad del sistema = capacidad + esto.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub queue_limit: Option<u32>,
+    /// Process: paciencia sorteada al llegar; si espera más en la fila, renuncia (*renege*)
+    /// y sale por «No» (o se va).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub patience: Option<Distribution>,
 }
 
 #[cfg(test)]
