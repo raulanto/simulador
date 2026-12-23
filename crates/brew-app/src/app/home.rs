@@ -54,6 +54,11 @@ pub struct Home {
 }
 
 impl PlantWindow {
+    /// Deja la pantalla de entrada y muestra el inicio.
+    pub fn enter_home(&mut self) {
+        self.splash = false;
+    }
+
     /// Abre un proyecto desde el inicio y entra al editor.
     pub fn enter_project(&mut self, id: &str, cx: &mut Context<Self>) {
         let same = self.db.as_ref().is_some_and(|d| d.project_id == id) && self.plant.is_ok();

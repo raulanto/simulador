@@ -73,6 +73,19 @@ const TABS: [Step; 5] = [
 ];
 
 /// Configuración del proyecto abierto como pestaña de documento, sin perder la barra ni los
+/// Preferencia de la app (no del proyecto): se guarda en el estado de la interfaz al cambiarla.
+fn splash_switch(w: &PlantWindow, this: &Entity<PlantWindow>) -> impl IntoElement {
+    let this = this.clone();
+    ely_gpui_component::forms::Switch::new("config-entrada", w.show_splash)
+        .label("Mostrar pantalla de bienvenida al iniciar")
+        .on_change(move |v, _, cx| {
+            this.update(cx, |w, cx| {
+                w.show_splash = v;
+                cx.notify();
+            })
+        })
+}
+
 /// paneles: las mismas secciones en `Tabs`, el aviso de qué reinicia la simulación y el pie
 /// con Cancelar (cierra la pestaña) y Guardar configuración.
 pub fn settings_sheet(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> AnyElement {
@@ -116,7 +129,11 @@ pub fn settings_sheet(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> 
         "config",
         format!("Configuración de «{}»", s.np.name),
         "General, simulación, plano, almacén y lotes, y alertas del proyecto abierto",
-        vec![warning.into_any_element(), tabs.into_any_element()],
+        vec![
+            warning.into_any_element(),
+            splash_switch(w, this).into_any_element(),
+            tabs.into_any_element(),
+        ],
         crate::views::form::Submit {
             label: "Guardar configuración",
             run: |w, cx| w.save_settings(cx),

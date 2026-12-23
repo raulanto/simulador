@@ -66,6 +66,9 @@ impl PlantWindow {
             .text_color(colors.fg);
         let dialog = views::home_dialog(self, this.clone(), cx);
         match self.screen {
+            super::Screen::Welcome if self.db.is_some() && self.splash => {
+                return root.child(views::splash(self, this.clone(), cx));
+            }
             super::Screen::Welcome if self.db.is_some() => {
                 // El inicio dibuja su propia barra de título, transparente sobre el fondo.
                 return root

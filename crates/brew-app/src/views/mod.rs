@@ -80,7 +80,7 @@ pub(crate) use batches::kpi_cards;
 use board::board;
 use catalog::catalog;
 use design::design;
-pub use home::{dialog as home_dialog, home};
+pub use home::{dialog as home_dialog, home, splash};
 use interlocks::interlocks;
 use layers::layers;
 use pins::{constraints, pipe_style};

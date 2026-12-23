@@ -7,6 +7,7 @@ mod jellyfish;
 mod list;
 mod recent;
 mod row;
+mod splash;
 mod templates;
 
 use ely_gpui_component::{
@@ -22,6 +23,7 @@ use gpui::{
 use crate::app::PlantWindow;
 
 pub use dialog::dialog;
+pub use splash::splash;
 
 pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoElement {
     let Some(db) = &w.db else {
@@ -79,7 +81,11 @@ pub fn home(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoEl
 }
 
 /// Aviso no modal con el último error de arranque o de pintado; se cierra con la X.
-fn boot_notice(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> Option<gpui::Div> {
+pub(super) fn boot_notice(
+    w: &PlantWindow,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> Option<gpui::Div> {
     let text = w.boot_notice.clone()?;
     let colors = &cx.theme().colors;
     Some(

@@ -31,6 +31,8 @@ pub struct AppUi {
     pub side: String,
     /// Última carpeta donde se exportó el historial a CSV.
     pub export_dir: String,
+    /// Mostrar la pantalla de entrada al iniciar.
+    pub show_splash: bool,
 }
 
 impl Default for AppUi {
@@ -48,6 +50,7 @@ impl Default for AppUi {
             right: String::new(),
             side: String::new(),
             export_dir: String::new(),
+            show_splash: true,
         }
     }
 }
@@ -130,6 +133,7 @@ impl PlantWindow {
                 .as_ref()
                 .map(|p| p.display().to_string())
                 .unwrap_or_default(),
+            show_splash: self.show_splash,
         }
     }
 
@@ -177,6 +181,8 @@ impl PlantWindow {
         self.show_inspector = ui.show_inspector;
         self.show_bottom = ui.show_bottom;
         self.show_map = ui.show_map;
+        self.show_splash = ui.show_splash;
+        self.splash &= ui.show_splash;
         if !ui.export_dir.is_empty() {
             self.history_ui.export_dir = Some(ui.export_dir.clone().into());
         }
@@ -267,5 +273,7 @@ mod tests {
         assert!(view_of((10.0, 5.0, 0.5)).is_some());
         let app: AppUi = serde_json::from_str("{\"side_px\":300.0}").unwrap_or_default();
         assert_eq!((app.side_px, app.show_bottom), (300.0, true));
+        // Un estado guardado antes de la pantalla de entrada la muestra.
+        assert!(app.show_splash);
     }
 }

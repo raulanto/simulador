@@ -241,6 +241,10 @@ pub struct PlantWindow {
     pub status: Option<String>,
     /// Último error de arranque o de pintado (`boot_log`), hasta que se cierra el aviso.
     pub boot_notice: Option<String>,
+    /// En la pantalla de entrada (antes del inicio); al abrir, si `show_splash`.
+    pub splash: bool,
+    /// Preferencia guardada: mostrar la pantalla de entrada al iniciar.
+    pub show_splash: bool,
     /// Ya se avisó que, sin base, la bitácora pasó de su ventana y queda toda en memoria.
     pub log_warned: bool,
     /// Quien ejecuta las órdenes; se elige en la barra (sin contraseña).
@@ -360,6 +364,8 @@ impl PlantWindow {
             measurement: None,
             status: None,
             boot_notice: None,
+            splash: true,
+            show_splash: true,
             log_warned: false,
             user,
             form: Default::default(),
