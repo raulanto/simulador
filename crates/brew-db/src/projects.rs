@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use brew_core::Project;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 
 use crate::error::DbError;
 use crate::workspace::Workspace;
@@ -38,32 +38,36 @@ impl Workspace {
                 summary: crate::summary::summary(&r.get::<_, String>(6)?),
             })
         })?;
-        Ok(rows.collect::<Result<_, _>>()?)
+        let mut rows: Vec<ProjectRow> = rows.collect::<Result<_, _>>()?;
+        // El resumen sale del documento unido; la columna vieja solo si no hay partes.
+        for row in &mut rows {
+            if let Some(doc) = crate::parts::read(&self.conn, &row.id)? {
+                row.summary = crate::summary::summary(&doc.to_string());
+            }
+        }
+        Ok(rows)
     }
 
     /// El proyecto, migrado al esquema actual si se guardó con uno anterior.
     pub fn load(&self, id: &str) -> Result<Project, DbError> {
-        let doc: String = self
-            .conn
-            .query_row("SELECT document FROM projects WHERE id = ?1", [id], |r| {
-                r.get(0)
-            })
-            .optional()?
+        let doc = crate::parts::document(&self.conn, id)?
             .ok_or_else(|| DbError::UnknownProject(id.into()))?;
-        Ok(brew_store::from_str(&doc)?)
+        Ok(brew_store::from_value(doc)?)
     }
 
-    /// Guarda el proyecto entero, validado, o no guarda nada.
+    /// Guarda el proyecto, validado, o no guarda nada: en una transacción, solo las partes
+    /// que cambiaron.
     pub fn save(&mut self, id: &str, project: &Project) -> Result<(), DbError> {
-        let doc = brew_store::to_string(project)?;
+        project.validate().map_err(brew_store::StoreError::from)?;
         let tx = self.conn.transaction()?;
         let n = tx.execute(
-            "UPDATE projects SET name = ?2, document = ?3, updated = datetime('now') WHERE id = ?1",
-            params![id, project.name, doc],
+            "UPDATE projects SET name = ?2, updated = datetime('now') WHERE id = ?1",
+            params![id, project.name],
         )?;
         if n == 0 {
             return Err(DbError::UnknownProject(id.into()));
         }
+        crate::parts::write(&tx, id, project)?;
         crate::tables::sync(&tx, id, project)?;
         crate::history::record_all(&tx, id, project)?;
         tx.commit()?;
@@ -81,15 +85,11 @@ impl Workspace {
         // `&self`: la transacción no se anida con otra (nadie más la abre aquí).
         let tx = self.conn.unchecked_transaction()?;
         tx.execute(
-            "INSERT INTO projects (id, name, kind, template, document) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                id,
-                project.name,
-                kind,
-                template,
-                brew_store::to_string(project)?
-            ],
+            "INSERT INTO projects (id, name, kind, template, document) VALUES (?1, ?2, ?3, ?4, '')",
+            params![id, project.name, kind, template],
         )?;
+        project.validate().map_err(brew_store::StoreError::from)?;
+        crate::parts::write(&tx, &id, project)?;
         crate::tables::sync(&tx, &id, project)?;
         tx.commit()?;
         Ok(id)
@@ -127,6 +127,15 @@ impl Workspace {
 
     pub fn export(&self, id: &str, path: impl AsRef<Path>) -> Result<(), DbError> {
         Ok(brew_store::save(path, &self.load(id)?)?)
+    }
+
+    /// Importa un paquete `.brewproj` como proyecto nuevo, con id propio: nunca sobrescribe.
+    pub fn import_package(&self, dir: impl AsRef<Path>) -> Result<String, DbError> {
+        self.create(
+            &brew_store::package::import(dir.as_ref())?,
+            "Importado",
+            None,
+        )
     }
 
     fn row(&self, id: &str) -> Result<ProjectRow, DbError> {

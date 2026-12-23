@@ -70,6 +70,9 @@ pub struct ProjectUi {
     /// Primeros pasos ocultos y pestañas abiertas alguna vez (marcan los pasos).
     pub steps_hidden: bool,
     pub seen: Vec<String>,
+    /// Subpestaña elegida («Configurar» = `true`) y modo avanzado, por pestaña (P2).
+    pub configure: std::collections::BTreeMap<String, bool>,
+    pub advanced: std::collections::BTreeMap<String, bool>,
 }
 
 /// Pestañas que se pueden volver a abrir solas: no dependen de un sensor, una línea o un
@@ -168,6 +171,8 @@ impl PlantWindow {
             active,
             steps_hidden: self.steps.hidden,
             seen: self.steps.seen.clone(),
+            configure: self.config_ui.configure.clone(),
+            advanced: self.config_ui.advanced.clone(),
         }
     }
 
@@ -235,6 +240,10 @@ impl PlantWindow {
         self.steps = super::guide::StepsUi {
             hidden: ui.steps_hidden,
             seen: ui.seen.clone(),
+        };
+        self.config_ui = super::config_mode::ConfigUi {
+            configure: ui.configure.clone(),
+            advanced: ui.advanced.clone(),
         };
         let sheet = |id: &String| Sheet::from_id(id).filter(|s| REOPEN.contains(s));
         self.form.open = ui.docs.iter().filter_map(sheet).collect();

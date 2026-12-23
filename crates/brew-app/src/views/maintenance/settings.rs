@@ -5,13 +5,14 @@ use brew_core::Plant;
 use brew_core::manufacturing::{Basis, FailureModel, IdealCycle, Life, Manufacturing, WEEKDAYS};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
-    layout::{Accordion, AccordionItem},
+    layout::Accordion,
     primitives::IconName,
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use super::fields::{life, num, pick, remove, row, switch};
 use crate::app::PlantWindow;
+use crate::app::config_mode::MaintenancePart;
 
 pub(super) fn add(
     id: &'static str,
@@ -265,6 +266,8 @@ fn cycles(
 pub(super) fn settings(
     plant: &Plant,
     can: bool,
+    advanced: bool,
+    first: Option<MaintenancePart>,
     this: &Entity<PlantWindow>,
     cx: &App,
 ) -> AnyElement {
@@ -276,24 +279,43 @@ pub(super) fn settings(
             format!(" · {k}")
         }
     };
-    Accordion::new("mt-config")
-        .multiple()
-        .item(AccordionItem::new("Inicio y técnicos").child(general(m, can, this, cx)))
-        .item(
-            AccordionItem::new(format!("Fallas{}", n(m.failures.len())))
-                .child(failures(m, plant, can, this, cx)),
-        )
-        .item(
-            AccordionItem::new(format!("Planes de mantenimiento{}", n(m.plans.len())))
-                .child(super::plans::plans(m, plant, can, this, cx)),
-        )
-        .item(
-            AccordionItem::new(format!("Calendarios y turnos{}", n(m.calendars.len())))
-                .child(super::calendars::calendars(m, plant, can, this, cx)),
-        )
-        .item(
-            AccordionItem::new(format!("Ciclos ideales{}", n(m.cycles.len())))
-                .child(cycles(m, plant, can, this, cx)),
-        )
-        .into_any_element()
+    // El id cambia con lo que se ve: el acordeón recuerda qué está abierto por posición.
+    let mut acc = Accordion::new(format!("mt-config-{advanced}-{first:?}")).multiple();
+    if first.is_some() {
+        acc = acc.first_open();
+    }
+    for part in crate::app::config_mode::shown(advanced, first) {
+        let (title, body): (String, AnyElement) = match part {
+            MaintenancePart::General => ("Inicio y técnicos".into(), general(m, can, this, cx)),
+            MaintenancePart::Failures => (
+                format!("Fallas{}", n(m.failures.len())),
+                failures(m, plant, can, this, cx),
+            ),
+            MaintenancePart::Plans => (
+                format!("Planes de mantenimiento{}", n(m.plans.len())),
+                super::plans::plans(m, plant, can, this, cx),
+            ),
+            MaintenancePart::Calendars => (
+                format!("Calendarios y turnos{}", n(m.calendars.len())),
+                super::calendars::calendars(m, plant, can, this, cx),
+            ),
+            MaintenancePart::Cycles => (
+                format!("Ciclos ideales{}", n(m.cycles.len())),
+                cycles(m, plant, can, this, cx),
+            ),
+        };
+        acc = acc.item(crate::views::result_tabs::item(part, title, body, cx));
+    }
+    acc.into_any_element()
+}
+
+/// Nombre corto de cada sección, para el aviso de ajustes avanzados activos.
+pub(super) fn label(p: MaintenancePart) -> &'static str {
+    match p {
+        MaintenancePart::General => "Inicio y técnicos",
+        MaintenancePart::Failures => "Fallas",
+        MaintenancePart::Plans => "Planes de mantenimiento",
+        MaintenancePart::Calendars => "Calendarios y turnos",
+        MaintenancePart::Cycles => "Ciclos ideales",
+    }
 }

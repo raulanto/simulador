@@ -5,13 +5,14 @@ use brew_core::supply::{CustomerDemand, Supply, Terms};
 use brew_core::{Distribution, ElementId, Plant};
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
-    layout::{Accordion, AccordionItem},
+    layout::Accordion,
     primitives::IconName,
 };
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use super::dist::dist;
 use crate::app::PlantWindow;
+use crate::app::config_mode::SupplyPart;
 use crate::views::doc_fields::{num, pick, remove, row, switch};
 
 pub(super) type S = Supply;
@@ -48,6 +49,8 @@ pub(super) fn add(
 pub(super) fn settings(
     plant: &Plant,
     can: bool,
+    advanced: bool,
+    first: Option<SupplyPart>,
     this: &Entity<PlantWindow>,
     cx: &App,
 ) -> AnyElement {
@@ -59,30 +62,53 @@ pub(super) fn settings(
             String::new()
         }
     };
-    Accordion::new("inv-config")
-        .multiple()
-        .item(AccordionItem::new("General").child(row(cx).child(num::<S>(
-            "inv-mantener".into(),
-            "Costo de mantener",
-            "% al año",
-            "Sobre el valor del inventario promedio.",
-            s.holding_pct_year,
-            this,
-            |s, v| s.holding_pct_year = v,
-        ))))
-        .item(
-            AccordionItem::new(format!("Políticas de reposición{}", n(s.policies.len())))
-                .child(super::policies::policies(plant, can, this, cx)),
-        )
-        .item(
-            AccordionItem::new(format!("Proveedores{}", n(s.terms.len())))
-                .child(terms(plant, can, this, cx)),
-        )
-        .item(
-            AccordionItem::new(format!("Demanda de clientes{}", n(s.demand.len())))
-                .child(demand(plant, can, this, cx)),
-        )
-        .into_any_element()
+    // El id cambia con lo que se ve: el acordeón recuerda qué está abierto por posición.
+    let mut acc = Accordion::new(format!("inv-config-{advanced}-{first:?}")).multiple();
+    if first.is_some() {
+        acc = acc.first_open();
+    }
+    for part in crate::app::config_mode::shown(advanced, first) {
+        let (title, body): (String, AnyElement) = match part {
+            SupplyPart::General => (
+                "General".into(),
+                row(cx)
+                    .child(num::<S>(
+                        "inv-mantener".into(),
+                        "Costo de mantener",
+                        "% al año",
+                        "Sobre el valor del inventario promedio.",
+                        s.holding_pct_year,
+                        this,
+                        |s, v| s.holding_pct_year = v,
+                    ))
+                    .into_any_element(),
+            ),
+            SupplyPart::Policies => (
+                format!("Políticas de reposición{}", n(s.policies.len())),
+                super::policies::policies(plant, can, this, cx),
+            ),
+            SupplyPart::Terms => (
+                format!("Proveedores{}", n(s.terms.len())),
+                terms(plant, can, this, cx),
+            ),
+            SupplyPart::Demand => (
+                format!("Demanda de clientes{}", n(s.demand.len())),
+                demand(plant, can, this, cx),
+            ),
+        };
+        acc = acc.item(crate::views::result_tabs::item(part, title, body, cx));
+    }
+    acc.into_any_element()
+}
+
+/// Nombre corto de cada sección, para el aviso de ajustes avanzados activos.
+pub(super) fn label(p: SupplyPart) -> &'static str {
+    match p {
+        SupplyPart::General => "Costo de mantener",
+        SupplyPart::Policies => "Políticas de reposición",
+        SupplyPart::Terms => "Proveedores",
+        SupplyPart::Demand => "Demanda de clientes",
+    }
 }
 
 pub(super) fn materials(plant: &Plant) -> Vec<(String, String)> {

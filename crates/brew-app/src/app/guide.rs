@@ -22,7 +22,7 @@ pub enum Fix {
     Open(Side),
     /// Plano con la herramienta de rutas de transporte.
     DrawRoutes,
-    /// Bajar a la sección «Configuración» de la pestaña (la última).
+    /// La subpestaña «Configurar» de la pestaña, con la sección que falta primero.
     Configure,
     RunExperiment,
 }
@@ -206,19 +206,19 @@ pub fn notice(sheet: Sheet, f: &Facts) -> Option<Notice> {
         Sheet::Costs if !f.costs => n(
             "Faltan las tarifas",
             "Aquí verás cuánto cuesta la corrida y cada lote, por concepto. Escribe al menos una \
-             tarifa de recurso, mano de obra o servicio en «Configuración».",
+             tarifa de recurso, mano de obra o servicio en «Configurar».",
             Some((Fix::Configure, "Escribir tarifas")),
         ),
         Sheet::Maintenance if !f.maintenance => n(
             "Ningún equipo tiene fallas, turnos ni ciclo ideal",
             "Aquí verás el OEE por equipo, los paros por causa y las reparaciones. Agrega una \
-             falla, un plan preventivo, un turno o un ciclo ideal en «Configuración».",
+             falla, un plan preventivo, un turno o un ciclo ideal en «Configurar».",
             Some((Fix::Configure, "Configurar fallas")),
         ),
         Sheet::Supply if !f.supply => n(
             "Ningún material tiene política ni demanda",
             "Aquí verás el nivel de cada material, las órdenes de compra y los pedidos servidos. \
-             Agrega una política de reposición o la demanda de un cliente en «Configuración».",
+             Agrega una política de reposición o la demanda de un cliente en «Configurar».",
             Some((Fix::Configure, "Agregar política")),
         ),
         Sheet::Transport if !f.routes => n(
@@ -229,13 +229,13 @@ pub fn notice(sheet: Sheet, f: &Facts) -> Option<Notice> {
         ),
         Sheet::Transport if !f.vehicles => n(
             "La red no tiene vehículos ni bandas",
-            "Agrega un montacargas, un AGV o una banda en «Configuración» para mover cargas.",
+            "Agrega un montacargas, un AGV o una banda en «Configurar» para mover cargas.",
             Some((Fix::Configure, "Agregar vehículos")),
         ),
         Sheet::Packaging if !f.packaging => n(
             "El proyecto no tiene línea de envasado",
             "Aquí verás botellas, cajas y tarimas del lote, con el cuello de botella. Agrega las \
-             máquinas en «Configuración».",
+             máquinas en «Configurar».",
             Some((Fix::Configure, "Agregar máquinas")),
         ),
         Sheet::Experiments if f.experiments > 0 && f.experiment_runs == 0 => n(
@@ -288,10 +288,11 @@ impl StepsUi {
     }
 }
 
-/// Desplazamiento de la pestaña de documento en curso, para «bajar a Configuración».
+/// Desplazamiento de la pestaña de documento en curso, para volver arriba al pasar a
+/// «Configurar» desde un aviso.
 pub struct PageScroll {
     pub handle: ScrollHandle,
-    pub to_last: Cell<bool>,
+    pub to_top: Cell<bool>,
 }
 
 impl Global for PageScroll {}
@@ -299,7 +300,7 @@ impl Global for PageScroll {}
 pub fn install(cx: &mut gpui::App) {
     cx.set_global(PageScroll {
         handle: ScrollHandle::new(),
-        to_last: Cell::new(false),
+        to_top: Cell::new(false),
     });
 }
 
@@ -321,11 +322,17 @@ impl PlantWindow {
                 self.form.sheet = None;
                 self.set_tool(Tool::Route);
             }
+            // A la subpestaña «Configurar» de la pestaña abierta; la sección que falta va
+            // primera y abierta (`config_mode::missing_*`).
             Fix::Configure => {
+                if let Some(sheet) = self.form.sheet {
+                    self.config_ui
+                        .choose(sheet, super::config_mode::Sub::Configure);
+                }
                 if !cx.has_global::<PageScroll>() {
                     install(cx);
                 }
-                cx.global::<PageScroll>().to_last.set(true);
+                cx.global::<PageScroll>().to_top.set(true);
             }
             Fix::RunExperiment => self.run_draft(cx),
         }

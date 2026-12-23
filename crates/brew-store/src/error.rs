@@ -11,6 +11,8 @@ pub enum StoreError {
     MissingSchema,
     #[error("el archivo usa el esquema {0}, más nuevo que el soportado ({SCHEMA_VERSION})")]
     FutureSchema(u64),
+    #[error("paquete .brewproj: {0}")]
+    Package(String),
     #[error("proyecto inválido: {0}")]
     Invalid(#[from] ProjectError),
 }

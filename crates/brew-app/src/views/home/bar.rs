@@ -54,13 +54,19 @@ impl RenderOnce for HomeBar {
                         IconButton::new("inicio-abrir", IconName::FolderOpen)
                             .variant(ButtonVariant::Ghost)
                             .tooltip("Abrir .brew.json")
-                            .on_click(act_cx(&this, |w, cx| w.import_project(true, cx))),
+                            .on_click(act_cx(&this, |w, cx| w.import_project(true, false, cx))),
                     )
                     .child(
                         IconButton::new("inicio-importar", IconName::Upload)
                             .variant(ButtonVariant::Ghost)
                             .tooltip("Importar a la lista")
-                            .on_click(act_cx(&this, |w, cx| w.import_project(false, cx))),
+                            .on_click(act_cx(&this, |w, cx| w.import_project(false, false, cx))),
+                    )
+                    .child(
+                        IconButton::new("inicio-importar-paquete", IconName::Folder)
+                            .variant(ButtonVariant::Ghost)
+                            .tooltip("Importar .brewproj (carpeta) a la lista")
+                            .on_click(act_cx(&this, |w, cx| w.import_project(false, true, cx))),
                     )
                     .child(WindowControls::new("inicio-ventana")),
             )

@@ -2,6 +2,8 @@
 //! escenarios con ROI y la configuración de tarifas por secciones.
 
 mod fields;
+mod labor;
+mod lists;
 mod results;
 mod scenarios;
 mod settings;
@@ -15,7 +17,7 @@ use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use crate::app::PlantWindow;
 use crate::app::costs::report_of;
-use crate::views::form;
+use crate::views::{form, result_tabs};
 
 pub fn costs_page(
     w: &PlantWindow,
@@ -37,6 +39,10 @@ pub fn costs_page(
     }
     body.push(results::results(w, plant, report.as_ref(), this, cx));
     body.push(scenarios::scenarios(w, report.as_ref(), this, cx));
+    let sheet = crate::app::store_form::Sheet::Costs;
+    let advanced = w.config_ui.is_advanced(sheet);
+    let facts = crate::app::guide::Facts::of(w, plant);
+    let first = crate::app::config_mode::missing_cost(&facts);
     let problems = brew_core::cost::problems(&plant.project, c);
     let mut config = form::section(
         "Tarifas",
@@ -57,19 +63,29 @@ pub fn costs_page(
                 .into_iter()
                 .map(|p| div().text_xs().text_color(colors.danger).child(p)),
         )
-        .child(settings::settings(plant, can, this, cx));
-    body.push(config.into_any_element());
-    if let Some(n) =
-        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Costs, this)
-    {
-        body.insert(0, n);
-    }
-    form::page(
-        "doc-costos",
-        "Costos".into(),
-        "Costo de la corrida y de los lotes, desglose, escenarios y tarifas",
-        Vec::new(),
-        body,
+        .child(result_tabs::mode_bar(
+            w,
+            plant,
+            sheet,
+            settings::label,
+            this,
+            cx,
+        ))
+        .child(settings::settings(plant, can, advanced, first, this, cx));
+    result_tabs::page(
+        w,
+        plant,
+        sheet,
+        this,
+        result_tabs::Tabbed {
+            id: "doc-costos",
+            title: "Costos".into(),
+            detail: "Costo de la corrida y de los lotes, desglose, escenarios y tarifas",
+            actions: Vec::new(),
+            results: body,
+            configure: vec![config.into_any_element()],
+            pending: false,
+        },
         cx,
     )
 }

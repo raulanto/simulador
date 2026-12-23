@@ -63,21 +63,25 @@ fn tables_follow_the_document() -> Result<(), DbError> {
 fn an_old_base_gets_its_tables_and_movements_cannot_change() -> Result<(), DbError> {
     let path = std::env::temp_dir().join(format!("brew-tablas-{}.db", std::process::id()));
     let _ = std::fs::remove_file(&path);
-    let id = {
+    let (id, doc) = {
         let ws = Workspace::open(&path)?;
-        ws.projects(false)?[0].id.clone()
+        let id = ws.projects(false)?[0].id.clone();
+        let doc = brew_store::to_string(&ws.load(&id)?)?;
+        (id, doc)
     };
     {
         // Como una base de la versión 2: sin filas en las tablas propias.
         let conn = rusqlite::Connection::open(&path)?;
         conn.execute("DELETE FROM users", [])?;
+        // Antes de la versión 7 el proyecto vivía entero en `projects.document`.
+        conn.execute("UPDATE projects SET document = ?1", [&doc])?;
         conn.pragma_update(None, "user_version", 2)?;
         conn.execute_batch(
             "DROP TABLE warehouses; DROP TABLE locations; DROP TABLE lots; DROP TABLE movements;
              DROP TABLE batches; DROP TABLE roles; DROP TABLE users; DROP TABLE ui_state;
              DROP TABLE runs; DROP TABLE samples; DROP TABLE samples_minute;
              DROP TABLE samples_hour; DROP TABLE state_changes; DROP TABLE run_events;
-             DROP TABLE experiment_runs;",
+             DROP TABLE experiment_runs; DROP TABLE project_parts;",
         )?;
     }
     let ws = Workspace::open(&path)?;

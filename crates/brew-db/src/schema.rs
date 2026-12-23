@@ -216,6 +216,16 @@ const MIGRATIONS: &[&str] = &[
         BEGIN SELECT RAISE(ABORT, 'las corridas de experimentos no se borran'); END;",
     // 5 → 6: una corrida que quedó abierta por un cierre inesperado se marca interrumpida.
     "ALTER TABLE runs ADD COLUMN interrupted INTEGER NOT NULL DEFAULT 0;",
+    // 6 → 7 (ADR 0017): el proyecto por partes; `parts::migrate_all` las llena en la misma
+    // transacción. `projects.document` se conserva como estaba, de respaldo.
+    "CREATE TABLE project_parts (
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        part       TEXT NOT NULL,
+        content    TEXT NOT NULL,
+        rev        INTEGER NOT NULL DEFAULT 1,
+        updated    TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (project_id, part)
+    );",
 ];
 
 /// Aplica lo que falte y devuelve la versión con la que estaba la base.
@@ -227,10 +237,37 @@ pub(crate) fn migrate(conn: &mut Connection) -> Result<i64, DbError> {
     for (n, sql) in MIGRATIONS.iter().enumerate().skip(version as usize) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
+        if n as i64 + 1 == PARTS_SINCE {
+            crate::parts::migrate_all(&tx)?;
+        }
         tx.pragma_update(None, "user_version", n as i64 + 1)?;
         tx.commit()?;
     }
     Ok(version)
+}
+
+/// Versión desde la que el proyecto se guarda por partes (ADR 0017).
+pub(crate) const PARTS_SINCE: i64 = 7;
+
+/// Antes de partir los proyectos de una base que ya existía, una copia completa a un lado
+/// (`VACUUM INTO`: SQLite la hace consistente, con lo que haya en el WAL). Devuelve su ruta.
+pub(crate) fn backup_before_parts(
+    conn: &Connection,
+    path: &std::path::Path,
+) -> Result<Option<std::path::PathBuf>, DbError> {
+    let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    if version == 0 || version >= PARTS_SINCE {
+        return Ok(None);
+    }
+    let stamp: String =
+        conn.query_row("SELECT strftime('%Y%m%d-%H%M%S', 'now')", [], |r| r.get(0))?;
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("workspace");
+    let copy = path.with_file_name(format!("{stem}-respaldo-v{version}-{stamp}.db"));
+    conn.execute("VACUUM INTO ?1", [copy.to_string_lossy()])?;
+    Ok(Some(copy))
 }
 
 /// Versión desde la que existen las tablas propias (`tables.rs`).

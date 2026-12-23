@@ -165,3 +165,18 @@ fn roles_are_configurable_but_someone_keeps_user_management() {
     assert_eq!(run(&mut p, strip, "admin"), Err(CommandError::LastAdmin));
     assert!(p.can(&user("admin"), Permission::ManageUsers));
 }
+
+#[test]
+fn some_role_keeps_module_management() {
+    let mut p = plant();
+    let strip = Command::Auth(AuthCommand::SetPermission {
+        role: ElementId::new("administrador"),
+        permission: Permission::ManageModules,
+        allowed: false,
+    });
+    let Err(CommandError::InvalidParameter(why)) = run(&mut p, strip, "admin") else {
+        panic!("se quitó el último «Administrar módulos»")
+    };
+    assert!(why.contains("Administrar módulos"));
+    assert!(p.can(&user("admin"), Permission::ManageModules));
+}

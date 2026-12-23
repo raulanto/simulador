@@ -37,6 +37,47 @@ pub fn none(text: &'static str) -> AnyElement {
     EmptyState::new(text, IconName::Inbox, text).into_any_element()
 }
 
+/// Aviso de una pestaña cuyo módulo se apagó: sus datos siguen, con botón para encenderlo.
+pub fn module_off(
+    plant: &Plant,
+    m: brew_core::modules::ModuleId,
+    this: &Entity<PlantWindow>,
+) -> AnyElement {
+    use brew_core::modules::{self, ModuleId, ModuleSet};
+    let p = &plant.project;
+    let active: ModuleSet = ModuleId::all().filter(|x| p.module_on(*x)).collect();
+    let next = modules::enable(&active, m);
+    let also: Vec<&str> = modules::needed_for(&active, m)
+        .into_iter()
+        .map(|x| x.name())
+        .collect();
+    let body = if also.is_empty() {
+        "Sus datos se conservan. Enciéndelo para verlo y simularlo otra vez.".to_string()
+    } else {
+        format!(
+            "Sus datos se conservan. Al encenderlo se encienden también: {}.",
+            also.join(", ")
+        )
+    };
+    let button = Button::new("modulo-apagado-encender", "Encender módulo")
+        .variant(ButtonVariant::Primary)
+        .on_click(act_cx(this, move |w, _| {
+            w.run(brew_core::Command::Edit(
+                brew_core::EditCommand::SetModules {
+                    modules: next.clone(),
+                },
+            ))
+        }))
+        .into_any_element();
+    empty(
+        "modulo-apagado",
+        IconName::Info,
+        format!("Módulo apagado: {}", m.name()),
+        body,
+        Some(button),
+    )
+}
+
 /// Botón primario que aplica un `Fix`.
 pub fn fix_button(
     id: impl Into<SharedString>,

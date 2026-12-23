@@ -282,6 +282,16 @@ impl Plant {
             self.project = before;
             return Err(CommandError::LastAdmin);
         }
+        // Sin nadie que administre módulos, uno apagado no se podría volver a encender.
+        let modules = |p: &crate::project::Project| {
+            p.roles.iter().any(|r| r.allows(Permission::ManageModules))
+        };
+        if modules(&before) && !modules(&self.project) {
+            self.project = before;
+            return Err(CommandError::InvalidParameter(
+                "al menos un rol debe conservar «Administrar módulos»".into(),
+            ));
+        }
         Ok(())
     }
 }

@@ -12,7 +12,9 @@ use ely_gpui_component::theme::ActiveTheme;
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use crate::app::PlantWindow;
-use crate::views::form;
+use crate::views::{form, result_tabs};
+
+const SHEET: crate::app::store_form::Sheet = crate::app::store_form::Sheet::Maintenance;
 
 pub fn maintenance_page(
     w: &PlantWindow,
@@ -43,8 +45,23 @@ pub fn maintenance_page(
                 .into_iter()
                 .map(|p| div().text_xs().text_color(colors.danger).child(p)),
         )
-        .child(settings::settings(plant, can, this, cx));
-    let mut body = vec![
+        .child(result_tabs::mode_bar(
+            w,
+            plant,
+            SHEET,
+            settings::label,
+            this,
+            cx,
+        ))
+        .child(settings::settings(
+            plant,
+            can,
+            w.config_ui.is_advanced(SHEET),
+            crate::app::config_mode::missing_maintenance(&crate::app::guide::Facts::of(w, plant)),
+            this,
+            cx,
+        ));
+    let body = vec![
         results::tiles(plant, cx),
         form::section(
             "OEE por equipo",
@@ -72,19 +89,21 @@ pub fn maintenance_page(
         )
         .child(results::orders(plant, cx))
         .into_any_element(),
-        config.into_any_element(),
     ];
-    if let Some(n) =
-        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Maintenance, this)
-    {
-        body.insert(0, n);
-    }
-    form::page(
-        "doc-mantenimiento",
-        "Mantenimiento y turnos".into(),
-        "Fallas, mantenimiento, turnos, OEE y tiempos muertos",
-        Vec::new(),
-        body,
+    result_tabs::page(
+        w,
+        plant,
+        SHEET,
+        this,
+        result_tabs::Tabbed {
+            id: "doc-mantenimiento",
+            title: "Mantenimiento y turnos".into(),
+            detail: "Fallas, mantenimiento, turnos, OEE y tiempos muertos",
+            actions: Vec::new(),
+            results: body,
+            configure: vec![config.into_any_element()],
+            pending: false,
+        },
         cx,
     )
 }

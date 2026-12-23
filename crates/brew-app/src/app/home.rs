@@ -154,9 +154,9 @@ impl PlantWindow {
         }
     }
 
-    pub fn export_from_home(&mut self, id: &str, cx: &mut Context<Self>) {
+    pub fn export_from_home(&mut self, id: &str, package: bool, cx: &mut Context<Self>) {
         self.enter_project(id, cx);
         self.screen = Screen::Welcome;
-        self.export_project(cx);
+        self.export_project(package, cx);
     }
 }

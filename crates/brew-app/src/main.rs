@@ -31,7 +31,8 @@ fn main() {
             cx.set_global(I18n::new("es-ES"));
             crate::theme::install(cx);
             crate::app::guide::install(cx);
-            let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
+            // Al restaurar cabe en una laptop de 1366×768 al 125 % (1093×614 lógicos).
+            let bounds = Bounds::centered(None, size(px(1080.0), px(600.0)), cx);
             let options = WindowOptions {
                 // Maximizada: el plano necesita espacio y la pantalla puede ser chica.
                 window_bounds: Some(WindowBounds::Maximized(bounds)),
@@ -41,6 +42,8 @@ fn main() {
                     appears_transparent: true,
                     ..Default::default()
                 }),
+                // Redimensionable (lo predeterminado) con un mínimo que no rompe la barra.
+                window_min_size: Some(size(px(800.0), px(500.0))),
                 ..Default::default()
             };
             cx.open_window(options, |window, cx| {

@@ -29,3 +29,15 @@ fn every_option_once_and_no_icon_twice() {
         assert!(!icons[i + 1..].contains(a), "icono repetido: {a}");
     }
 }
+
+#[test]
+fn cada_pestana_de_modulo_sabe_su_modulo() {
+    use crate::app::store_form::Sheet;
+    use brew_core::modules::ModuleId;
+    let of = module_of_sheet;
+    assert_eq!(of(Sheet::Costs), Some(ModuleId::Costs));
+    assert_eq!(of(Sheet::Transport), Some(ModuleId::Transport));
+    assert_eq!(of(Sheet::Maintenance), Some(ModuleId::Manufacturing));
+    assert_eq!(of(Sheet::LoadList), Some(ModuleId::Electrical));
+    assert_eq!(of(Sheet::Settings), None);
+}

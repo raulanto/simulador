@@ -50,7 +50,12 @@ pub fn menu(r: &ProjectRow, this: &Entity<PlantWindow>) -> OverflowMenu {
         .item(item(
             "Exportar .brew.json",
             IconName::Download,
-            |w, r, cx| w.export_from_home(&r.id, cx),
+            |w, r, cx| w.export_from_home(&r.id, false, cx),
+        ))
+        .item(item(
+            "Exportar como carpeta .brewproj",
+            IconName::Download,
+            |w, r, cx| w.export_from_home(&r.id, true, cx),
         ))
         .item(if r.archived {
             item("Restaurar", IconName::Archive, |w, r, _| {

@@ -205,7 +205,8 @@ pub fn experiments_page(
             " · sin guardar"
         });
     }
-    let mut body = vec![
+    // La lista va en las dos subpestañas: elegir un experimento sirve para ver y para editar.
+    let cards = || {
         crate::views::pages::split(
             "exp-lista",
             w,
@@ -213,22 +214,29 @@ pub fn experiments_page(
                 .child(list(w, plant, &d, can, this, cx))
                 .into_any_element(),
             cx,
-        ),
-        define::definition(w, plant, &d, &why, can, this, cx),
-        run::run_section(w, plant, &d, &why, this, cx),
-    ];
+        )
+    };
+    let mut body = vec![cards(), run::run_section(w, plant, &d, &why, this, cx)];
     body.extend(results::results(w, plant, &d, this, cx));
-    if let Some(n) =
-        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Experiments, this)
-    {
-        body.insert(0, n);
-    }
-    form::page(
-        "pagina-experimentos",
-        title,
-        "Réplicas con semillas distintas, intervalo de confianza del 95 % y corridas guardadas.",
-        actions,
-        body,
+    let configure = vec![
+        cards(),
+        define::definition(w, plant, &d, &why, can, this, cx),
+    ];
+    crate::views::result_tabs::page(
+        w,
+        plant,
+        crate::app::store_form::Sheet::Experiments,
+        this,
+        crate::views::result_tabs::Tabbed {
+            id: "pagina-experimentos",
+            title,
+            detail: "Réplicas con semillas distintas, intervalo de confianza del 95 % y corridas \
+                     guardadas.",
+            actions,
+            results: body,
+            configure,
+            pending: unsaved,
+        },
         cx,
     )
 }

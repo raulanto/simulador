@@ -43,7 +43,7 @@ impl Link {
         self.queue.push((arrive, self.sent, sample));
     }
 
-    /// Lo que ya llegó a `now_ms`, en orden de llegada.
+    /// Lo que ya llegó a `now_ms`, en orden de llegada. estado lalogado
     pub fn deliver(&mut self, now_ms: i64) -> Vec<Sample> {
         let (mut due, rest): (Vec<_>, Vec<_>) =
             self.queue.drain(..).partition(|(at, ..)| *at <= now_ms);

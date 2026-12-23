@@ -184,4 +184,25 @@ Cada fase deja su lista de comprobación antes y después, la app compilada, las
 | **P3. Glosario y ayuda** | Glosario con búsqueda en Ayuda; términos en español con la sigla entre paréntesis y tooltip; nombres de módulos en español; comandos de consola al tooltip y a `ayuda` en la consola; índice de todas las vistas | Ayuda, todas las vistas con siglas, paleta del editor de secuencias, consola |
 | **P4. Vistas por grupo** | Nombres de grupo en las barras de iconos y opción de mostrar nombres; barra de título agrupada; nombres consistentes; revisión de formato numérico y duraciones | Barras, barra de título, panel inferior, todas |
 
+**Estado de P2 (hecha, 2026-12-23).** Componente común `views/result_tabs.rs` y lógica en `app/config_mode.rs`:
+
+- **Pestañas con subpestañas:** Costos, Mantenimiento y turnos, Inventario y compras, Logística y transporte, Línea de envasado y Experimentos.
+- **Subpestaña al abrir:** la primera vez abre «Configurar» si al módulo le falta lo mínimo, y «Resultados» si no. En Logística sin red abre «Resultados», cuyo aviso lleva a dibujar rutas en el plano.
+- **Qué se recuerda:** la subpestaña elegida y el modo avanzado se guardan por proyecto en `ProjectUi`.
+- **Avisos de P1:** su botón «Configurar…» cambia de subpestaña y pone primero, y abierta, la sección que falta.
+- **Modo simple y avanzado** en Costos, Mantenimiento, Inventario y Logística:
+
+  | Pestaña | Simple | Solo en avanzado |
+  |---|---|---|
+  | Costos | Moneda, Energía, Mano de obra, Recursos y equipos | Materiales, Agua y servicios, Indirectos, Merma, entidades y mantenimiento |
+  | Mantenimiento | Fallas, Planes | Inicio y técnicos, Calendarios y turnos, Ciclos ideales |
+  | Inventario | Políticas, Proveedores | Costo de mantener, Demanda de clientes |
+  | Logística | Nodos, Segmentos, Vehículos | Bandas, Movimientos |
+
+  En modo simple, si una sección avanzada tiene algo distinto de lo predeterminado, se avisa: «N ajustes avanzados activos», con sus nombres y un botón «Ver». Cada sección lleva una frase arriba.
+- **Envasado y Experimentos** no tienen modo, porque su configuración es corta.
+- **Cambios pendientes:** en Experimentos, el borrador sin guardar marca «Configurar •». En las demás, cada campo se guarda al salir de él, también al cambiar de subpestaña, y se deshace con Ctrl+Z.
+- **Archivos divididos:** `views/costs/settings.rs` (700 líneas) quedó en `settings.rs`, `labor.rs` y `lists.rs`, y `views/transport/settings.rs` en `settings.rs` y `fleet.rs`.
+- **Pendiente de P2:** la Configuración del proyecto ya va en pestañas y no se tocó.
+
 Orden sugerido: P1 primero, porque es lo que hoy impide empezar. P2 y P3 pueden ir en cualquier orden. P4 cierra.

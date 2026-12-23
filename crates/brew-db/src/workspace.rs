@@ -10,6 +10,8 @@ pub struct Workspace {
     pub(crate) conn: Connection,
     /// Archivo de la base; `None` en memoria (sin escritor del historial).
     path: Option<PathBuf>,
+    /// Copia de la base hecha antes de migrarla al guardado por partes, si se hizo al abrir.
+    pub backup: Option<PathBuf>,
 }
 
 /// `BREW_DB` si está definida; si no, `%APPDATA%\brew-sim\workspace.db` (o `~/.local/share`).
@@ -29,8 +31,11 @@ impl Workspace {
         if let Some(dir) = path.as_ref().parent() {
             std::fs::create_dir_all(dir).map_err(brew_store::StoreError::from)?;
         }
-        let mut ws = Self::ready(Connection::open(&path)?)?;
+        let conn = Connection::open(&path)?;
+        let backup = crate::schema::backup_before_parts(&conn, path.as_ref())?;
+        let mut ws = Self::ready(conn)?;
         ws.path = Some(path.as_ref().to_path_buf());
+        ws.backup = backup;
         Ok(ws)
     }
 
@@ -49,7 +54,11 @@ impl Workspace {
         let _: String = conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))?;
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         let was = crate::schema::migrate(&mut conn)?;
-        let mut ws = Self { conn, path: None };
+        let mut ws = Self {
+            conn,
+            path: None,
+            backup: None,
+        };
         if was < crate::schema::TABLES_SINCE {
             ws.resync_all()?;
         }

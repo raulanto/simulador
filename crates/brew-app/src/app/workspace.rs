@@ -22,12 +22,20 @@ pub fn startup() -> (String, Result<Plant, String>, Option<Db>) {
     let db = match &arg {
         Some(_) => None,
         None => match brew_db::Workspace::open(brew_db::default_path()) {
-            Ok(ws) => ws
-                .projects(false)
-                .ok()
-                .and_then(|r| r.into_iter().next())
-                .and_then(|r| Some((ws.load(&r.id).ok()?, r.id)))
-                .map(|(p, id)| (p, Db::new(Rc::new(RefCell::new(ws)), id))),
+            Ok(ws) => {
+                if let Some(copy) = &ws.backup {
+                    super::boot_log::report(&format!(
+                        "La base pasó a guardar cada proyecto por partes. Antes se copió \
+                         completa en {}.",
+                        copy.display()
+                    ));
+                }
+                ws.projects(false)
+                    .ok()
+                    .and_then(|r| r.into_iter().next())
+                    .and_then(|r| Some((ws.load(&r.id).ok()?, r.id)))
+                    .map(|(p, id)| (p, Db::new(Rc::new(RefCell::new(ws)), id)))
+            }
             Err(e) => {
                 super::boot_log::report(&format!(
                     "La base no abre ({e}); se usa la plantilla del repositorio."
@@ -249,10 +257,12 @@ impl PlantWindow {
     }
 
     /// `enter`: entra al editor con lo importado; si no, solo lo agrega a la lista.
-    pub fn import_project(&mut self, enter: bool, cx: &mut Context<Self>) {
+    /// `package`: una carpeta `.brewproj` en vez de un `.brew.json`. Siempre es un proyecto
+    /// nuevo, con id propio.
+    pub fn import_project(&mut self, enter: bool, package: bool, cx: &mut Context<Self>) {
         let pick = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
+            files: !package,
+            directories: package,
             multiple: false,
             prompt: Some("Importar".into()),
         });
@@ -263,7 +273,11 @@ impl PlantWindow {
             let _ = this.update(cx, |w, cx| {
                 let Some(db) = &w.db else { return };
                 let Some(path) = paths.first() else { return };
-                let done = db.ws.borrow().import(path);
+                let done = if package {
+                    db.ws.borrow().import_package(path)
+                } else {
+                    db.ws.borrow().import(path)
+                };
                 match done {
                     Ok(id) if enter => {
                         w.open_project(&id, cx);
@@ -278,11 +292,13 @@ impl PlantWindow {
         .detach();
     }
 
-    pub fn export_project(&mut self, cx: &mut Context<Self>) {
+    /// `package`: como carpeta `.brewproj` (un archivo por módulo) en vez de `.brew.json`.
+    pub fn export_project(&mut self, package: bool, cx: &mut Context<Self>) {
         let Some(db) = &self.db else { return };
         let id = db.project_id.clone();
         let dir = std::env::current_dir().unwrap_or_default();
-        let pick = cx.prompt_for_new_path(&dir, Some(&format!("{id}.brew.json")));
+        let ext = if package { "brewproj" } else { "brew.json" };
+        let pick = cx.prompt_for_new_path(&dir, Some(&format!("{id}.{ext}")));
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(path))) = pick.await else {
                 return;
@@ -290,7 +306,12 @@ impl PlantWindow {
             let _ = this.update(cx, |w, cx| {
                 // Lo que está en pantalla, aunque no se haya guardado en la base.
                 let Ok(plant) = &w.plant else { return };
-                w.status = Some(match brew_store::save(&path, &plant.project) {
+                let done = if package {
+                    brew_store::package::export(&plant.project, &package_path(path.clone()), &id)
+                } else {
+                    brew_store::save(&path, &plant.project)
+                };
+                w.status = Some(match done {
                     Ok(()) => format!("Exportado a {}", path.display()),
                     Err(e) => format!("No se pudo exportar: {e}"),
                 });
@@ -298,6 +319,17 @@ impl PlantWindow {
             });
         })
         .detach();
+    }
+}
+
+/// El paquete siempre termina en `.brewproj`, aunque el diálogo no lo haya puesto.
+fn package_path(path: std::path::PathBuf) -> std::path::PathBuf {
+    if path.extension().is_some_and(|e| e == "brewproj") {
+        path
+    } else {
+        let mut name = path.file_name().unwrap_or_default().to_os_string();
+        name.push(".brewproj");
+        path.with_file_name(name)
     }
 }
 
@@ -315,5 +347,21 @@ impl PlantWindow {
         self.close_dangling_runs();
         self.restore_app_ui();
         self.restore_project_ui();
+    }
+}
+
+#[cfg(test)]
+mod package_tests {
+    use std::path::PathBuf;
+
+    #[test]
+    fn el_paquete_siempre_termina_en_brewproj() {
+        let p = |s: &str| super::package_path(PathBuf::from(s));
+        assert_eq!(p("a/Mi.brewproj"), PathBuf::from("a/Mi.brewproj"));
+        assert_eq!(p("a/Mi"), PathBuf::from("a/Mi.brewproj"));
+        assert_eq!(
+            p("a/Mi.brew.json"),
+            PathBuf::from("a/Mi.brew.json.brewproj")
+        );
     }
 }

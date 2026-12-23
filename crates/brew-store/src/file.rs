@@ -8,7 +8,11 @@ use crate::error::StoreError;
 use crate::migrations::migrate;
 
 pub fn from_str(json: &str) -> Result<Project, StoreError> {
-    let raw: serde_json::Value = serde_json::from_str(json)?;
+    from_value(serde_json::from_str(json)?)
+}
+
+/// Un documento ya leído (de un `.brew.json` o unido de un paquete): migra, lee y valida.
+pub fn from_value(raw: serde_json::Value) -> Result<Project, StoreError> {
     let before_modules = raw.get("schema").and_then(serde_json::Value::as_u64) < Some(29);
     let doc = migrate(raw)?;
     let mut project: Project = serde_json::from_value(doc)?;

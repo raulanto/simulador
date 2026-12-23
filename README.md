@@ -69,9 +69,10 @@ cerveceria/
 ```
 
 **Versiones de datos:**
-- El `.brew.json` va en el **esquema 18**. `brew-store` migra cualquier versión anterior, desde la 1.
+- El `.brew.json` va en el **esquema 29**. `brew-store` migra cualquier versión anterior, desde la 1.
 - La base del espacio de trabajo va en la **versión 4** (tablas por `PRAGMA user_version`).
-- La base está en `%APPDATA%\brew-sim\workspace.db`, o en la ruta de la variable `BREW_DB`.
+- La base está en `%APPDATA%\brew-sim\workspace.db`, o en la ruta de la variable `BREW_DB`. Desde su versión 7 (ADR 0017) cada proyecto se guarda por partes: una fila por módulo en `project_parts`, y al guardar solo se reescriben las que cambiaron, en una transacción. Al migrar una base anterior se hace antes una copia junto a ella (`workspace-respaldo-v6-FECHA.db`) y `projects.document` se conserva como estaba.
+- El paquete `Nombre.brewproj/` (`manifest.json`, un archivo por parte con sangría y `assets/`) sirve para exportar e importar; `brew_store::package`.
 - Sin argumento, la app abre la base; con la ruta de un `.brew.json`, abre ese archivo suelto.
 
 **Flujo de datos:** `brew-io` (Sim o Real) entrega lecturas → `brew-core` evalúa reglas, interbloqueos, etapas y alertas → emite **eventos** → los eventos alimentan las bitácoras, los KPIs y la interfaz. Toda acción del usuario entra como **comando** que `brew-core` valida contra los permisos antes de aplicarlo.

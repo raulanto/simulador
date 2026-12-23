@@ -16,14 +16,12 @@ use brew_core::setup::Step;
 use ely_gpui_component::{
     buttons::{Button, ButtonVariant},
     forms::Choice,
+    layout::ScrollArea,
     navigation::{Steps, Tabs},
     theme::ActiveTheme,
     typography::Heading,
 };
-use gpui::{
-    AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
-};
+use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div, px};
 
 use crate::app::PlantWindow;
 use crate::views::act_cx;
@@ -169,59 +167,42 @@ pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoE
         };
         let jump = this.clone();
         let finish = this.clone();
-        let wizard = div()
+        let steps = Steps::new(
+            "asistente-pasos",
+            Step::ALL.iter().map(|s| Choice::new(s.label(), s.label())),
+            current,
+        )
+        .on_select(move |to, _, cx| {
+            jump.update(cx, |w, cx| {
+                w.setup_step(to, cx);
+                cx.notify();
+            })
+        });
+        let buttons = div()
             .flex()
-            .flex_col()
-            .gap_6()
+            .items_center()
+            .justify_between()
             .child(
-                Steps::new(
-                    "asistente-pasos",
-                    Step::ALL.iter().map(|s| Choice::new(s.label(), s.label())),
-                    current,
-                )
-                .on_select(move |to, _, cx| {
-                    jump.update(cx, |w, cx| {
-                        w.setup_step(to, cx);
-                        cx.notify();
+                Button::new("asistente-atras", "Atrás")
+                    .variant(ButtonVariant::Ghost)
+                    .disabled(current == 0)
+                    .on_click(go(current.saturating_sub(1))),
+            )
+            .child(if current == last {
+                Button::new("asistente-crear", "Crear proyecto")
+                    .variant(ButtonVariant::Primary)
+                    .on_click(move |_, _, cx| {
+                        finish.update(cx, |w, cx| {
+                            w.finish_wizard(cx);
+                            cx.notify();
+                        })
                     })
-                }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .child(Heading::h4(step.label()))
-                    .child(errors(w, cx))
-                    .child(page(step, w, &this, cx)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        Button::new("asistente-atras", "Atrás")
-                            .variant(ButtonVariant::Ghost)
-                            .disabled(current == 0)
-                            .on_click(go(current.saturating_sub(1))),
-                    )
-                    .child(if current == last {
-                        Button::new("asistente-crear", "Crear proyecto")
-                            .variant(ButtonVariant::Primary)
-                            .on_click(move |_, _, cx| {
-                                finish.update(cx, |w, cx| {
-                                    w.finish_wizard(cx);
-                                    cx.notify();
-                                })
-                            })
-                    } else {
-                        Button::new("asistente-siguiente", "Siguiente")
-                            .variant(ButtonVariant::Primary)
-                            .on_click(go(current + 1))
-                    }),
-            );
-        div()
+            } else {
+                Button::new("asistente-siguiente", "Siguiente")
+                    .variant(ButtonVariant::Primary)
+                    .on_click(go(current + 1))
+            });
+        let header = div()
             .flex()
             .flex_col()
             .gap_4()
@@ -237,13 +218,42 @@ pub fn setup(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl IntoE
                             .on_click(act_cx(&this, |w, _| w.screen = w.setup.back)),
                     ),
             )
-            .child(wizard)
+            .child(steps);
+        let content = div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(Heading::h4(step.label()))
+            .child(errors(w, cx))
+            .child(page(step, w, &this, cx));
+        (header, content, buttons)
     };
+    let (header, content, buttons) = body;
+    // Ancho de lectura centrado, igual en las tres franjas.
+    let column = || div().w_full().max_w(px(980.0)).mx_auto().px_8();
+    let border = cx.theme().colors.border;
+    // Encabezado y botones fijos; solo el paso se desplaza (con barra visible al usarla).
+    // `flex_1` + `min_h_0`: sin eso el asistente mide lo que su contenido y nada se desplaza.
     div()
-        .id("asistente-scroll")
-        .size_full()
-        .overflow_y_scroll()
+        .flex_1()
+        .min_h_0()
+        .w_full()
         .flex()
-        .justify_center()
-        .child(div().w_full().max_w(px(980.0)).p_8().child(body))
+        .flex_col()
+        .child(column().flex_none().pt_6().pb_4().child(header))
+        .child(
+            ScrollArea::new("asistente-scroll")
+                .vertical()
+                .shadows()
+                .flex_1()
+                .min_h_0()
+                .child(column().py_4().child(content)),
+        )
+        .child(
+            div()
+                .flex_none()
+                .border_t_1()
+                .border_color(border)
+                .child(column().py_3().child(buttons)),
+        )
 }

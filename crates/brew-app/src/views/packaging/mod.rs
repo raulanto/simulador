@@ -14,7 +14,7 @@ use ely_gpui_component::{
 use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use crate::app::PlantWindow;
-use crate::views::form;
+use crate::views::{form, result_tabs};
 
 pub fn packaging_page(
     w: &PlantWindow,
@@ -54,7 +54,7 @@ pub fn packaging_page(
             })
             .into_any_element()
     };
-    let mut body = vec![
+    let body = vec![
         live::tiles(plant, cx),
         form::section(
             "Máquinas y transportadores",
@@ -89,18 +89,20 @@ pub fn packaging_page(
                 .map(|p| div().text_xs().text_color(colors.danger).child(p)),
         )
         .child(settings::settings(plant, can_edit, this, cx));
-    body.push(config.into_any_element());
-    if let Some(n) =
-        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Packaging, this)
-    {
-        body.insert(0, n);
-    }
-    form::page(
-        "doc-envasado",
-        "Línea de envasado".into(),
-        "Botellas, cajas y tarimas del lote en E8 · consola: envasado estado | iniciar [L] | parar",
-        vec![start, stop],
-        body,
+    result_tabs::page(
+        w,
+        plant,
+        crate::app::store_form::Sheet::Packaging,
+        this,
+        result_tabs::Tabbed {
+            id: "doc-envasado",
+            title: "Línea de envasado".into(),
+            detail: "Botellas, cajas y tarimas del lote en E8 · consola: envasado estado | iniciar [L] | parar",
+            actions: vec![start, stop],
+            results: body,
+            configure: vec![config.into_any_element()],
+            pending: false,
+        },
         cx,
     )
 }

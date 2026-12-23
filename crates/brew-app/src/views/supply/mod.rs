@@ -13,7 +13,7 @@ use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use crate::app::PlantWindow;
 use crate::views::statistics::tile;
-use crate::views::{form, format};
+use crate::views::{form, format, result_tabs};
 
 pub fn supply_page(
     w: &PlantWindow,
@@ -25,7 +25,7 @@ pub fn supply_page(
     let s = &plant.project.supply;
     let can_order = plant.can(&w.user, Permission::ManageBatches);
     let can_edit = plant.can(&w.user, Permission::EditRules);
-    let mut body = vec![
+    let body = vec![
         tiles(plant, cx),
         form::section(
             "Materiales",
@@ -73,20 +73,38 @@ pub fn supply_page(
                 .into_iter()
                 .map(|p| div().text_xs().text_color(colors.danger).child(p)),
         )
-        .child(settings::settings(plant, can_edit, this, cx));
-    body.push(config.into_any_element());
-    if let Some(n) =
-        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Supply, this)
-    {
-        body.insert(0, n);
-    }
-    form::page(
-        "doc-compras",
-        "Inventario y compras".into(),
-        "Políticas de reposición, órdenes de compra y servicio · consola: inventario [MATERIAL] \
+        .child(result_tabs::mode_bar(
+            w,
+            plant,
+            crate::app::store_form::Sheet::Supply,
+            settings::label,
+            this,
+            cx,
+        ))
+        .child(settings::settings(
+            plant,
+            can_edit,
+            w.config_ui
+                .is_advanced(crate::app::store_form::Sheet::Supply),
+            crate::app::config_mode::missing_supply(&crate::app::guide::Facts::of(w, plant)),
+            this,
+            cx,
+        ));
+    result_tabs::page(
+        w,
+        plant,
+        crate::app::store_form::Sheet::Supply,
+        this,
+        result_tabs::Tabbed {
+            id: "doc-compras",
+            title: "Inventario y compras".into(),
+            detail: "Políticas de reposición, órdenes de compra y servicio · consola: inventario [MATERIAL] \
          | compras [pedir MATERIAL]",
-        Vec::new(),
-        body,
+            actions: Vec::new(),
+            results: body,
+            configure: vec![config.into_any_element()],
+            pending: false,
+        },
         cx,
     )
 }

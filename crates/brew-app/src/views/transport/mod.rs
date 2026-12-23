@@ -5,6 +5,7 @@
 mod network;
 
 pub use network::fresh;
+mod fleet;
 mod settings;
 mod tables;
 
@@ -14,7 +15,7 @@ use gpui::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 
 use crate::app::PlantWindow;
 use crate::views::statistics::tile;
-use crate::views::{form, format};
+use crate::views::{form, format, result_tabs};
 
 pub fn transport_page(
     w: &PlantWindow,
@@ -24,7 +25,7 @@ pub fn transport_page(
 ) -> AnyElement {
     let colors = &cx.theme().colors;
     let can_edit = plant.can(&w.user, Permission::EditRules);
-    let mut body = vec![
+    let body = vec![
         tiles(plant, cx),
         form::section(
             "Flota",
@@ -67,20 +68,38 @@ pub fn transport_page(
                 .into_iter()
                 .map(|p| div().text_xs().text_color(colors.danger).child(p)),
         )
-        .child(settings::settings(plant, can_edit, this, cx));
-    body.push(config.into_any_element());
-    if let Some(n) =
-        crate::views::guide::notice(w, plant, crate::app::store_form::Sheet::Transport, this)
-    {
-        body.insert(0, n);
-    }
-    form::page(
-        "doc-transporte",
-        "Logística y transporte".into(),
-        "Montacargas, AGV y bandas sobre una red de rutas · consola: flota | rutas [A B | viaje \
+        .child(result_tabs::mode_bar(
+            w,
+            plant,
+            crate::app::store_form::Sheet::Transport,
+            settings::label,
+            this,
+            cx,
+        ))
+        .child(settings::settings(
+            plant,
+            can_edit,
+            w.config_ui
+                .is_advanced(crate::app::store_form::Sheet::Transport),
+            crate::app::config_mode::missing_transport(&crate::app::guide::Facts::of(w, plant)),
+            this,
+            cx,
+        ));
+    result_tabs::page(
+        w,
+        plant,
+        crate::app::store_form::Sheet::Transport,
+        this,
+        result_tabs::Tabbed {
+            id: "doc-transporte",
+            title: "Logística y transporte".into(),
+            detail: "Montacargas, AGV y bandas sobre una red de rutas · consola: flota | rutas [A B | viaje \
          A B]",
-        Vec::new(),
-        body,
+            actions: Vec::new(),
+            results: body,
+            configure: vec![config.into_any_element()],
+            pending: false,
+        },
         cx,
     )
 }

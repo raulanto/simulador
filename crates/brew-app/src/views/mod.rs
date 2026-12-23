@@ -40,6 +40,7 @@ mod projects;
 mod rail;
 pub(crate) mod readout;
 mod requests;
+pub mod result_tabs;
 mod right_bar;
 pub(crate) mod rules;
 mod sequences;

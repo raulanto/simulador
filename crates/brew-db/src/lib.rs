@@ -5,6 +5,7 @@
 mod error;
 mod events;
 pub mod history;
+mod parts;
 mod projects;
 mod schema;
 mod summary;

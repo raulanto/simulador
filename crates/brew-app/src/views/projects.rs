@@ -139,12 +139,22 @@ pub fn projects(w: &PlantWindow, this: Entity<PlantWindow>, cx: &App) -> impl In
                 .child(
                     Button::new("importar", "Importar .brew.json")
                         .variant(ButtonVariant::Outline)
-                        .on_click(act_cx(&this, |w, cx| w.import_project(true, cx))),
+                        .on_click(act_cx(&this, |w, cx| w.import_project(true, false, cx))),
+                )
+                .child(
+                    Button::new("importar-paquete", "Importar .brewproj")
+                        .variant(ButtonVariant::Outline)
+                        .on_click(act_cx(&this, |w, cx| w.import_project(true, true, cx))),
                 )
                 .child(
                     Button::new("exportar", "Exportar .brew.json")
                         .variant(ButtonVariant::Outline)
-                        .on_click(act_cx(&this, |w, cx| w.export_project(cx))),
+                        .on_click(act_cx(&this, |w, cx| w.export_project(false, cx))),
+                )
+                .child(
+                    Button::new("exportar-paquete", "Exportar como carpeta .brewproj")
+                        .variant(ButtonVariant::Outline)
+                        .on_click(act_cx(&this, |w, cx| w.export_project(true, cx))),
                 ),
         )
         .child(Heading::h5("Proyectos"))

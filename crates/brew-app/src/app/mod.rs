@@ -7,6 +7,7 @@ pub mod bank;
 pub mod boot_log;
 mod catalog_edit;
 pub mod class_edit;
+pub mod config_mode;
 pub mod costs;
 mod design;
 mod dirty;
@@ -220,6 +221,8 @@ pub struct PlantWindow {
     pub stats_tab: usize,
     /// Primeros pasos del proyecto: oculto y pestañas vistas (`app/guide.rs`).
     pub steps: guide::StepsUi,
+    /// Subpestaña y modo de las pestañas de módulo (P2).
+    pub config_ui: config_mode::ConfigUi,
     /// Vista del panel derecho, elegida en su barra de iconos.
     pub right: right::RightView,
     /// Etapa a la que se pidió forzar en la vista Proceso; el segundo clic confirma.
@@ -352,6 +355,7 @@ impl PlantWindow {
             costs: Default::default(),
             stats_tab: 0,
             steps: Default::default(),
+            config_ui: Default::default(),
             force_confirm: None,
             step_confirm: false,
             show_symbols: true,

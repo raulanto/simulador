@@ -73,12 +73,12 @@ pub fn page(
 ) -> AnyElement {
     let colors = &cx.theme().colors;
     let (detail, console) = split_console(detail);
-    // «Bajar a Configuración» de un aviso: la configuración es la última sección.
+    // Al pasar a «Configurar» desde un aviso, la página vuelve arriba.
     let scroll = cx.try_global::<crate::app::guide::PageScroll>();
     if let Some(s) = scroll
-        && s.to_last.replace(false)
+        && s.to_top.replace(false)
     {
-        s.handle.scroll_to_top_of_item(body.len().saturating_sub(1));
+        s.handle.scroll_to_top_of_item(0);
     }
     let console = console.map(|c| {
         div()
@@ -289,7 +289,14 @@ pub fn open(
     this: Entity<PlantWindow>,
     cx: &App,
 ) -> Option<AnyElement> {
-    Some(match w.form.sheet? {
+    let sheet = w.form.sheet?;
+    // Pestaña de un módulo apagado: queda abierta, con el aviso y el botón para encenderlo.
+    if let Some(m) = crate::views::side_panel::module_of_sheet(sheet)
+        && !plant.project.module_on(m)
+    {
+        return Some(crate::views::guide::module_off(plant, m, &this));
+    }
+    Some(match sheet {
         Sheet::Component => crate::views::catalog::component_form(w, plant, &this, cx),
         Sheet::Instrument => crate::views::catalog::instrument_form(w, plant, &this, cx),
         Sheet::Receive => crate::views::store_forms::receive_form(w, plant, &this, cx),

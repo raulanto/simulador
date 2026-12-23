@@ -125,10 +125,7 @@ mod tests {
             false,
         ));
         // Como estaba antes de la versión 5: el documento con la corrida y nada en las tablas.
-        ws.conn.execute(
-            "UPDATE projects SET document = ?2 WHERE id = ?1",
-            params![id, brew_store::to_string(&p)?],
-        )?;
+        crate::parts::write(&ws.conn, &id, &p)?;
         assert!(ws.experiment_runs(&id)?.is_empty());
         ws.link_experiment_runs()?;
         ws.link_experiment_runs()?;

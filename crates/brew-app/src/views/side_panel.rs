@@ -164,6 +164,18 @@ pub fn page_of(side: Side) -> Option<Sheet> {
     }
 }
 
+/// El módulo de una pestaña de documento (ADR 0016), por su sección o a mano.
+pub fn module_of_sheet(sheet: Sheet) -> Option<brew_core::modules::ModuleId> {
+    use brew_core::modules::{ModuleId, owner_of_section};
+    match sheet {
+        Sheet::LoadList => Some(ModuleId::Electrical),
+        sheet => SECTIONS
+            .iter()
+            .find(|s| page_of(s.0) == Some(sheet))
+            .and_then(|s| owner_of_section(s.1)),
+    }
+}
+
 /// El icono de una sección, con su tooltip y su insignia.
 pub fn entry(w: &PlantWindow, plant: &Plant, side: Side) -> Entry {
     let (_, id, icon, label) =
@@ -281,6 +293,15 @@ pub fn activity_bar(
     )
 }
 
+/// Un panel que no se desplaza solo, en un área con barra que ocupa el alto que queda.
+fn scroll(id: &'static str, body: impl IntoElement) -> AnyElement {
+    ely_gpui_component::layout::ScrollArea::new(id)
+        .vertical()
+        .size_full()
+        .child(body)
+        .into_any_element()
+}
+
 pub fn side_panel(
     w: &PlantWindow,
     plant: &Plant,
@@ -289,16 +310,19 @@ pub fn side_panel(
 ) -> impl IntoElement {
     let panel: AnyElement = match w.side {
         Side::Catalog => catalog(w, plant, this.clone(), cx).into_any_element(),
-        Side::Projects => gpui::div()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(super::guide::first_steps(w, plant, &this, cx))
-            .child(projects(w, this.clone(), cx))
-            .into_any_element(),
+        // Sin desplazamiento propio: se desplazan aquí (los demás traen el suyo).
+        Side::Projects => scroll(
+            "panel-proyectos",
+            gpui::div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(super::guide::first_steps(w, plant, &this, cx))
+                .child(projects(w, this.clone(), cx)),
+        ),
         Side::Layers => layers(w, plant, this.clone(), cx).into_any_element(),
-        Side::Requests => requests(w, plant, this.clone(), cx).into_any_element(),
-        Side::Help => crate::views::help::help(w, this.clone(), cx).into_any_element(),
+        Side::Requests => scroll("panel-solicitudes", requests(w, plant, this.clone(), cx)),
+        Side::Help => scroll("panel-ayuda", crate::views::help::help(w, this.clone(), cx)),
         Side::Bank => super::bank::bank(w, this.clone(), cx).into_any_element(),
         // No llegan aquí (`page_of`): por si acaso, las capas.
         Side::Experiments
