@@ -11,6 +11,9 @@ use super::dock::{Fields, Said, ViewKind};
 use super::session::clock;
 use crate::views::readout;
 
+/// Líneas que guarda cada consola.
+const SAID_MAX: usize = 2000;
+
 impl PlantWindow {
     /// Ejecuta `line` en la consola de la pestaña `tab` y anota la respuesta.
     pub fn submit(&mut self, tab: u32, line: String) {
@@ -27,6 +30,9 @@ impl PlantWindow {
             Some(said) => {
                 t.said.push(Said::Typed(line));
                 t.said.extend(said);
+                // Lo más viejo se va: una consola abierta toda la sesión no crece sin tope.
+                let extra = t.said.len().saturating_sub(SAID_MAX);
+                t.said.drain(..extra);
             }
             None => t.said.clear(),
         }

@@ -29,7 +29,9 @@ pub fn startup() -> (String, Result<Plant, String>, Option<Db>) {
                 .and_then(|r| Some((ws.load(&r.id).ok()?, r.id)))
                 .map(|(p, id)| (p, Db::new(Rc::new(RefCell::new(ws)), id))),
             Err(e) => {
-                eprintln!("La base no abre ({e}); se usa la plantilla del repositorio.");
+                super::boot_log::report(&format!(
+                    "La base no abre ({e}); se usa la plantilla del repositorio."
+                ));
                 None
             }
         },
@@ -51,7 +53,13 @@ pub struct Db {
     pub ws: Rc<RefCell<Workspace>>,
     pub project_id: String,
     /// Último `seq` de la bitácora de esta sesión que ya está en la base.
-    saved_seq: Option<u64>,
+    pub(super) saved_seq: Option<u64>,
+    /// Eventos que se leyeron de la base con «Anteriores» (`log_window.rs`).
+    pub(super) older: Vec<brew_core::Event>,
+    /// Fila de la base del más viejo de `older`; la próxima página va antes.
+    pub(super) older_row: Option<i64>,
+    /// Ya no hay más anteriores en la base.
+    pub(super) older_done: bool,
     /// Estado de la interfaz ya guardado, por clave (para no escribir lo mismo).
     pub ui_saved: std::collections::HashMap<String, String>,
 }
@@ -62,8 +70,19 @@ impl Db {
             ws,
             project_id,
             saved_seq: None,
+            older: Vec::new(),
+            older_row: None,
+            older_done: false,
             ui_saved: Default::default(),
         }
+    }
+
+    /// Una planta nueva empieza su bitácora en 0: nada de ella está en la base todavía.
+    pub fn new_session(&mut self) {
+        self.saved_seq = None;
+        self.older.clear();
+        self.older_row = None;
+        self.older_done = false;
     }
 }
 
@@ -141,7 +160,7 @@ impl PlantWindow {
         self.fitted = false;
         if let Some(db) = &mut self.db {
             db.project_id = id.into();
-            db.saved_seq = None;
+            db.new_session();
         }
         self.restore_project_ui();
         self.status = self

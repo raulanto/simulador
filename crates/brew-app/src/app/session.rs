@@ -82,7 +82,12 @@ impl SimSession {
         self.driver.absorb(plant.log().all());
         let readings = self.driver.step();
         for (id, v) in &readings {
-            let trend = self.trends.entry(id.clone()).or_default();
+            if !self.trends.contains_key(id) {
+                self.trends.insert(id.clone(), VecDeque::new());
+            }
+            let Some(trend) = self.trends.get_mut(id) else {
+                continue;
+            };
             if trend.len() == TREND_LEN {
                 trend.pop_front();
             }

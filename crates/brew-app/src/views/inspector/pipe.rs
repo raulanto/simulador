@@ -359,7 +359,10 @@ pub fn pipe_inspector(
                 "Bitácora de la tubería",
                 w.element_log,
                 plant,
-                plant.log().for_source(&c.id),
+                w.older_log()
+                    .iter()
+                    .filter(|x| x.source_id == c.id)
+                    .chain(plant.log().for_source(&c.id)),
                 this.clone(),
                 cx,
             ))

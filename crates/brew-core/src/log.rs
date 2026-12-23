@@ -6,10 +6,14 @@ use serde::{Deserialize, Serialize};
 use crate::event::{Event, EventKind, Severity, UserId};
 use crate::id::ElementId;
 
-/// Bitácora general: solo crece, en orden de emisión.
+/// Bitácora general en orden de emisión. Solo crece, salvo que quien la guarda en otro lado
+/// (la base) pida olvidar lo viejo con `forget_before`: `seq` sigue contando igual.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Log {
     events: Vec<Event>,
+    /// Número del próximo evento.
+    #[serde(default)]
+    next: u64,
 }
 
 /// Datos de un evento antes de recibir su número de orden.
@@ -24,7 +28,8 @@ pub struct NewEvent {
 
 impl Log {
     pub(crate) fn push(&mut self, e: NewEvent) -> &Event {
-        let seq = self.events.len() as u64;
+        let seq = self.next;
+        self.next += 1;
         self.events.push(Event {
             seq,
             source_id: e.source_id,
@@ -37,8 +42,37 @@ impl Log {
         &self.events[self.events.len() - 1]
     }
 
+    /// Los eventos en memoria (todos, si nadie pidió olvidar).
     pub fn all(&self) -> &[Event] {
         &self.events
+    }
+
+    /// Número que llevará el próximo evento.
+    pub fn next_seq(&self) -> u64 {
+        self.next
+    }
+
+    /// Número del evento más viejo en memoria (0 si no se ha olvidado nada).
+    pub fn first_seq(&self) -> u64 {
+        self.events.first().map_or(self.next, |e| e.seq)
+    }
+
+    /// Los eventos en memoria desde `seq` (incluido).
+    pub fn since(&self, seq: u64) -> &[Event] {
+        &self.events[self.events.partition_point(|e| e.seq < seq)..]
+    }
+
+    pub fn get(&self, seq: u64) -> Option<&Event> {
+        self.since(seq).first().filter(|e| e.seq == seq)
+    }
+
+    /// Olvida los eventos anteriores a `seq`, pero deja siempre los `keep` más nuevos.
+    /// Devuelve cuántos olvidó.
+    pub fn forget_before(&mut self, seq: u64, keep: usize) -> usize {
+        let older = self.events.partition_point(|e| e.seq < seq);
+        let n = older.min(self.events.len().saturating_sub(keep));
+        self.events.drain(..n);
+        n
     }
 
     /// Bitácora de un elemento.

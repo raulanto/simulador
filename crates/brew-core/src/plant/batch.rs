@@ -86,7 +86,7 @@ impl Plant {
             created_at: self.wall_time,
             started_s: self.sim_time_s,
             ended_s: None,
-            first_event: self.log.all().len() as u64,
+            first_event: self.log.next_seq(),
             og_density: None,
             kpis: None,
         });
@@ -269,13 +269,12 @@ impl Plant {
         if let Some(k) = &b.kpis {
             return Some(k.clone());
         }
-        let first = (b.first_event as usize).min(self.log.all().len());
         Some(compute(&KpiInput {
             project: &self.project,
             inventory: &self.project.inventory,
             recipe: self.project.recipe(&b.recipe_id),
             batch_id,
-            events: &self.log.all()[first..],
+            events: self.log.since(b.first_event),
             start_s: b.started_s,
             end_s: self.sim_time_s,
             liters: self.reading_on(EquipmentKind::BrightTank, SensorKind::Level),

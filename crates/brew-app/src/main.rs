@@ -1,6 +1,9 @@
 //! Arranque de la aplicación: abre el proyecto (de la base del espacio de trabajo o del archivo
 //! dado), inicia Ely y abre la ventana.
 
+// En release no se abre una consola junto a la ventana en Windows.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod app;
 mod scale;
 mod theme;
@@ -20,7 +23,7 @@ fn main() {
         .with_assets(Assets)
         .run(move |cx: &mut App| {
             if let Err(e) = ely_gpui_component::init(cx) {
-                eprintln!("Ely no pudo iniciar: {e}");
+                crate::app::boot_log::fatal(&format!("Ely no pudo iniciar: {e}"));
                 cx.quit();
                 return;
             }

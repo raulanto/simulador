@@ -272,7 +272,7 @@ fn paint_ascii(field: &Field, window: &mut Window, cx: &mut App, jellies: &[Jell
         if let Err(error) = line.paint(origin, px(CELL_Y), TextAlign::Left, None, window, cx)
             && !REPORTED.swap(true, Ordering::Relaxed)
         {
-            eprintln!("No se pudo pintar el campo ASCII: {error}");
+            crate::app::boot_log::report(&format!("No se pudo pintar el fondo animado: {error}"));
         }
     }
 }

@@ -212,7 +212,7 @@ fn body(
     cx: &App,
 ) -> AnyElement {
     match t.kind {
-        ViewKind::Log => log(plant, t, this, cx).into_any_element(),
+        ViewKind::Log => log(w, plant, t, this, cx).into_any_element(),
         ViewKind::Alerts => div()
             .id(("alertas", t.id as usize))
             .flex_1()
@@ -233,19 +233,37 @@ fn body(
 }
 
 /// Bitácora general con buscador (texto o tag), filtro, pausa, limpiar y copiar al hacer clic.
-fn log(plant: &Plant, t: &Tab, this: &Entity<PlantWindow>, cx: &App) -> impl IntoElement {
+fn log(
+    w: &PlantWindow,
+    plant: &Plant,
+    t: &Tab,
+    this: &Entity<PlantWindow>,
+    cx: &App,
+) -> impl IntoElement {
     let query = t
         .fields
         .as_ref()
         .map(|f| f.text.read(cx).text().to_lowercase())
         .unwrap_or_default();
     let cleared = t.cleared;
-    let events = plant.log().all().iter().filter(move |e| {
-        cleared.is_none_or(|c| e.seq > c)
-            && (query.is_empty()
-                || e.message().to_lowercase().contains(&query)
-                || e.source_id.0.to_lowercase().contains(&query))
-    });
+    // Lo leído de la base con «Anteriores» va primero (otra sesión puede repetir `seq`).
+    let query = &query;
+    let shown = move |e: &&brew_core::Event| {
+        query.is_empty()
+            || e.message().to_lowercase().contains(query)
+            || e.source_id.0.to_lowercase().contains(query)
+    };
+    let older = w
+        .older_log()
+        .iter()
+        .filter(move |e| cleared.is_none() && shown(e));
+    let events = older.chain(
+        plant
+            .log()
+            .all()
+            .iter()
+            .filter(move |e| cleared.is_none_or(|c| e.seq > c) && shown(e)),
+    );
     let last_seq = plant.log().all().last().map_or(0, |e| e.seq);
     let id = t.id;
     div()
@@ -268,6 +286,14 @@ fn log(plant: &Plant, t: &Tab, this: &Entity<PlantWindow>, cx: &App) -> impl Int
                             .clearable(),
                     )
                 }))
+                .when(w.has_older_log(), |row| {
+                    row.child(
+                        IconButton::new(("anteriores", id as usize), IconName::History)
+                            .variant(ButtonVariant::Ghost)
+                            .tooltip("Cargar eventos anteriores desde la base")
+                            .on_click(act(this, |w| w.load_older_log())),
+                    )
+                })
                 .child(
                     IconButton::new(("limpiar", id as usize), IconName::Eraser)
                         .variant(ButtonVariant::Ghost)

@@ -111,7 +111,10 @@ pub fn inspector(
                 "Bitácora del elemento",
                 w.element_log,
                 plant,
-                plant.log().for_source(&e.id),
+                w.older_log()
+                    .iter()
+                    .filter(|x| x.source_id == e.id)
+                    .chain(plant.log().for_source(&e.id)),
                 this.clone(),
                 cx,
             ))

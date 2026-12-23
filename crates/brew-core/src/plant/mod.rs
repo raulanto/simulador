@@ -58,6 +58,8 @@ mod graph_tests;
 #[cfg(test)]
 mod instrument_tests;
 #[cfg(test)]
+mod log_window_tests;
+#[cfg(test)]
 mod lot_rules_tests;
 #[cfg(test)]
 mod manufacturing_tests;
@@ -181,6 +183,21 @@ impl Plant {
         &self.log
     }
 
+    /// Olvida de la memoria los eventos anteriores a `saved` (los que ya guardó quien llama),
+    /// dejando los `keep` más nuevos. Los de un lote abierto se quedan: sus KPIs se calculan con
+    /// ellos hasta que se cierra. Devuelve cuántos olvidó.
+    pub fn trim_log(&mut self, saved: u64, keep: usize) -> usize {
+        let open = self
+            .project
+            .batches
+            .iter()
+            .filter(|b| b.status == crate::production::BatchStatus::Open)
+            .map(|b| b.first_event)
+            .min()
+            .unwrap_or(u64::MAX);
+        self.log.forget_before(saved.min(open), keep)
+    }
+
     pub fn history(&self) -> &History {
         &self.history
     }
@@ -284,11 +301,12 @@ impl Plant {
         match result {
             Ok((source, kind)) => {
                 let severity = severity_of(&kind);
-                let seq = self.emit(source, severity, kind).seq as usize;
+                let seq = self.emit(source, severity, kind).seq;
                 if let Command::ForceStage { stage } = command {
                     self.entered(stage);
                 }
-                Ok(&self.log.all()[seq])
+                // Recién emitido: nada olvida eventos dentro de `execute`.
+                Ok(&self.log.since(seq)[0])
             }
             Err(err) => {
                 self.reject(&command, &err);

@@ -62,7 +62,31 @@ impl SimDriver {
         if project.equipment.len() != self.plant.equipment.len() {
             self.sim.sync_vessels(project);
         }
-        self.plant.clone_from(project);
+        // Solo lo que lee el motor, y solo si cambió: comparar no pide memoria y copiar el
+        // proyecto entero en cada paso era más de la mitad del tiempo de la simulación.
+        let p = &mut self.plant;
+        p.mode = project.mode;
+        macro_rules! sync {
+            ($($f:ident),*) => {$(
+                if p.$f != project.$f {
+                    p.$f.clone_from(&project.$f);
+                }
+            )*};
+        }
+        sync!(
+            equipment,
+            sensors,
+            connections,
+            settings,
+            instruments,
+            catalog,
+            pipe_classes,
+            electrical
+        );
+        // Las existencias solo cambian con movimientos nuevos (se agregan, nunca se editan).
+        if p.inventory.movements().len() != project.inventory.movements().len() {
+            p.inventory.clone_from(&project.inventory);
+        }
     }
 
     /// Lleva al motor lo que el dominio echó en los recipientes: la malta que consumió un lote
@@ -70,7 +94,9 @@ impl SimDriver {
     /// origen. Llamar después de `mirror`.
     pub fn absorb(&mut self, events: &[Event]) {
         let from = self.seen;
-        for e in events.iter().filter(|e| e.seq >= from) {
+        // Los eventos van en orden de `seq`: saltar lo visto sin recorrer toda la bitácora.
+        let start = events.partition_point(|e| e.seq < from);
+        for e in &events[start..] {
             self.seen = e.seq + 1;
             // Lo que la línea de envasado sacó del tanque de origen (ADR 0013).
             if let EventKind::Packaging(PackagingEvent::Drawn { liters }) = &e.kind {

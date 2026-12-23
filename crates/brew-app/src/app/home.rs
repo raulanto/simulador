@@ -88,10 +88,12 @@ impl PlantWindow {
         if save {
             self.save();
         }
-        if discard && let Some(db) = &self.db {
+        if discard && let Some(db) = &mut self.db {
             // Lo descartado vuelve a como está en la base.
             let id = db.project_id.clone();
-            if let Ok(p) = db.ws.borrow().load(&id) {
+            let loaded = db.ws.borrow().load(&id);
+            if let Ok(p) = loaded {
+                db.new_session();
                 if let Ok(plant) = &self.plant {
                     self.history.close(plant, self.sim.time_s());
                 }

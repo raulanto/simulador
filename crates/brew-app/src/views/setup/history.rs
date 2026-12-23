@@ -29,6 +29,7 @@ pub fn history(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> impl In
             number(w, this, days("detalle", "Detalle", "Lecturas reducidas; 0 = sin límite"), f64::from(h.detail_days), |np, v| np.settings.history.detail_days = v.max(0.0) as u32).into_any_element(),
             number(w, this, days("minutos", "Agregados por minuto", "Mín, máx, promedio y último; 0 = sin límite"), f64::from(h.minute_days), |np, v| np.settings.history.minute_days = v.max(0.0) as u32).into_any_element(),
             number(w, this, days("horas", "Agregados por hora", "0 = sin límite (por defecto)"), f64::from(h.hour_days), |np, v| np.settings.history.hour_days = v.max(0.0) as u32).into_any_element(),
+            number(w, this, Num { key: "ventana", label: "Bitácora en memoria", help: "Eventos que se quedan en memoria; los anteriores se guardan en la base y se cargan con «Anteriores» en la bitácora. 0 = todos (sin base nunca se olvida nada)", range: (0.0, 10_000_000.0), step: 1000.0, suffix: "eventos" }, f64::from(h.log_window), |np, v| np.settings.history.log_window = v.max(0.0) as u32).into_any_element(),
         ]))
         .child(
             div()

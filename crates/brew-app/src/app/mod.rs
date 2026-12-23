@@ -4,6 +4,7 @@ mod actions;
 pub mod alarm_edit;
 mod anchor;
 pub mod bank;
+pub mod boot_log;
 mod catalog_edit;
 pub mod class_edit;
 pub mod costs;
@@ -25,6 +26,7 @@ mod instrument_edit;
 pub mod interlock_edit;
 mod keys;
 mod layout;
+pub mod log_window;
 pub mod maintenance;
 mod operate;
 pub mod packaging;
@@ -233,6 +235,10 @@ pub struct PlantWindow {
     /// Última medición: etiquetas de los dos equipos y el resultado.
     pub measurement: Option<(String, String, Measurement)>,
     pub status: Option<String>,
+    /// Último error de arranque o de pintado (`boot_log`), hasta que se cierra el aviso.
+    pub boot_notice: Option<String>,
+    /// Ya se avisó que, sin base, la bitácora pasó de su ventana y queda toda en memoria.
+    pub log_warned: bool,
     /// Quien ejecuta las órdenes; se elige en la barra (sin contraseña).
     pub user: UserId,
     /// Recepción, ajustes y alta de usuarios.
@@ -294,9 +300,13 @@ impl PlantWindow {
                     if w.advance(TICK.as_secs_f64()) {
                         cx.notify();
                     }
+                    if w.show_boot_errors() {
+                        cx.notify();
+                    }
                     // Cada 2 s guarda el estado de la interfaz si cambió.
                     if n.is_multiple_of(10) {
                         w.persist_ui();
+                        w.spill_log();
                     }
                 });
                 if alive.is_err() {
@@ -345,6 +355,8 @@ impl PlantWindow {
             measure_from: None,
             measurement: None,
             status: None,
+            boot_notice: None,
+            log_warned: false,
             user,
             form: Default::default(),
             dirty: Default::default(),

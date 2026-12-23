@@ -28,3 +28,9 @@ gpui-pre-windows = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git"
 gpui-pre-macos = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
 gpui-pre-linux = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
 gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", rev = "574a5d65c2af810fa252034a404efd0c366e7c22" }
+
+# Ejecutable más chico y rápido; las pruebas y `cargo build` sin `--release` no cambian.
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"

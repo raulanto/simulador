@@ -151,7 +151,10 @@ pub fn sensor_sheet(
             "Eventos del sensor",
             w.element_log,
             plant,
-            plant.log().for_source(&s.id),
+            w.older_log()
+                .iter()
+                .filter(|x| x.source_id == s.id)
+                .chain(plant.log().for_source(&s.id)),
             this.clone(),
             cx,
         )),

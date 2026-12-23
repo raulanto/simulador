@@ -138,7 +138,9 @@ impl Recorder {
         }
         for e in &plant.project.equipment {
             let state = e.state.label();
-            if o.states.insert(e.id.clone(), state) != Some(state) {
+            // Sin copiar el id en cada paso: solo al cambiar de estado.
+            if o.states.get(&e.id) != Some(&state) {
+                o.states.insert(e.id.clone(), state);
                 o.changes.push(StateChange {
                     t_s,
                     ts_ms,
@@ -148,12 +150,10 @@ impl Recorder {
             }
         }
         let seen = o.seen_seq;
-        for e in plant
-            .log()
-            .all()
-            .iter()
-            .filter(|e| seen.is_none_or(|s| e.seq > s))
-        {
+        let all = plant.log().all();
+        // En orden de `seq`: saltar lo visto sin recorrer toda la bitácora en cada paso.
+        let start = all.partition_point(|e| seen.is_some_and(|s| e.seq <= s));
+        for e in &all[start..] {
             o.events.push(RunEvent {
                 seq: e.seq,
                 t_s,

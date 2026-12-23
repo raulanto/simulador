@@ -17,6 +17,9 @@ pub struct HistorySettings {
     pub minute_days: u32,
     /// Días de los agregados por hora; 0 = sin límite (por defecto).
     pub hour_days: u32,
+    /// Eventos de la bitácora que se quedan en memoria (esquema 26); los anteriores se guardan
+    /// en la base y se leen de ahí. 0 = todos en memoria. Sin base no se olvida nada.
+    pub log_window: u32,
 }
 
 impl Default for HistorySettings {
@@ -28,6 +31,7 @@ impl Default for HistorySettings {
             detail_days: 30,
             minute_days: 365,
             hour_days: 0,
+            log_window: 5_000,
         }
     }
 }
@@ -49,6 +53,17 @@ impl HistorySettings {
                 "el detalle no puede durar más que los agregados por minuto".into(),
             ));
         }
+        if self.log_window != 0 && self.log_window < MIN_LOG_WINDOW {
+            out.push((
+                "ventana",
+                format!(
+                    "la bitácora en memoria guarda al menos {MIN_LOG_WINDOW} eventos (0 = todos)"
+                ),
+            ));
+        }
         out
     }
 }
+
+/// La ventana más chica de la bitácora en memoria.
+pub const MIN_LOG_WINDOW: u32 = 100;
