@@ -103,6 +103,7 @@ impl Plant {
             }
             StepKind::Dispose => self.dispose(step),
             StepKind::Module => self.join_queue(seq, i, step),
+            StepKind::Transport => self.start_trip(seq, i, step),
             StepKind::Decision | StepKind::Data | StepKind::Delay | StepKind::Batch => Entry::Stay,
         }
     }
@@ -142,6 +143,7 @@ impl Plant {
         match step.kind {
             StepKind::Module => self.seize(i, step),
             StepKind::Batch => self.group(seq, i, step),
+            StepKind::Transport => self.trip_picked(),
             _ => true,
         }
     }

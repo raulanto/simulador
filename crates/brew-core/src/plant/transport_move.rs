@@ -130,7 +130,11 @@ impl Plant {
                         }
                         r.state = match r.state {
                             VehicleState::ToPickup => {
-                                if let Some(j) = job {
+                                let along = r
+                                    .extra
+                                    .iter()
+                                    .filter_map(|id| run.jobs.iter().position(|j| j.id == *id));
+                                for j in job.into_iter().chain(along.collect::<Vec<_>>()) {
                                     run.jobs[j].picked_s = Some(at);
                                     run.wait_sum_s += at - run.jobs[j].created_s;
                                 }
@@ -163,6 +167,11 @@ impl Plant {
                         }
                         if let Some(id) = r.job.take() {
                             done.push((id, v.name.clone()));
+                            run.loads += 1;
+                        }
+                        for id in r.extra.drain(..) {
+                            done.push((id, v.name.clone()));
+                            run.loads += 1;
                         }
                         r.trips += 1;
                         r.state = VehicleState::Idle;

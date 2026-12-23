@@ -165,11 +165,16 @@ impl Plant {
             ..self.context(0.0)
         };
         let delay = self.run.as_ref().map_or(0.0, |r| r.entity.delay_s);
-        let result = check_all(&step.advance, &ctx).and_then(|()| {
-            (elapsed >= delay)
-                .then_some(())
-                .ok_or_else(|| format!("faltan {:.0} s", delay - elapsed))
-        });
+        let result = check_all(&step.advance, &ctx)
+            .and_then(|()| {
+                (elapsed >= delay)
+                    .then_some(())
+                    .ok_or_else(|| format!("faltan {:.0} s", delay - elapsed))
+            })
+            .and_then(|()| match step.kind {
+                StepKind::Transport => self.trip_arrived(),
+                _ => Ok(()),
+            });
         match (step.kind, result) {
             (_, Ok(())) => {
                 self.leave(&step, i);

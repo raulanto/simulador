@@ -170,9 +170,9 @@ Borrador para revisar antes de implementar. Ninguna fase está hecha. El orden r
   - La reposición llega a tiempo.
   - Un buffer lleno bloquea la etapa anterior.
 
-## Fase H: transporte y otros dominios (opcional, después)
+## Fase H: transporte y otros dominios *(hecha, ADR 0015, esquemas 27 y 28)*
 
-> Transporte hecho en el ADR 0015 (esquema 27): red de rutas, montacargas, AGV con batería y bandas; recepción y producto terminado en viaje. Colas de servicio con abandono y renuncia, y plantillas de banco y urgencias, también. Queda el paso de secuencia «Transport» y el *picking* por línea de pedido.
+> Transporte hecho en el ADR 0015 (esquema 27): red de rutas, montacargas, AGV con batería y bandas; recepción y producto terminado en viaje. Colas de servicio con abandono y renuncia, y plantillas de banco y urgencias, también. El nodo «Transport» de las secuencias y el *picking* (varias cargas en un viaje según la capacidad del vehículo) cierran la fase (esquema 28). Queda arrastrar los nodos de la red en el plano.
 
 - **Transporte de materiales**
   - Bandas transportadoras, montacargas y AGV como recursos de transporte.

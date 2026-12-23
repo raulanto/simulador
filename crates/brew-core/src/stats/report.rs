@@ -241,7 +241,10 @@ fn node(r: &mut Report, id: &str, name: &str, kind: StepKind, capacity: u32, s: 
             f64::from(s.entered),
         );
     }
-    if matches!(kind, StepKind::Module | StepKind::Batch) {
+    if matches!(
+        kind,
+        StepKind::Module | StepKind::Batch | StepKind::Transport
+    ) {
         let c = Category::Queues;
         r.push(c, id, name, ("Espera", "espera", "s"), s.wait.mean());
         r.push(c, id, name, ("Espera máx.", "espera_max", "s"), s.wait.max);

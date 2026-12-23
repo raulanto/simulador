@@ -48,6 +48,8 @@ pub enum StepKind {
     Separate,
     /// Salida de la entidad: consumida, rechazada o devuelta.
     Dispose,
+    /// Pide un viaje a la flota (ADR 0015) y espera a que llegue; sin ruta sale por «No».
+    Transport,
 }
 
 impl StepKind {
@@ -65,7 +67,7 @@ impl StepKind {
         Self::Connector,
         Self::OffPage,
     ];
-    pub const ARENA: [StepKind; 8] = [
+    pub const ARENA: [StepKind; 9] = [
         Self::Create,
         Self::Module,
         Self::Decide,
@@ -74,6 +76,7 @@ impl StepKind {
         Self::Batch,
         Self::Separate,
         Self::Dispose,
+        Self::Transport,
     ];
 
     pub fn all() -> impl Iterator<Item = StepKind> {
@@ -116,6 +119,7 @@ impl StepKind {
             Self::Batch => "Batch · agrupar",
             Self::Separate => "Separate · separar",
             Self::Dispose => "Dispose · salida",
+            Self::Transport => "Transport · viaje",
         }
     }
 }

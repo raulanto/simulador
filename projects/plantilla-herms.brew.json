@@ -1,5 +1,5 @@
 {
-  "schema": 27,
+  "schema": 28,
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -3231,6 +3231,96 @@
         }
       ],
       "start": "i0"
+    },
+    {
+      "id": "sq-malta-molienda",
+      "name": "Malta del almacén a molienda",
+      "steps": [
+        {
+          "id": "c1",
+          "kind": "Create",
+          "label": "Pedido de molienda",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "t1"
+          },
+          "at": {
+            "x": 0,
+            "y": 0
+          },
+          "params": {
+            "quantity": 0,
+            "count": 1,
+            "interval_s": 0,
+            "capacity": 0,
+            "disposal": "Consumed"
+          }
+        },
+        {
+          "id": "t1",
+          "kind": "Transport",
+          "label": "Llevar malta a molienda",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": {
+            "To": "d1"
+          },
+          "fail_to": "r1",
+          "at": {
+            "x": 0,
+            "y": 160
+          },
+          "note": "Tres sacos de 25 kg en un viaje del patín (picking); sin ruta o sin patín sale por «No».",
+          "params": {
+            "material_id": "malta-pale",
+            "quantity": 25,
+            "count": 3,
+            "interval_s": 0,
+            "capacity": 0,
+            "disposal": "Consumed",
+            "from_node": "almacen",
+            "to_node": "molienda",
+            "vehicle_kind": "Forklift"
+          }
+        },
+        {
+          "id": "d1",
+          "kind": "Dispose",
+          "label": "Malta en molienda",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 0,
+            "y": 320
+          }
+        },
+        {
+          "id": "r1",
+          "kind": "Record",
+          "label": "Sin transporte",
+          "actions": [],
+          "advance": [],
+          "timeout_s": 0,
+          "on_fail": "Stop",
+          "retries": 0,
+          "next": "End",
+          "at": {
+            "x": 240,
+            "y": 160
+          }
+        }
+      ]
     }
   ],
   "roles": [
@@ -5251,7 +5341,7 @@
         "home": "almacen",
         "speed_loaded": 1,
         "speed_empty": 1.4,
-        "capacity": 1,
+        "capacity": 1000.0,
         "load_s": 45,
         "unload_s": 30,
         "cost_per_h": 60,

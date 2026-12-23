@@ -106,6 +106,7 @@ impl Plant {
                     Some(Permission::AdjustInventory)
                 }
                 StepKind::Batch if st.params.recipe_id.is_some() => Some(Permission::ManageBatches),
+                StepKind::Transport => Some(Permission::ManageBatches),
                 _ => None,
             })
             .collect()

@@ -38,6 +38,8 @@ pub struct Job {
     pub picked_s: Option<f64>,
     pub state: JobState,
     pub payload: Payload,
+    /// Cuánto lleva, en la unidad del material (0 = no cuenta para la capacidad del vehículo).
+    pub qty: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -86,6 +88,8 @@ pub struct VehicleRun {
     pub at: ElementId,
     pub state: VehicleState,
     pub job: Option<u64>,
+    /// Otras cargas del mismo origen y destino que van en el mismo viaje (*picking*).
+    pub extra: Vec<u64>,
     pub route: Route,
     /// Segmento de la ruta en el que va y cuánto lleva de él, en m.
     pub leg: usize,
@@ -139,6 +143,8 @@ pub struct TransportRun {
     pub delivered: u32,
     pub wait_sum_s: f64,
     pub since_s: f64,
+    /// Cargas que entregaron los vehículos (cada viaje lleva una o más).
+    pub loads: u32,
 }
 
 /// Entregados que se guardan para la vista; los demás solo cuentan.
@@ -179,18 +185,19 @@ impl TransportRun {
                 v.at.clone(),
                 v.state,
                 v.job,
+                v.extra.clone(),
                 v.route.clone(),
                 v.leg,
                 v.progress_m,
             );
             let (timer, battery, blocked) = (v.timer_s, v.battery_pct, v.blocked);
             *v = VehicleRun::default();
-            (v.at, v.state, v.job, v.route, v.leg, v.progress_m) = keep;
+            (v.at, v.state, v.job, v.extra, v.route, v.leg, v.progress_m) = keep;
             (v.timer_s, v.battery_pct, v.blocked) = (timer, battery, blocked);
         }
         for c in self.conveyors.values_mut() {
             (c.carried, c.busy_s, c.load_s) = (0, 0.0, 0.0);
         }
-        (self.delivered, self.wait_sum_s, self.since_s) = (0, 0.0, now);
+        (self.delivered, self.wait_sum_s, self.since_s, self.loads) = (0, 0.0, now, 0);
     }
 }

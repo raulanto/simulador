@@ -123,4 +123,25 @@ pub(super) fn rows(r: &mut Report, plant: &Plant) {
         ("Viajes pendientes", "pendientes", ""),
         pending,
     );
+    // Picking: varias cargas en un viaje ahorran los viajes que no se hicieron.
+    let loaded: u32 = run.vehicles.iter().map(|v| v.trips).sum();
+    let per_trip = if loaded > 0 {
+        f64::from(run.loads) / f64::from(loaded)
+    } else {
+        0.0
+    };
+    r.push(
+        c,
+        fleet,
+        "Flota",
+        ("Cargas por viaje", "cargas_por_viaje", ""),
+        per_trip,
+    );
+    r.push(
+        c,
+        fleet,
+        "Flota",
+        ("Viajes ahorrados", "viajes_ahorrados", ""),
+        f64::from(run.loads.saturating_sub(loaded)),
+    );
 }

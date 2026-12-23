@@ -7,7 +7,7 @@ mod check;
 mod path;
 mod run;
 
-pub use check::problems;
+pub use check::{problems, trip_issues};
 pub use path::{Route, shortest};
 pub use run::{Job, JobState, Lane, Payload, SegmentUse, TransportRun, VehicleRun, VehicleState};
 

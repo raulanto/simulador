@@ -53,6 +53,7 @@ impl Sequence {
                 out.push("Separar en menos de 2 no cambia nada".into())
             }
             StepKind::Assign if p.assign.is_empty() => out.push("No asigna ningún atributo".into()),
+            StepKind::Transport => out.extend(crate::transport::trip_issues(project, p)),
             _ => {}
         }
         if !s.kind.branches() && s.on_fail != OnFail::Stop && s.timeout_s <= 0.0 && s.kind.acts() {

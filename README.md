@@ -32,7 +32,7 @@ Aplicación de escritorio en Rust para **diseñar, simular y operar** una planta
 | **Historial** | Corridas guardadas en la base (ADR 0009): <ul><li>lecturas con banda muerta y latido, agregados por minuto y hora, cambios de estado, eventos y alarmas, y el reporte de estadísticas al cierre;</li><li>escritura en un hilo aparte, retención configurable y purga automática;</li><li>pestaña con filtros, comparación de corridas (diferencia con IC 95 % entre escenarios), tendencias superpuestas y CSV;</li><li>consola «historial corridas | exportar | tag».</li></ul> |
 | **Fórmulas y hojas** | Cuentas propias sobre la planta (ADR 0010): <ul><li>sintaxis de hoja de cálculo en español, «;» entre argumentos y coma decimal, errores como Excel;</li><li>funciones matemáticas, estadísticas, lógicas, de ingeniería (Reynolds, Darcy, Joukowsky, NPSHa, ampacidad) y de la planta (TAG, KPI, ESTADISTICA, EXISTENCIA, CORRIDA, PARAM, CARGA_ELECTRICA);</li><li>variables con nombre, KPIs propios, condiciones de etapa y de paso, y variables de experimento;</li><li>hojas con referencias A1, rangos y otras hojas, valores en vivo o congelados, copiar y pegar, filas y columnas y CSV;</li><li>consola «formula =…» y «variable».</li></ul> |
 | **Inventario y compras** | Reposición (ADR 0014): <ul><li>políticas (s, Q), (s, S) y (R, S) con stock de seguridad fijo o por nivel de servicio;</li><li>proveedores con tiempo de entrega sembrado, pedido mínimo, múltiplo y costo por pedido;</li><li>órdenes de compra que entran como lotes con caducidad;</li><li>pedidos de clientes con pendientes o ventas perdidas;</li><li>quiebres, fill rate, servicio de ciclo, cobertura, rotación y costo de mantener, como variables de experimento;</li><li>consola «inventario» y «compras».</li></ul> |
-| **Logística y transporte** | Transporte de materiales (ADR 0015): <ul><li>red de rutas dibujada en el plano con nodos y segmentos (un sentido, un carril);</li><li>montacargas y AGV con velocidad cargado y vacío, carga y descarga, batería y cargador, fallas y turnos de su equipo;</li><li>bandas con largo, velocidad y celdas;</li><li>las compras viajan del andén al almacén y el producto terminado a su ubicación; sin red todo es instantáneo;</li><li>utilización, viajes, viajes en vacío, distancia, espera por vehículo y congestión, como variables de experimento, y costo por hora y por km;</li><li>consola «flota» y «rutas».</li></ul> |
+| **Logística y transporte** | Transporte de materiales (ADR 0015): <ul><li>red de rutas dibujada en el plano con nodos y segmentos (un sentido, un carril);</li><li>montacargas y AGV con velocidad cargado y vacío, carga y descarga, batería y cargador, fallas y turnos de su equipo;</li><li>bandas con largo, velocidad y celdas;</li><li>las compras viajan del andén al almacén y el producto terminado a su ubicación; sin red todo es instantáneo;</li><li>nodo «Transport» en las secuencias: la entidad pide su viaje, espera vehículo (cola del nodo) y el viaje (tiempo en el paso), y sin ruta o sin vehículo sale por «No»;</li><li><i>picking</i>: las cargas del mismo origen y destino que caben en el vehículo van en un viaje, y lo que no cabe se divide en varios; cargas por viaje y viajes ahorrados;</li><li>colas de servicio: fila máxima y paciencia en el Process (abandono y renuncia), con plantillas de banco y urgencias validadas contra la teoría;</li><li>utilización, viajes, viajes en vacío, distancia, espera por vehículo y congestión, como variables de experimento, y costo por hora y por km;</li><li>consola «flota» y «rutas».</li></ul> |
 | **Línea de envasado** | Envasado (ADR 0013): <ul><li>enjuagadora, llenadora, tapadora, etiquetadora, codificadora, inspección, encajonadora y paletizadora con velocidad, rechazo, cambio de formato y transportador;</li><li>bloqueo, hambruna y fallas, mantenimiento y turnos de cada máquina;</li><li>botellas, tapas, etiquetas, cajas y CO₂ apartados y consumidos por lote;</li><li>producto terminado trazable al lote de cerveza y a los lotes del proveedor;</li><li>costo por botella y por caja, OEE por máquina y de la línea;</li><li>consola «envasado».</li></ul> |
 | **Mantenimiento y turnos** | Fallas, mantenimiento y turnos (ADR 0012): <ul><li>fallas por equipo con MTBF y MTTR (fija, exponencial, Weibull, triangular) por tiempo de calendario, de operación o por ciclos, sembradas;</li><li>preventivo por calendario, uso o ciclos, y correctivo, con técnicos y cola;</li><li>calendarios con días, turnos, capacidad, descansos y festivos para equipos, pasos «Proceso» y roles;</li><li>OEE por equipo (disponibilidad, rendimiento, calidad y seis grandes pérdidas) y Pareto de tiempos muertos;</li><li>costo de mantenimiento, variables de experimento e historial;</li><li>consola «oee» y «mantenimiento».</li></ul> |
 | **Costos** | Costo de la corrida y de cada lote (ADR 0011): <ul><li>tarifas por proyecto como número o fórmula: recursos ocupado, ocioso y por uso, mano de obra con recargo, energía por kWh, por horario y demanda, agua y servicios, indirectos prorrateados, costos estándar y merma;</li><li>materiales valorizados con el precio del lote de la recepción (FIFO o FEFO);</li><li>desglose en cascada, costo por litro, ociosidad, valor agregado y sin valor;</li><li>escenario A contra B con ahorro, recuperación y ROI; variables de experimento con IC; costos guardados en el historial;</li><li>consola «costos» y «costos lote B-0001».</li></ul> |
@@ -205,14 +205,14 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 | **1m** | Manufactura: fallas con MTBF y MTTR sembrados (exponencial, Weibull, triangular, fija; por calendario, uso o ciclos), mantenimiento preventivo y correctivo con técnicos, calendarios de turnos con capacidad, estados «en mantenimiento» y «fuera de turno», tiempo muerto por causa con Pareto, OEE con las seis grandes pérdidas, consola «oee» y «mantenimiento» (fase F, ADR 0012, esquema 23) *(hecha)* |
 | **2** | Módulo de envasado: línea de máquinas en serie con transportadores que acumulan (bloqueo y hambruna), llenado con variación y rechazo, insumos por botella con reservas FIFO/FEFO, producto terminado trazable, costo por botella y por caja, OEE de la línea, consola «envasado» y pestaña «Línea de envasado» (ADR 0013, esquema 24) *(hecha)* |
 | **1n** | Inventario y compras: políticas (s, Q), (s, S) y (R, S) por material, stock de seguridad por nivel de servicio, proveedores con tiempo de entrega sembrado, pedido mínimo, múltiplo y costo, órdenes de compra que llegan como lotes, demanda de clientes con pendientes o ventas perdidas, quiebres, fill rate, servicio de ciclo, cobertura, rotación y costo de mantener y de pedir, consola «inventario» y «compras» (fase G, ADR 0014, esquema 25) *(hecha)* |
-| **1o** | Logística y transporte: red de rutas en el plano, montacargas y AGV con batería, bandas, carriles únicos con congestión, recepciones y producto terminado en viaje, utilización, viajes, distancia y espera, costo por hora y por km, consola «flota» y «rutas»; colas de servicio con fila máxima y paciencia (abandono y renuncia) y plantillas de banco y de urgencias validadas contra la teoría (fase H, ADR 0015, esquema 27) *(hecha)* |
+| **1o** | Logística y transporte: red de rutas en el plano, montacargas y AGV con batería, bandas, carriles únicos con congestión, recepciones y producto terminado en viaje, utilización, viajes, distancia y espera, costo por hora y por km, consola «flota» y «rutas»; colas de servicio con fila máxima y paciencia (abandono y renuncia) y plantillas de banco y de urgencias validadas contra la teoría; nodo «Transport» en las secuencias y <i>picking</i> con capacidad del vehículo (fase H, ADR 0015, esquemas 27 y 28) *(hecha)* |
 | **3** | Driver real (MQTT o Modbus) con hardware de prueba |
 
 ---
 
 ## 8. Pendiente
 
-**Cabos sueltos de la fase 1**
+**Cabos sueltos de las fases hechas**
 
 - **Plano:**
   - tees, que necesitan un nodo de unión en el motor;
@@ -222,6 +222,8 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 - **Almacén y etapas:**
   - traspasos parciales de un lote;
   - capacidad de las ubicaciones con unidades;
+  - almacenes intermedios entre etapas y tanques como inventario en proceso;
+  - el nivel de inventario como tag del historial;
   - editor visual de las condiciones de entrada y salida de cada etapa.
 - **Sensores:**
   - descarga de batería en los inalámbricos;
@@ -229,18 +231,18 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 - **Alarmas:**
   - alarmas de diagnóstico configurables (hoy las fija NE 107);
   - banda muerta sombreada en la tendencia.
-- **Ejecutable de Windows:** abre una consola junto a la ventana.
+- **Fórmulas:** .xlsx, análisis dimensional y «Fórmula» en el editor de etapas.
+- **Costos:** energía del lote por periodo exacto y ROI entre corridas del historial.
+- **Envasado:** reordenar máquinas en la pestaña, litros desde la pestaña, varias líneas y caducidad del producto.
+- **Logística:** arrastrar los nodos de la red en el plano; la capacidad del vehículo es una sola cifra en la unidad de cada material.
 
 **Fases siguientes**
 
-- Fase 2, envasado: el punto de extensión `ProcessModule` ya está.
-- Fase 3, driver real: Modbus TCP o MQTT, detrás de una feature apagada y solo en localhost.
+- Fase 3, driver real: Modbus TCP o MQTT, detrás de una feature apagada y solo en localhost, con hardware de prueba.
 - Fuera de alcance mientras no se defina una fase:
-  - ventas, compras y contabilidad;
+  - ventas con trazabilidad hasta el cliente y contabilidad (la fase G ya modela la demanda de clientes como reservas y consumos);
   - registro y baja de activos;
   - multiusuario en red.
-
-  Ventas (salida de cerveza terminada con trazabilidad hasta el cliente) y la salida de activos pueden ser una fase futura.
 
 ---
 

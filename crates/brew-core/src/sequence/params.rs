@@ -212,6 +212,15 @@ pub struct StepParams {
     /// y sale por «No» (o se va).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub patience: Option<Distribution>,
+    /// Transport: nodos de la red de transporte de origen y destino. `count` son las cargas
+    /// (líneas del pedido) y `quantity` lo que lleva cada una, para la capacidad.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_node: Option<ElementId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to_node: Option<ElementId>,
+    /// Transport: tipo de vehículo; sin él, el libre más cercano.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vehicle_kind: Option<crate::transport::VehicleKind>,
 }
 
 #[cfg(test)]

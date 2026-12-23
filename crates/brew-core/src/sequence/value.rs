@@ -48,7 +48,8 @@ impl ValueClass {
             | StepKind::ManualInput
             | StepKind::Document
             | StepKind::Authorization
-            | StepKind::Storage => Self::NonValueAdded,
+            | StepKind::Storage
+            | StepKind::Transport => Self::NonValueAdded,
             _ => Self::Other,
         }
     }

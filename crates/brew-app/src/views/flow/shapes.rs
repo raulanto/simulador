@@ -44,6 +44,11 @@ pub fn figure(kind: Option<StepKind>, x: f32, y: f32, w: f32, h: f32) -> Figure 
                 .collect()
         }
         Some(Process | Module) => rect,
+        // Transport: flecha (pentágono que apunta hacia donde va).
+        Some(Transport) => {
+            let tip = (h * 0.35).min(w * 0.3);
+            vec![(x, y), (r - tip, y), (r, y + h / 2.0), (r - tip, b), (x, b)]
+        }
         Some(Decision | Decide | Authorization) => {
             vec![
                 (x + w / 2.0, y),
@@ -186,6 +191,7 @@ pub fn icon(kind: StepKind) -> IconName {
         Batch => IconName::GitMerge,
         Separate => IconName::Layers,
         Dispose => IconName::LogOut,
+        Transport => IconName::Map,
     }
 }
 
@@ -213,6 +219,7 @@ pub fn meaning(kind: StepKind) -> &'static str {
         Batch => "Junta entidades y reserva la receta",
         Separate => "Divide una entidad en varias",
         Dispose => "Salida: consumida, rechazada o devuelta",
+        Transport => "Pide un viaje a la flota y espera que llegue",
     }
 }
 
@@ -226,7 +233,7 @@ pub fn hue(kind: Option<StepKind>) -> usize {
         Some(Data | ManualInput | Assign) => 7,
         Some(Delay | Record | Document) => 3,
         Some(Predefined | Batch | Separate) => 4,
-        Some(Storage | Create | Dispose) => 1,
+        Some(Storage | Create | Dispose | Transport) => 1,
         Some(Connector | OffPage) => 6,
     }
 }

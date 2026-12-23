@@ -93,3 +93,29 @@ pub fn problems(project: &Project, t: &Transport) -> Vec<String> {
     out.dedup();
     out
 }
+
+/// Avisos de un nodo Transport de una secuencia, para el editor.
+pub fn trip_issues(p: &Project, s: &crate::sequence::StepParams) -> Vec<String> {
+    let t = &p.transport;
+    let mut out = Vec::new();
+    let (Some(from), Some(to)) = (&s.from_node, &s.to_node) else {
+        out.push("Falta el origen o el destino del viaje".into());
+        return out;
+    };
+    for n in [from, to] {
+        if t.node(n).is_none() {
+            out.push(format!("«{n}» no es un nodo de la red de transporte"));
+        }
+    }
+    if out.is_empty() && super::shortest(t, from, to).is_none() {
+        out.push(format!("No hay ruta de «{from}» a «{to}»: sale por «No»"));
+    }
+    if !t
+        .vehicles
+        .iter()
+        .any(|v| s.vehicle_kind.is_none_or(|k| k == v.kind))
+    {
+        out.push("No hay vehículo que lo lleve: sale por «No»".into());
+    }
+    out
+}

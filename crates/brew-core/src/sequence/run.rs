@@ -109,6 +109,8 @@ pub struct Entity {
     pub(crate) by_class: [f64; 5],
     /// Paciencia en la fila de un Process, ya sorteada; 0 = espera lo que sea.
     pub(crate) patience_s: f64,
+    /// Viajes que pidió en un Transport y espera.
+    pub(crate) trip: Vec<u64>,
 }
 
 /// Una entidad más y dónde va.

@@ -21,6 +21,7 @@ mod sequence;
 mod sequence_material;
 mod sequence_node;
 mod sequence_step;
+mod sequence_transport;
 mod stage;
 mod storage;
 mod supply;
@@ -85,6 +86,8 @@ mod stages_tests;
 mod supply_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod transport_step_tests;
 #[cfg(test)]
 mod transport_tests;
 #[cfg(test)]

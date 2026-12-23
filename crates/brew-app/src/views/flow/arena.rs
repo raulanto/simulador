@@ -26,6 +26,7 @@ pub fn defaults(kind: StepKind) -> StepParams {
         StepKind::Decide => p.chance = Some(0.5),
         StepKind::Batch => p.count = 1,
         StepKind::Separate => p.count = 2,
+        StepKind::Transport => p.count = 1,
         _ => {}
     }
     p
@@ -138,6 +139,7 @@ pub fn fields(
             .child(distribution(p.duration, this, id, cx))
             .child(super::abandon::abandon(p, this, id, cx)),
         StepKind::Delay => title("Tiempo").child(distribution(p.duration, this, id, cx)),
+        StepKind::Transport => super::trip::trip(plant, p, materials, unit, (this, id), cx),
         StepKind::Decide => {
             let chance = p.chance;
             title("Decide")

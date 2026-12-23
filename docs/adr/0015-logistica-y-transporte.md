@@ -54,6 +54,14 @@ HERMS trae una red de ejemplo (andén, almacén, molienda por un carril, cargado
 - Plantillas de fábrica «Banco: sucursal con cajas» y «Hospital: urgencias» (`projects/plantilla-{banco,urgencias}.brew.json`), con catálogo de servicio, plano, etapas, KPIs y un experimento cada una; valores de ejemplo. El banco sin abandono da la utilización y la espera de la M/M/3 (Erlang C). Una base que ya existía recibe las plantillas de fábrica nuevas al arrancar.
 - El coordinador propuso una línea de ensamble y una clínica o banco; el plan pide banco o *call center* y urgencias, y manda el plan: no hay plantilla de línea de ensamble.
 
+### Nodo Transport y *picking* (cierre, esquema 28)
+
+- `StepKind::Transport`: el nodo pide `count` cargas de `quantity` de `from_node` a `to_node` (tipo de vehículo opcional). La entidad espera vehículo hasta que recogen todas sus cargas (cuenta como cola del nodo: `cola/<nodo>/espera`) y después el viaje (tiempo en el paso: `paso/<nodo>/proceso`); sigue por «Sí» al entregarse. Sin origen o destino, sin vehículo del tipo pedido o sin ruta sale por «No» con el motivo, o se va si el nodo no tiene «No». Pide el permiso «Gestionar lotes» al arrancar la secuencia, como un viaje a mano. No agrega valor (clase NVA por defecto).
+- *Picking*: al asignar un viaje, las demás cargas en espera con el mismo origen y destino (y tipo de vehículo compatible) que caben en `Vehicle::capacity` junto con la primera, en orden de pedido, van en el mismo viaje; lo que no cabe espera otro. Capacidad 0 = sin límite; una sola carga más grande que la capacidad va sola. Vale para las líneas de un nodo Transport, para las órdenes de compra que llegan juntas al andén y para los traspasos de producto terminado. Indicadores `trn/flota/{cargas_por_viaje, viajes_ahorrados}`.
+- Esquema 28 (`v27_a_v28` sin cambios de datos): lo nuevo es opcional en el documento.
+- HERMS: secuencia «Malta del almacén a molienda» con tres sacos de 25 kg en un viaje del patín (capacidad 1000 kg).
+- Límite: la capacidad es una cifra en la unidad de cada material, sin conversión entre unidades.
+
 ## Consecuencias
 
 - Un archivo de la versión 26 abre sin red y se guarda igual (`transport` se omite vacío).

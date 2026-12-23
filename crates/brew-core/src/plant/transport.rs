@@ -26,27 +26,33 @@ impl Plant {
         if rule.conveyor.is_none() && self.project.transport.vehicles.is_empty() {
             return false;
         }
-        let kind = self.request(
-            rule.from,
-            rule.to,
+        let qty = match &payload {
+            Payload::Receipt { order } => {
+                self.supply.orders.get(*order).map_or(0.0, |o| o.quantity)
+            }
+            Payload::Transfer { lot_id, .. } => self.project.inventory.on_hand(lot_id),
+            Payload::Nothing => 0.0,
+        };
+        let (_, kind) = self.request(
+            (rule.from, rule.to),
             what,
-            rule.conveyor,
-            rule.vehicle_kind,
+            (rule.conveyor, rule.vehicle_kind),
             payload,
+            qty,
         );
         self.emit(ElementId::new("transporte"), Severity::Info, kind);
         true
     }
 
-    fn request(
+    /// Pide un viaje y devuelve su número y el evento.
+    pub(super) fn request(
         &mut self,
-        from: ElementId,
-        to: ElementId,
+        (from, to): (ElementId, ElementId),
         what: String,
-        conveyor: Option<ElementId>,
-        vehicle_kind: Option<crate::transport::VehicleKind>,
+        (conveyor, vehicle_kind): (Option<ElementId>, Option<crate::transport::VehicleKind>),
         payload: Payload,
-    ) -> EventKind {
+        qty: f64,
+    ) -> (u64, EventKind) {
         let id = self.transport.next_job;
         self.transport.next_job += 1;
         let kind = TransportEvent::Requested {
@@ -66,8 +72,9 @@ impl Plant {
             picked_s: None,
             state: JobState::Waiting,
             payload,
+            qty,
         });
-        EventKind::Transport(kind)
+        (id, EventKind::Transport(kind))
     }
 
     pub(super) fn transport_command(
@@ -81,13 +88,12 @@ impl Plant {
                 "no hay vehículos o no hay ruta de «{from}» a «{to}»"
             )));
         }
-        let kind = self.request(
-            from.clone(),
-            to.clone(),
+        let (_, kind) = self.request(
+            (from.clone(), to.clone()),
             what.clone(),
-            None,
-            None,
+            (None, None),
             Payload::Nothing,
+            0.0,
         );
         Ok((ElementId::new("transporte"), kind))
     }
@@ -159,6 +165,7 @@ impl Plant {
                 .filter_map(|(i, (_, r))| Some((i, shortest(t, &r.at, &job.from)?)))
                 .min_by(|a, b| a.1.length_m.total_cmp(&b.1.length_m));
             let Some((i, route)) = best else { continue };
+            let extra = pick_along(t, &mut self.transport, j, i);
             let r = &mut self.transport.vehicles[i];
             if route.length_m > 0.0 {
                 r.empty_trips += 1;
@@ -167,6 +174,7 @@ impl Plant {
             (r.leg, r.progress_m) = (0, 0.0);
             r.state = VehicleState::ToPickup;
             r.job = Some(job.id);
+            r.extra = extra;
             self.transport.jobs[j].state = JobState::Assigned(i);
         }
     }
@@ -213,4 +221,35 @@ impl Plant {
             self.emit(source, Severity::Warning, kind);
         }
     }
+}
+
+/// *Picking*: las demás cargas en espera con el mismo origen y destino que caben en el
+/// vehículo `v` junto con la del viaje `j` (en orden de pedido) van en el mismo viaje.
+fn pick_along(
+    t: &crate::transport::Transport,
+    run: &mut TransportRun,
+    j: usize,
+    v: usize,
+) -> Vec<u64> {
+    let Some(vehicle) = t.vehicles.get(v) else {
+        return Vec::new();
+    };
+    let (cap, kind) = (vehicle.capacity, vehicle.kind);
+    let lead = run.jobs[j].clone();
+    let mut load = lead.qty;
+    let mut extra = Vec::new();
+    for o in run.jobs.iter_mut().skip(j + 1) {
+        let fits = cap <= 0.0 || load + o.qty <= cap + 1e-9;
+        if o.state == JobState::Waiting
+            && o.conveyor.is_none()
+            && (o.from.clone(), o.to.clone()) == (lead.from.clone(), lead.to.clone())
+            && o.vehicle_kind.is_none_or(|k| k == kind)
+            && fits
+        {
+            load += o.qty;
+            o.state = JobState::Assigned(v);
+            extra.push(o.id);
+        }
+    }
+    extra
 }

@@ -20,6 +20,7 @@ mod palette;
 mod params;
 pub mod shapes;
 pub mod steps;
+mod trip;
 mod value;
 
 use brew_core::{Command, Plant, RunStatus, Sequence};
