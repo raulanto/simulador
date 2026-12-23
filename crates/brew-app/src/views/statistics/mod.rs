@@ -149,10 +149,24 @@ pub fn statistics_page(
     let muted = cx.theme().colors.fg_muted;
     let r = report(plant, None);
     let tab = Category::ALL[w.stats_tab.min(Category::ALL.len() - 1)];
+    // Las categorías de un módulo apagado no se ofrecen (ADR 0016).
+    let shown = |c: &&Category| {
+        brew_core::modules::owner_of_category(**c).is_none_or(|m| plant.project.module_on(m))
+    };
+    let tab = if shown(&&tab) {
+        tab
+    } else {
+        Category::ALL
+            .iter()
+            .find(|c| shown(c))
+            .copied()
+            .unwrap_or(tab)
+    };
     let segments = {
         let this = this.clone();
         Category::ALL
             .iter()
+            .filter(shown)
             .enumerate()
             .fold(
                 SegmentedControl::new("est-categoria", tab.label()),

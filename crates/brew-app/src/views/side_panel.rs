@@ -18,6 +18,11 @@ use super::{act, catalog, layers, projects, requests};
 use crate::app::store_form::Sheet;
 use crate::app::{PlantWindow, Side};
 
+/// Si la sección se muestra: su módulo está encendido o no es de ningún módulo (ADR 0016).
+pub fn shown(plant: &Plant, id: &str) -> bool {
+    brew_core::modules::owner_of_section(id).is_none_or(|m| plant.project.module_on(m))
+}
+
 /// Id de la sección (el que se guarda entre sesiones).
 pub fn side_id(side: Side) -> &'static str {
     SECTIONS
@@ -246,7 +251,13 @@ pub fn activity_bar(
 ) -> impl IntoElement {
     let groups = LEFT
         .iter()
-        .map(|g| g.iter().map(|s| entry(w, plant, *s)).collect())
+        .map(|g| {
+            g.iter()
+                .filter(|s| shown(plant, side_id(**s)))
+                .map(|s| entry(w, plant, *s))
+                .collect::<Vec<_>>()
+        })
+        .filter(|g| !g.is_empty())
         .collect();
     // Activo: la sección cuya pestaña está enfocada, si no la del panel abierto.
     let open = w.show_side.then(|| side_id(w.side));

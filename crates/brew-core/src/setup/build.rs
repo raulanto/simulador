@@ -59,6 +59,9 @@ pub fn build(np: &NewProject, template: &Project) -> Result<Project, ProjectErro
         let own = parts.catalog || base.iter().any(|b| b.id == t.id);
         used.contains(&t.id) || own && !np.skip_types.contains(&t.id)
     });
+    if let Some(m) = &np.modules {
+        p.modules = Some(crate::modules::closure(m));
+    }
     p.roles = np.roles.clone();
     p.users = np.users.clone();
     p.validate()?;
@@ -133,5 +136,23 @@ mod tests {
             "nadie gestiona usuarios"
         );
         assert_eq!(np.problems(Step::Summary).len(), 3);
+    }
+
+    #[test]
+    fn the_wizard_sets_the_chosen_modules_with_their_dependencies() {
+        use crate::modules::{ModuleId, ModuleSet, Preset};
+        let t = brewery_like();
+        let mut np = choices(&t);
+        np.modules = Some(ModuleSet::from([ModuleId::Transport]));
+        let p = build(&np, &t).unwrap_or_else(|e| panic!("{e}"));
+        let on = p.modules.unwrap_or_default();
+        assert!(on.contains(&ModuleId::Supply) && on.contains(&ModuleId::Drawing));
+        np.modules = Some(Preset::Basic.modules());
+        assert!(np.problems(Step::Modules).is_empty());
+        np.modules = Some(ModuleSet::from([ModuleId::Alarms]));
+        assert!(
+            !np.problems(Step::Modules).is_empty(),
+            "alarmas sin sensores"
+        );
     }
 }

@@ -1,5 +1,6 @@
 {
-  "schema": 28,
+  "schema": 29,
+  "modules": ["project", "users", "log", "drawing", "process", "equipment", "sensors", "alarms", "materials", "simulation", "history"],
   "name": "Planta de agua simple",
   "mode": "Test",
   "equipment": [
@@ -527,6 +528,7 @@
         "ManageBatches",
         "AcknowledgeAlerts",
         "ManageUsers",
+        "ManageModules",
         "ResetEmergency",
         "EditAlarms",
         "BypassInterlocks",

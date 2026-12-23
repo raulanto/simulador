@@ -132,6 +132,10 @@ impl PlantWindow {
         np.template = row.id;
         np.roles = t.roles;
         np.users = t.users;
+        np.modules = Some(
+            t.modules
+                .unwrap_or_else(|| brew_core::modules::Preset::All.modules()),
+        );
         np.skip_types.clear();
         if np.settings.general.industry.trim().is_empty() {
             np.settings.general.industry = row.kind;

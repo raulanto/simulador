@@ -53,6 +53,9 @@ impl Facts {
         let c = &p.costs;
         let m = &p.manufacturing;
         let sim_s = w.sim.time_s();
+        // Un módulo apagado no tiene pasos ni avisos (ADR 0016).
+        let on = |id| p.module_on(id);
+        use brew_core::modules::ModuleId as Mid;
         Self {
             equipment: p.equipment.len(),
             sim_s,
@@ -61,19 +64,22 @@ impl Facts {
             experiments: p.experiments.list.len(),
             experiment_runs: p.experiments.runs.len(),
             history_runs: w.history_ui.runs.len(),
-            costs: !(c.resources.is_empty()
-                && c.labor.is_empty()
-                && c.services.is_empty()
-                && c.overheads.is_empty()
-                && c.materials.is_empty()),
-            maintenance: !(m.failures.is_empty()
-                && m.plans.is_empty()
-                && m.calendars.is_empty()
-                && m.cycles.is_empty()),
-            supply: !(p.supply.policies.is_empty() && p.supply.demand.is_empty()),
-            routes: !p.transport.nodes.is_empty(),
+            costs: on(Mid::Costs)
+                && !(c.resources.is_empty()
+                    && c.labor.is_empty()
+                    && c.services.is_empty()
+                    && c.overheads.is_empty()
+                    && c.materials.is_empty()),
+            maintenance: on(Mid::Manufacturing)
+                && !(m.failures.is_empty()
+                    && m.plans.is_empty()
+                    && m.calendars.is_empty()
+                    && m.cycles.is_empty()),
+            supply: on(Mid::Supply)
+                && !(p.supply.policies.is_empty() && p.supply.demand.is_empty()),
+            routes: on(Mid::Transport) && !p.transport.nodes.is_empty(),
             vehicles: !(p.transport.vehicles.is_empty() && p.transport.conveyors.is_empty()),
-            packaging: !p.packaging.stations.is_empty(),
+            packaging: on(Mid::Packaging) && !p.packaging.stations.is_empty(),
         }
     }
 

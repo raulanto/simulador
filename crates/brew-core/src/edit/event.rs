@@ -220,6 +220,12 @@ impl Edit {
                 ElementId::new("transporte"),
                 EventKind::Transport(crate::event::TransportEvent::Saved),
             ),
+            Self::Modules { from, to } => (
+                ElementId::new("modulos"),
+                EventKind::ModulesChanged {
+                    label: crate::modules::describe_change(from.as_ref(), to.as_ref()),
+                },
+            ),
             Self::Formulas { label, .. } => (
                 ElementId::new("formulas"),
                 EventKind::FormulasChanged {

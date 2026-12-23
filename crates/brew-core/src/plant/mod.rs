@@ -69,6 +69,8 @@ mod lot_rules_tests;
 #[cfg(test)]
 mod manufacturing_tests;
 #[cfg(test)]
+mod modules_tests;
+#[cfg(test)]
 mod packaging_tests;
 #[cfg(test)]
 mod piping_tests;

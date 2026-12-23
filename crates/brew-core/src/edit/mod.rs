@@ -207,6 +207,10 @@ pub enum Edit {
         from: Box<crate::transport::Transport>,
         to: Box<crate::transport::Transport>,
     },
+    Modules {
+        from: Option<crate::modules::ModuleSet>,
+        to: Option<crate::modules::ModuleSet>,
+    },
     /// Variables y hojas antes y después.
     Formulas {
         label: String,
@@ -370,6 +374,7 @@ impl Edit {
             Self::Packaging { from, to } => Self::Packaging { from: to, to: from },
             Self::Supply { from, to } => Self::Supply { from: to, to: from },
             Self::Transport { from, to } => Self::Transport { from: to, to: from },
+            Self::Modules { from, to } => Self::Modules { from: to, to: from },
             Self::Formulas { label, from, to } => Self::Formulas {
                 label: format!("Deshacer: {label}"),
                 from: to,

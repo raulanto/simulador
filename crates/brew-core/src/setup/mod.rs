@@ -16,6 +16,7 @@ pub use build::build;
 pub enum Step {
     General,
     Template,
+    Modules,
     Simulation,
     Plan,
     Catalog,
@@ -26,9 +27,10 @@ pub enum Step {
 }
 
 impl Step {
-    pub const ALL: [Step; 9] = [
+    pub const ALL: [Step; 10] = [
         Self::General,
         Self::Template,
+        Self::Modules,
         Self::Simulation,
         Self::Plan,
         Self::Catalog,
@@ -42,6 +44,7 @@ impl Step {
         match self {
             Self::General => "General",
             Self::Template => "Plantilla",
+            Self::Modules => "Módulos",
             Self::Simulation => "Simulación",
             Self::Plan => "Plano",
             Self::Catalog => "Catálogo",
@@ -130,6 +133,8 @@ pub struct NewProject {
     pub skip_types: Vec<ElementId>,
     pub roles: Vec<Role>,
     pub users: Vec<User>,
+    /// Módulos encendidos (ADR 0016); `None` deja los de la plantilla.
+    pub modules: Option<crate::modules::ModuleSet>,
 }
 
 impl NewProject {
@@ -142,6 +147,15 @@ impl NewProject {
             }
             Step::Template if self.template.is_empty() => {
                 out.push(("plantilla", "elige una plantilla".into()));
+            }
+            Step::Modules => {
+                if let Some(m) = &self.modules {
+                    out.extend(
+                        crate::modules::problems(m)
+                            .into_iter()
+                            .map(|p| ("modulos", p)),
+                    );
+                }
             }
             Step::Users => {
                 for u in &self.users {

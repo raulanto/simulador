@@ -36,6 +36,7 @@ impl Plant {
                 | EditCommand::SetPackaging { .. }
                 | EditCommand::SetReplenishment { .. }
                 | EditCommand::SetTransport { .. }
+                | EditCommand::SetModules { .. }
         ) {
             self.ensure_idle()?;
         }

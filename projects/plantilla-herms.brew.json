@@ -1,5 +1,6 @@
 {
-  "schema": 28,
+  "schema": 29,
+  "modules": ["project", "users", "log", "drawing", "process", "equipment", "sensors", "alarms", "electrical", "materials", "simulation", "experiments", "history", "formulas", "costs", "manufacturing", "packaging", "supply", "transport"],
   "name": "Plantilla HERMS de 3 ollas",
   "mode": "Test",
   "equipment": [
@@ -3368,6 +3369,7 @@
         "ManageBatches",
         "AcknowledgeAlerts",
         "ManageUsers",
+        "ManageModules",
         "ResetEmergency",
         "EditAlarms",
         "BypassInterlocks",

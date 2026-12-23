@@ -41,10 +41,12 @@ pub enum Permission {
     EditCosts,
     /// Editar fallas, planes de mantenimiento y turnos, y lanzar órdenes (ADR 0012).
     Maintenance,
+    /// Encender y apagar módulos del proyecto (ADR 0016).
+    ManageModules,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 16] = [
+    pub const ALL: [Permission; 17] = [
         Self::OperateEquipment,
         Self::AuthorizeCritical,
         Self::ForceStage,
@@ -61,6 +63,7 @@ impl Permission {
         Self::BypassInterlocks,
         Self::EditCosts,
         Self::Maintenance,
+        Self::ManageModules,
     ];
 
     pub fn label(self) -> &'static str {
@@ -81,6 +84,7 @@ impl Permission {
             Self::BypassInterlocks => "Puentear interbloqueos",
             Self::EditCosts => "Ver y editar costos",
             Self::Maintenance => "Mantenimiento y turnos",
+            Self::ManageModules => "Administrar módulos",
         }
     }
 }

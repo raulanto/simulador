@@ -198,6 +198,10 @@ pub enum EventKind {
     },
     /// Cambió la moneda o alguna tarifa de los costos.
     CostsChanged,
+    /// Se encendieron o apagaron módulos (ADR 0016).
+    ModulesChanged {
+        label: String,
+    },
     /// Se guardó o quitó una variable, una hoja o celdas.
     FormulasChanged {
         label: String,

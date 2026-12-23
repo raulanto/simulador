@@ -25,6 +25,7 @@ pub mod log;
 pub mod manufacturing;
 pub mod materials;
 pub mod module;
+pub mod modules;
 pub mod packaging;
 pub mod piping;
 pub mod plant;

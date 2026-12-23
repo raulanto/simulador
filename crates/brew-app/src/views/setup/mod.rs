@@ -6,6 +6,7 @@
 mod fields;
 mod general;
 mod history;
+mod modules;
 mod people;
 mod pick;
 mod store;
@@ -31,6 +32,9 @@ fn page(step: Step, w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> An
     match step {
         Step::General => general::general(w, this, cx).into_any_element(),
         Step::Template => pick::template(w, this, cx).into_any_element(),
+        // En el asistente se eligen; con el proyecto abierto, cada cambio es un comando.
+        Step::Modules if w.screen == crate::app::Screen::Setup => modules::wizard(w, this, cx),
+        Step::Modules => modules::cards(w, this, cx),
         Step::Simulation => div()
             .flex()
             .flex_col()
@@ -64,8 +68,9 @@ fn errors(w: &PlantWindow, cx: &App) -> impl IntoElement {
 
 /// Pestañas de la configuración de un proyecto existente. Plantilla, catálogo y usuarios se
 /// editan en sus paneles del editor.
-const TABS: [Step; 5] = [
+const TABS: [Step; 6] = [
     Step::General,
+    Step::Modules,
     Step::Simulation,
     Step::Plan,
     Step::Store,
@@ -128,7 +133,7 @@ pub fn settings_sheet(w: &PlantWindow, this: &Entity<PlantWindow>, cx: &App) -> 
     crate::views::form::sheet(
         "config",
         format!("Configuración de «{}»", s.np.name),
-        "General, simulación, plano, almacén y lotes, y alertas del proyecto abierto",
+        "General, módulos, simulación, plano, almacén y lotes, y alertas del proyecto abierto",
         vec![
             warning.into_any_element(),
             splash_switch(w, this).into_any_element(),

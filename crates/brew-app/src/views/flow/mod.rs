@@ -96,7 +96,7 @@ pub fn editor(w: &SequenceWindow, this: Entity<SequenceWindow>, cx: &App) -> imp
                 .flex()
                 .flex_1()
                 .min_h_0()
-                .child(palette::palette(w, locked, &this, cx))
+                .child(palette::palette(w, &plant.project, locked, &this, cx))
                 .child(diagram::diagram(w, plant, seq, this.clone(), cx))
                 .children(
                     plant

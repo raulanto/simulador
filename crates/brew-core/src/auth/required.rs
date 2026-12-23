@@ -33,6 +33,7 @@ pub fn required(command: &Command) -> Option<Permission> {
         Command::Transport(_) => ManageBatches,
         Command::Edit(EditCommand::SetReplenishment { .. }) => EditRules,
         Command::Edit(EditCommand::SetTransport { .. }) => EditRules,
+        Command::Edit(EditCommand::SetModules { .. }) => ManageModules,
         // Correr réplicas es simular, como operar en modo prueba.
         Command::Edit(EditCommand::RecordExperimentRun { .. }) => OperateEquipment,
         Command::Edit(

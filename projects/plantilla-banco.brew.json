@@ -1,5 +1,6 @@
 {
-  "schema": 28,
+  "schema": 29,
+  "modules": ["project", "users", "log", "drawing", "process", "equipment", "simulation", "experiments", "history", "formulas"],
   "name": "Banco: sucursal con cajas (ejemplo)",
   "mode": "Test",
   "equipment": [
@@ -273,6 +274,7 @@
         "ManageBatches",
         "AcknowledgeAlerts",
         "ManageUsers",
+        "ManageModules",
         "ResetEmergency",
         "EditAlarms",
         "BypassInterlocks",

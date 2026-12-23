@@ -8,8 +8,14 @@ use crate::error::StoreError;
 use crate::migrations::migrate;
 
 pub fn from_str(json: &str) -> Result<Project, StoreError> {
-    let doc = migrate(serde_json::from_str(json)?)?;
-    let project: Project = serde_json::from_value(doc)?;
+    let raw: serde_json::Value = serde_json::from_str(json)?;
+    let before_modules = raw.get("schema").and_then(serde_json::Value::as_u64) < Some(29);
+    let doc = migrate(raw)?;
+    let mut project: Project = serde_json::from_value(doc)?;
+    // Un proyecto de antes de los módulos (ADR 0016) queda con los que realmente usa.
+    if before_modules && project.modules.is_none() {
+        project.modules = Some(brew_core::modules::detect(&project));
+    }
     project.validate()?;
     Ok(project)
 }

@@ -17,10 +17,20 @@ impl Plant {
         self.evaluate_alerts();
         self.trip_interlocks();
         self.trip_overloads();
-        self.advance_manufacturing(dt_s);
-        self.advance_packaging(dt_s);
-        self.advance_supply(dt_s);
-        self.advance_transport(dt_s);
+        // Un módulo apagado no se simula (ADR 0016); sus datos quedan en el proyecto.
+        use crate::modules::ModuleId as M;
+        if self.project.module_on(M::Manufacturing) {
+            self.advance_manufacturing(dt_s);
+        }
+        if self.project.module_on(M::Packaging) {
+            self.advance_packaging(dt_s);
+        }
+        if self.project.module_on(M::Supply) {
+            self.advance_supply(dt_s);
+        }
+        if self.project.module_on(M::Transport) {
+            self.advance_transport(dt_s);
+        }
         self.advance_sequence(dt_s);
         self.advance_stage();
         self.stats.observe(&self.project, dt_s);

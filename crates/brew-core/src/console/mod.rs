@@ -113,6 +113,8 @@ pub enum ConsoleError {
     Invalid(String),
     #[error("no hay ninguna receta «{0}»")]
     UnknownRecipe(String),
+    #[error("el módulo «{0}» está apagado: enciéndelo en Configuración › Módulos")]
+    ModuleOff(&'static str),
 }
 
 /// Órdenes con su descripción, para «ayuda» y el autocompletado.
@@ -287,6 +289,11 @@ pub fn parse(line: &str, project: &Project) -> Result<Request, ConsoleError> {
     };
     let run = |c| Ok(Request::Run(c));
     let verb = verb.to_lowercase();
+    if let Some(m) = crate::modules::owner_of_command(&verb)
+        && !project.module_on(m)
+    {
+        return Err(ConsoleError::ModuleOff(m.name()));
+    }
     if let Some(r) = store::parse(&verb, &rest, project) {
         return r;
     }

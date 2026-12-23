@@ -102,7 +102,8 @@ impl EventKind {
             Self::DrawingChanged { label }
             | Self::ElectricalChanged { label }
             | Self::ExperimentsChanged { label }
-            | Self::FormulasChanged { label } => label.clone(),
+            | Self::FormulasChanged { label }
+            | Self::ModulesChanged { label } => label.clone(),
             Self::CostsChanged => "Configuración de costos guardada".into(),
             Self::CircuitTripped { reason, loads } => format!(
                 "{source}: disparó la protección ({reason}); sin tensión: {}",

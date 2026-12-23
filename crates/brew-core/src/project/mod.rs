@@ -24,7 +24,7 @@ use crate::sequence::Sequence;
 use crate::stage::StageRule;
 
 /// Versión del esquema que entiende este código.
-pub const SCHEMA_VERSION: u32 = 28;
+pub const SCHEMA_VERSION: u32 = 29;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Mode {
@@ -118,6 +118,9 @@ pub struct Project {
     /// Logística y transporte: red, flota, bandas y movimientos (ADR 0015).
     #[serde(default, skip_serializing_if = "crate::transport::Transport::is_empty")]
     pub transport: crate::transport::Transport,
+    /// Módulos encendidos (esquema 29, ADR 0016). `None`: todos, como antes de los módulos.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modules: Option<crate::modules::ModuleSet>,
 }
 
 impl Project {
@@ -151,7 +154,13 @@ impl Project {
             packaging: Default::default(),
             supply: Default::default(),
             transport: Default::default(),
+            modules: None,
         }
+    }
+
+    /// Si el módulo está encendido; el núcleo siempre.
+    pub fn module_on(&self, id: crate::modules::ModuleId) -> bool {
+        crate::modules::is_on(self.modules.as_ref(), id)
     }
 
     pub fn equipment(&self, id: &ElementId) -> Option<&Equipment> {

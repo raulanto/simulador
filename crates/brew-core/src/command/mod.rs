@@ -370,6 +370,10 @@ pub enum EditCommand {
     SetTransport {
         transport: Box<crate::transport::Transport>,
     },
+    /// Módulos encendidos, ya con sus dependencias (ADR 0016). Apagar no borra datos.
+    SetModules {
+        modules: crate::modules::ModuleSet,
+    },
     /// Las guías de dibujo del plano.
     SetGuides {
         guides: Vec<crate::drawing::Guide>,
@@ -494,7 +498,8 @@ impl EditCommand {
             | Self::SetManufacturing { .. }
             | Self::SetPackaging { .. }
             | Self::SetReplenishment { .. }
-            | Self::SetTransport { .. } => None,
+            | Self::SetTransport { .. }
+            | Self::SetModules { .. } => None,
             Self::SetArea { area } => Some(&area.id),
             Self::AssignArea { equipment_id, .. } => Some(equipment_id),
             Self::RemoveArea { area_id } | Self::RenumberArea { area_id } => Some(area_id),

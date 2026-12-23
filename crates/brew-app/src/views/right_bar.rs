@@ -58,6 +58,7 @@ pub fn right_bar(
 ) -> impl IntoElement {
     let panels = RightView::ALL
         .into_iter()
+        .filter(|v| super::side_panel::shown(plant, v.id()))
         .map(|v| Entry {
             id: v.id(),
             icon: icon(v),
@@ -66,11 +67,13 @@ pub fn right_bar(
         })
         .collect();
     let groups = std::iter::once(panels)
-        .chain(
-            RIGHT_TABS
-                .iter()
-                .map(|g| g.iter().map(|s| entry(w, plant, *s)).collect()),
-        )
+        .chain(RIGHT_TABS.iter().map(|g| {
+            g.iter()
+                .filter(|s| super::side_panel::shown(plant, side_id(**s)))
+                .map(|s| entry(w, plant, *s))
+                .collect::<Vec<_>>()
+        }))
+        .filter(|g| !g.is_empty())
         .collect();
     let selected: Vec<&str> = w
         .show_inspector

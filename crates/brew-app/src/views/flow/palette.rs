@@ -101,12 +101,16 @@ fn title(text: &'static str) -> impl IntoElement {
 
 pub fn palette(
     w: &SequenceWindow,
+    project: &brew_core::Project,
     locked: bool,
     this: &Entity<SequenceWindow>,
     cx: &App,
 ) -> impl IntoElement {
     let colors = &cx.theme().colors;
     let (map, legend) = (w.show_map, w.show_legend);
+    // Las formas de un módulo apagado no se ofrecen (ADR 0016); las ya puestas siguen.
+    let offered =
+        |k: &StepKind| brew_core::modules::owner_of_step(*k).is_none_or(|m| project.module_on(m));
     div()
         .flex()
         .flex_col()
@@ -125,9 +129,19 @@ pub fn palette(
                 .flex_col()
                 .gap(px(2.0))
                 .child(title("Diagrama de flujo (ISO 5807)"))
-                .children(StepKind::ISO.map(|k| item(k, locked, legend, this, cx)))
+                .children(
+                    StepKind::ISO
+                        .into_iter()
+                        .filter(offered)
+                        .map(|k| item(k, locked, legend, this, cx)),
+                )
                 .child(title("Módulos de simulación (estilo Arena)"))
-                .children(StepKind::ARENA.map(|k| item(k, locked, legend, this, cx)))
+                .children(
+                    StepKind::ARENA
+                        .into_iter()
+                        .filter(offered)
+                        .map(|k| item(k, locked, legend, this, cx)),
+                )
                 .child(
                     div()
                         .pt_2()
