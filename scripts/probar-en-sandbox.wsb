@@ -1,0 +1,15 @@
+<!-- Abre el paquete en una Windows limpia (Windows Sandbox) para comprobar que no pide
+     instalar nada. Antes corre scripts\empaquetar.ps1. Ajusta HostFolder si el repositorio
+     está en otra ruta. Requiere la característica «Windows Sandbox» (Windows Pro). -->
+<Configuration>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\Users\radch\OneDrive - Blue Marine\Documentos\GitHub\simulador\dist</HostFolder>
+      <SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\dist</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>explorer.exe C:\Users\WDAGUtilityAccount\Desktop\dist</Command>
+  </LogonCommand>
+</Configuration>

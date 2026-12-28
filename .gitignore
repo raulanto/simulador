@@ -1,3 +1,6 @@
 # Compilaciones de Cargo, en cualquier carpeta
 target/
 debug/
+
+# Paquete portable que arma scripts/empaquetar.ps1
+dist/

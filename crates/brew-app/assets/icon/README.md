@@ -2,7 +2,7 @@
 
 - `app-icon.svg`: el original (cuatro esquinas y un círculo, `#73b6ff`).
 - `app-icon-{16,24,32,48,64,128,256}.png` y `app-icon.ico` (los mismos PNG dentro de un ICO): generados del SVG. Están en el repositorio para que compilar no dependa de herramientas externas.
-- `app.rc`: recurso de Windows `1 ICON "app-icon.ico"`. `build.rs` lo incrusta en el `.exe` con `embed-resource`. GPUI en Windows lee el ícono con id 1 para la ventana y la barra de tareas; el Explorador muestra el mismo.
+- `build.rs` arma el recurso de Windows (ícono con id 1 y ficha de versión tomada de `Cargo.toml`) y lo incrusta en el `.exe` con `embed-resource`. GPUI en Windows lee el ícono con id 1 para la ventana y la barra de tareas; el Explorador muestra el mismo.
 - La pantalla de inicio muestra `app-icon-128.png` junto al título.
 
 Para regenerarlos después de cambiar el SVG:

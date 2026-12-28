@@ -253,6 +253,7 @@ gpui-pre-d3d11 = { git = "https://github.com/ELY-Open-Source/ely-gpui-pre.git", 
 cargo run -p brew-app                                       # abre la base del espacio de trabajo
 cargo run -p brew-app -- projects/plantilla-herms.brew.json # abre un archivo suelto
 cargo build -p brew-app --release                           # ejecutable en target/release/brew-app.exe
+powershell -ExecutionPolicy Bypass -File scripts/empaquetar.ps1   # zip portable en dist/, sin requisitos (docs/plan-instalador.md)
 
 cargo build --workspace
 cargo test --workspace                                      # el dominio se prueba sin ventana

@@ -38,6 +38,7 @@ pub mod pid_form;
 mod pipe_draw;
 pub mod pipe_edit;
 mod pipe_route;
+pub mod preflight;
 pub mod prefs;
 pub mod prefs_ui;
 pub mod resize;

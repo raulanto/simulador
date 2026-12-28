@@ -18,6 +18,9 @@ use crate::app::PlantWindow;
 use crate::app::workspace::startup;
 
 fn main() {
+    if !crate::app::preflight::run() {
+        return;
+    }
     let (path, plant, db) = startup();
     gpui_platform::application()
         .with_assets(Assets)

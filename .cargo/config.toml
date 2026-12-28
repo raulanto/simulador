@@ -1,0 +1,4 @@
+# Runtime de C dentro del .exe en Windows (MSVC): el ejecutable no pide instalar el
+# «Visual C++ Redistributable». SQLite (rusqlite bundled) se compila con el mismo /MT.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
